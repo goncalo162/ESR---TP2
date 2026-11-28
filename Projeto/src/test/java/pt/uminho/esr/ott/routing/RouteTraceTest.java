@@ -585,12 +585,18 @@ class RouteTraceTest {
 
         final Process process;
         final java.nio.file.Path log;
+        final java.nio.file.Path udpTrace;
         final BufferedWriter input;
 
-        CliProcess(java.nio.file.Path profile, String role, java.nio.file.Path log) throws Exception {
+        CliProcess(java.nio.file.Path strace, java.nio.file.Path profile, String role,
+                   java.nio.file.Path log, java.nio.file.Path udpTrace) throws Exception {
             this.log = log;
-            var command = List.of(java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-cp",
-                    System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+            this.udpTrace = udpTrace;
+            var command = List.of(strace.toString(), "-f", "-qq", "-yy", "-e",
+                    "trace=sendto,sendmsg,sendmmsg", "-o", udpTrace.toString(), "--",
+                    java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-cp", System.getProperty("surefire.test.class.path",
+                            System.getProperty("java.class.path")),
                     OttApplication.class.getName(), "--role", role, "--config", profile.toString());
             process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(log.toFile()).start();
             input = new BufferedWriter(new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8));
@@ -622,11 +628,18 @@ class RouteTraceTest {
             return value;
         }
 
+        void terminateForcibly() {
+            process.descendants().forEach(ProcessHandle::destroyForcibly);
+            process.destroyForcibly();
+        }
+
         public void close() throws Exception {
             if (process.isAlive()) {
+                process.descendants().forEach(ProcessHandle::destroy);
                 process.destroy();
             }
             if (!process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.descendants().forEach(ProcessHandle::destroyForcibly);
                 process.destroyForcibly();
             }
             assertTrue(process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS));
@@ -637,10 +650,10 @@ class RouteTraceTest {
     static final class CliGraph implements AutoCloseable {
 
         final java.nio.file.Path directory;
+        final java.nio.file.Path strace;
         final int[] ports = new int[9];
         final Map<String, java.nio.file.Path> profiles = new LinkedHashMap<>();
         final Map<String, CliProcess> children = new LinkedHashMap<>();
-        final List<java.net.DatagramSocket> data = new ArrayList<>();
         static final String[] IDS = {"S", "R1", "R2", "C"};
         static final UUID VIDEO = new UUID(0x4000, 1);
 
@@ -662,6 +675,7 @@ class RouteTraceTest {
             directory = java.nio.file.Path.of(System.getProperty("ott.trace.evidence", "target/imp010-evidence"))
                     .toAbsolutePath().resolve("cli-" + UUID.randomUUID());
             java.nio.file.Files.createDirectories(directory);
+            strace = requireStrace(directory);
             var reserved = new ArrayList<java.net.ServerSocket>();
             try {
                 for (int i = 0; i < ports.length; i++) {
@@ -718,25 +732,28 @@ class RouteTraceTest {
                 for (var socket : reserved) {
                     socket.close();
                 }}
-            for (int i = 5; i < 9; i++) {
-                var socket = new java.net.DatagramSocket(ports[i], java.net.InetAddress.getLoopbackAddress());
-                socket.setSoTimeout(80);
-                data.add(socket);
-            }
         }
 
         CliProcess start(String id) throws Exception {
-            var child = new CliProcess(profiles.get(id), id.equals("BOOT") ? "BOOTSTRAP" : id.equals("S") ? "SERVER" : id.equals("C") ? "CLIENT" : "RELAY", directory.resolve(id + ".log"));
+            var child = new CliProcess(strace, profiles.get(id),
+                    id.equals("BOOT") ? "BOOTSTRAP" : id.equals("S") ? "SERVER"
+                            : id.equals("C") ? "CLIENT" : "RELAY",
+                    directory.resolve(id + ".log"), directory.resolve(id + ".udp.strace"));
             children.put(id, child);
             child.until(t -> t.contains("READY"));
             return child;
         }
 
         void assertNoVideo() throws Exception {
-            for (var socket : data) {
-                assertThrows(java.net.SocketTimeoutException.class, () -> socket.receive(new java.net.DatagramPacket(new byte[1200], 1200)), "No video datagram in observed diagnostic interval");
-            }
             for (var child : children.values()) {
+                assertTrue(java.nio.file.Files.exists(child.udpTrace),
+                        "UDP syscall trace missing; strace must remain active");
+                String trace = java.nio.file.Files.readString(child.udpTrace);
+                for (int i = 5; i < 9; i++) {
+                    String destinationPort = "htons(" + ports[i] + ")";
+                    assertFalse(trace.contains(destinationPort),
+                            "Unexpected UDP send to data.port " + ports[i] + ": " + trace);
+                }
                 String text = child.text();
                 for (String type : List.of("type=ACTIVATE,", "type=ACTIVATE_ACK,", "type=DEACTIVATE,", "type=SUBSCRIPTION_RENEW,")) {
                     assertFalse(text.contains(type), text);
@@ -754,9 +771,6 @@ class RouteTraceTest {
             } catch (Exception e) {
                 failure = e;
             }
-            for (var socket : data) {
-                socket.close();
-            }
             for (int port : ports)try (var socket = new java.net.ServerSocket()) {
                 socket.setReuseAddress(true);
                 socket.bind(new java.net.InetSocketAddress("127.0.0.1", port));
@@ -765,6 +779,52 @@ class RouteTraceTest {
             if (failure != null) {
                 throw failure;
             }
+        }
+
+        private static java.nio.file.Path requireStrace(java.nio.file.Path directory) throws Exception {
+            if (!System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("linux"))
+                throw new IllegalStateException("RouteTraceTest UDP observer requires Linux strace");
+
+            String path = System.getenv("PATH");
+            java.nio.file.Path executable = path == null ? null : Arrays.stream(path.split(File.pathSeparator))
+                    .map(java.nio.file.Path::of)
+                    .map(entry -> entry.resolve("strace"))
+                    .filter(candidate -> java.nio.file.Files.isRegularFile(candidate)
+                            && java.nio.file.Files.isExecutable(candidate))
+                    .findFirst().orElse(null);
+            if (executable == null)
+                throw new IllegalStateException("RouteTraceTest UDP observer requires strace on PATH");
+
+            String version = runTraceTool(List.of(executable.toString(), "-V"));
+            java.nio.file.Path probe = directory.resolve("strace-probe.log");
+            try {
+                runTraceTool(List.of(executable.toString(), "-f", "-qq", "-e",
+                        "trace=sendto,sendmsg,sendmmsg", "-o", probe.toString(), "--",
+                        java.nio.file.Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "-version"));
+            } catch (IllegalStateException unavailable) {
+                throw new IllegalStateException(
+                        "RouteTraceTest UDP observer requires ptrace permission for strace: "
+                                + unavailable.getMessage(), unavailable);
+            } finally {
+                java.nio.file.Files.deleteIfExists(probe);
+            }
+            System.out.println("RouteTraceTest UDP observer: "
+                    + version.lines().findFirst().orElse("strace version unavailable"));
+            return executable;
+        }
+
+        private static String runTraceTool(List<String> command) throws Exception {
+            Process tool = new ProcessBuilder(command).redirectErrorStream(true).start();
+            if (!tool.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                tool.destroyForcibly();
+                throw new IllegalStateException("Timed out running " + command.getFirst());
+            }
+            String output = new String(tool.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            if (tool.exitValue() != 0)
+                throw new IllegalStateException(command.getFirst() + " exited " + tool.exitValue()
+                        + ": " + output.strip());
+            return output;
         }
     }
 
@@ -806,7 +866,7 @@ class RouteTraceTest {
             String other = chosen.equals("R1") ? "R2" : "R1";
             boot.send("quit");
             assertEquals(0, boot.exited());
-            graph.children.get(chosen).process.destroyForcibly();
+            graph.children.get(chosen).terminateForcibly();
             int killed = graph.children.get(chosen).exited();
             assertNotEquals(0, killed);
             client.until(t -> t.contains("NeighborDown[session=Session[nodeId=" + chosen));
@@ -1074,7 +1134,7 @@ class RouteTraceTest {
                     }
                 }
                 assertFalse(client.text().substring(co).contains("TRACE_RESULT stream=" + CliGraph.VIDEO));
-                selected.process.destroyForcibly();
+                selected.terminateForcibly();
                 assertNotEquals(0, selected.exited());
                 client.until(t -> t.substring(Math.min(co, t.length())).contains("TRACE_ERROR stream=" + CliGraph.VIDEO));
                 String error = client.text().substring(co);

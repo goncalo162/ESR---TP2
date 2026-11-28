@@ -74,7 +74,7 @@ O manifesto liga os ficheiros de configuração e respetivos hashes, captures e 
 
 ## Catálogo de validações
 
-A lista seguinte especifica oráculos de aceitação e está ligada a [13](13-REQUIREMENTS-TRACEABILITY.md). Todos começam como NÃO EXECUTADO.
+A lista seguinte especifica oráculos de aceitação e está ligada a [13](13-REQUIREMENTS-TRACEABILITY.md). Cada estado acompanha apenas evidência efetivamente recolhida; validação parcial não equivale a satisfação.
 
 ### V-001 — Validar a base Java e configurar testes
 
@@ -209,9 +209,28 @@ Responsável: [TASK-020](tasks/PHASE-05/TASK-020.md). Requisitos: RF-012, RF-013
 
 ### V-021 — Reencaminhar e replicar datagramas pela árvore ativa
 
-V-021: fonte→relay→dois sinks recebe uma cópia por fragmento no tronco e duas nas saídas; origem não autorizada/epoch velha não segue; saturar uma saída não bloqueia controlo nem outras streams.
+V-021 obrigatório para IMP-020: usar composição de produção com UDP OTT1
+loopback real entre origem, relay e dois sinks. Para F fragmentos, observar
+exatamente F datagramas no tronco origem→relay e F em cada ramo relay→sink,
+uma cópia por `(streamId, sessionId, frameSeq, fragmentIndex)` e bytes
+inalterados. Origem não autorizada e epoch retirada/antiga produzem zero
+entregas/envios. Com capacidade configurada C, saturar deterministicamente uma
+FIFO egress por sessão downstream com C itens intercalados de pelo menos duas
+streams e submeter mais um: a profundidade permanece C, exatamente o item
+globalmente mais antigo é descartado independentemente de `streamId`, o novo
+é admitido e a perda é atribuída à stream do item removido. Verificar que uma
+saída congestionada não bloqueia outra saída e que controlo TCP responde
+dentro do timeout configurado; streams na mesma fila podem perder pacotes por
+drop-oldest cruzado, mas não ficam à espera do envio. Fecho encerra sockets e
+workers dentro do orçamento de shutdown.
 
-Responsável: [TASK-021](tasks/PHASE-05/TASK-021.md). Requisitos: RF-007, RF-010, RF-011, RF-015, RNF-001, RNF-002, RP-006. Estado: NÃO EXECUTADO.
+Responsável: [TASK-021](tasks/PHASE-05/TASK-021.md). Requisitos: RF-007, RF-010, RF-011, RF-015, RNF-001, RNF-002, RP-006. Testes: `StreamForwarderTest`, `UdpTransportTest`, `OttApplicationTest`, `VideoForwardingIntegrationTest` e `RouteTraceTest`. Estado: EXECUTADA e aceite pelo utilizador em 2026-11-28 — em JDK 21, a integração loopback mediu três datagramas no ingresso do relay e em cada sink, bytes/key iguais, duplicado rejeitado, origem não autorizada e epoch antiga sem fan-out; o C+1 mediu drop-oldest cross-stream, progresso de outra saída e resposta TCP dentro de 1 s; Q-C-52 mediu retries/cooldown e descarte de resultado DNS obsoleto. A seleção IMP-020 passou 66/66. A classe `RouteTraceTest` passou 41/41 após substituir a reserva conflitante das portas de dados por observação `strace 5.16` dos syscalls de envio UDP; os três cenários antes falhados passaram. A suíte completa passou 1612/1612, sem falhas, erros ou skips, em JDK 21.0.13.1/Maven 3.6.3; JaCoCo 0.8.12 mediu cobertura de linhas do bundle de 89,69%, superior ao gate >80%. Não foram executados teste manual, revisão independente por Fillmore ou merge em `main`; o utilizador instruiu explicitamente o fecho local sem alegar esses gates como realizados.
+
+Os endpoints dos sinks/origens devem estar resolvidos antes do início do intervalo
+contabilizado. Drops durante o warmup DNS são esperados fail-closed e não contam
+como prova de origem não autorizada nem satisfazem qualquer contagem V-021.
+Registar separadamente o período de warmup e começar a medição apenas depois de
+os hosts das rotas visíveis estarem resolvidos.
 
 ### V-022 — Reconstituir frames com buffers e prazo limitados
 

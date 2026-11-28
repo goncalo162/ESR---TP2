@@ -5,6 +5,8 @@ import pt.uminho.esr.ott.config.*;
 import pt.uminho.esr.ott.overlay.*;
 import pt.uminho.esr.ott.routing.*;
 import pt.uminho.esr.ott.server.StreamingServer;
+import pt.uminho.esr.ott.streaming.StreamForwarder;
+import pt.uminho.esr.ott.transport.UdpTransport;
 
 import java.io.*;
 import java.nio.channels.*;
@@ -522,11 +524,33 @@ public final class OttApplication
             var fatalRef = new AtomicReference<Throwable>();
             var serverRef = new AtomicReference<StreamingServer>();
             var nodeRef = new AtomicReference<OverlayNode>();
-            var server = new StreamingServer(prepared, StreamingServer.FramePort.UNWIRED, cause ->
+            final VideoRuntime video;
+            try
             {
-                fatalRef.compareAndSet(null, cause);
-                console.stop(true);
-            }, clock);
+                video = new VideoRuntime(config,
+                        () -> nodeRef.get() == null ? RoutingService.emptySnapshot() : nodeRef.get().routingSnapshot(),
+                        clock);
+            }
+            catch(IOException | RuntimeException | Error failure)
+            {
+                prepared.close();
+                throw failure;
+            }
+            final StreamingServer server;
+            try
+            {
+                server = new StreamingServer(prepared, video.framePort(), cause ->
+                {
+                    fatalRef.compareAndSet(null, cause);
+                    console.stop(true);
+                }, clock);
+            }
+            catch(RuntimeException | Error failure)
+            {
+                video.close();
+                prepared.close();
+                throw failure;
+            }
             serverRef.set(server);
 
             try
@@ -584,6 +608,7 @@ public final class OttApplication
                                         : StreamingServer.ShutdownBudget.start(clock.getAsLong(), budget));
                         server.requestShutdown(sb);
                         node.requestShutdown(reason, Duration.ofNanos(sb.remainingNanos(clock.getAsLong())));
+                        video.requestShutdown();
                     }
 
                     public boolean awaitTermination(Duration budget)
@@ -595,14 +620,17 @@ public final class OttApplication
                         Duration remaining = Duration.ofNanos(sb.remainingNanos(clock.getAsLong()));
                         boolean nodeDone = node.awaitTermination(remaining);
                         var serverDone = server.awaitTermination(sb);
-                        return nodeDone && serverDone.complete();
+                        long videoRemaining = sb.remainingNanos(clock.getAsLong());
+                        boolean videoDone = video.awaitTermination(Duration.ofNanos(videoRemaining));
+                        return nodeDone && serverDone.complete() && videoDone;
                     }
 
                     public Optional<Throwable> failure()
                     {
                         return Optional.ofNullable(fatalRef.get())
                                 .or(node::failure)
-                                .or(server::failure);
+                                .or(server::failure)
+                                .or(video::failure);
                     }
 
                     public void close()
@@ -613,6 +641,7 @@ public final class OttApplication
                                         : StreamingServer.ShutdownBudget.start(clock.getAsLong(),
                                                 config.runtime().control().shutdownTimeout()));
                         server.requestShutdown(sb);
+                        video.requestShutdown();
                         long remNanos = sb.remainingNanos(clock.getAsLong());
                         try
                         {
@@ -627,6 +656,7 @@ public final class OttApplication
                         finally
                         {
                             server.awaitTermination(sb);
+                            video.awaitTermination(Duration.ofNanos(sb.remainingNanos(clock.getAsLong())));
                         }
                     }
                 };
@@ -635,23 +665,37 @@ public final class OttApplication
             {
                 server.requestShutdown(StreamingServer.ShutdownBudget.start(clock.getAsLong(), Duration.ZERO));
                 server.close();
+                video.close();
                 throw e;
             }
         }
 
         var reference = new AtomicReference<OverlayNode>();
+        var video = new VideoRuntime(config,
+                () -> reference.get() == null ? RoutingService.emptySnapshot() : reference.get().routingSnapshot(),
+                clock);
 
-        var node = OverlayNode.withRoutingObserver(config, instance, neighborObserver(config, console, instance, reference),
-                event -> event.routeSwitch().ifPresent(change ->
-                        console.log(switchLog(config.nodeId(), instance, change), false)));
-
-        reference.set(node);
-
-        node.start().whenComplete((v, error) ->
+        final OverlayNode node;
+        try
         {
-            if(error == null)
-                console.log("READY node=" + config.nodeId() + " instance=" + instance, false);
-        });
+            node = OverlayNode.withRoutingObserver(config, instance,
+                    neighborObserver(config, console, instance, reference),
+                    event -> event.routeSwitch().ifPresent(change ->
+                            console.log(switchLog(config.nodeId(), instance, change), false)));
+
+            reference.set(node);
+
+            node.start().whenComplete((v, error) ->
+            {
+                if(error == null)
+                    console.log("READY node=" + config.nodeId() + " instance=" + instance, false);
+            });
+        }
+        catch(RuntimeException | Error e)
+        {
+            video.close();
+            throw e;
+        }
 
         return new RunningService()
         {
@@ -683,23 +727,185 @@ public final class OttApplication
             public void requestShutdown(int reason, Duration budget)
             {
                 node.requestShutdown(reason, budget);
+                video.requestShutdown();
             }
 
             public boolean awaitTermination(Duration budget)
             {
-                return node.awaitTermination(budget);
+                long deadline = System.nanoTime() + budget.toNanos();
+                boolean nodeDone = node.awaitTermination(budget);
+                long remaining = deadline - System.nanoTime();
+                boolean videoDone = remaining > 0
+                        ? video.awaitTermination(Duration.ofNanos(remaining))
+                        : video.awaitTermination(Duration.ZERO);
+                return nodeDone && videoDone;
             }
 
             public Optional<Throwable> failure()
             {
-                return node.failure();
+                return node.failure().or(video::failure);
             }
 
             public void close()
             {
-                node.close();
+                video.requestShutdown();
+                try
+                {
+                    node.close();
+                }
+                finally
+                {
+                    video.close();
+                }
             }
         };
+    }
+
+    /** Owns the video-only UDP transport and forwarder as one bounded lifecycle. */
+    private static final class VideoRuntime implements AutoCloseable
+    {
+        private final StreamForwarder forwarder;
+        private final UdpTransport transport;
+        private final Thread endpointWarmup;
+        private final AtomicBoolean stopping = new AtomicBoolean();
+        private final Duration shutdownTimeout;
+
+        private VideoRuntime(NodeConfiguration config, java.util.function.Supplier<RoutingService.Snapshot> snapshots,
+                LongSupplier clock) throws IOException
+        {
+            shutdownTimeout = config.runtime().control().shutdownTimeout();
+            var transportRef = new AtomicReference<UdpTransport>();
+            forwarder = new StreamForwarder(snapshots,
+                    (session, datagram) ->
+                    {
+                        UdpTransport current = transportRef.get();
+                        return current != null && current.send(session, datagram);
+                    },
+                    (streamId, datagram) -> false,
+                    config.runtime().video().egressCapacity(), clock,
+                    host ->
+                    {
+                        UdpTransport current = transportRef.get();
+                        return current == null ? Optional.empty() : current.cachedAddresses(host);
+                    });
+            try
+            {
+                transport = new UdpTransport(config.advertisedHost(), config.dataPort(),
+                        forwarder::acceptDatagram, shutdownTimeout);
+                transportRef.set(transport);
+            }
+            catch(IOException | RuntimeException failure)
+            {
+                forwarder.close();
+                throw failure;
+            }
+            endpointWarmup = new Thread(() -> warmEndpointHosts(snapshots, clock), "ott-video-endpoint-warmup");
+            endpointWarmup.setDaemon(true);
+            try
+            {
+                endpointWarmup.start();
+            }
+            catch(RuntimeException failure)
+            {
+                transport.requestShutdown();
+                forwarder.requestShutdown();
+                throw failure;
+            }
+        }
+
+        private StreamingServer.FramePort framePort()
+        {
+            return emission -> forwarder.injectLocalFrame(emission)
+                    ? StreamingServer.FrameAdmission.ADMITTED : StreamingServer.FrameAdmission.REFUSED;
+        }
+
+        private void requestShutdown()
+        {
+            if (!stopping.compareAndSet(false, true)) return;
+            endpointWarmup.interrupt();
+            forwarder.requestShutdown();
+            transport.requestShutdown();
+        }
+
+        private boolean awaitTermination(Duration budget)
+        {
+            Objects.requireNonNull(budget);
+            if (budget.isNegative()) throw new IllegalArgumentException("Negative shutdown budget");
+            long deadline = System.nanoTime() + budget.toNanos();
+            boolean warmupDone = awaitWorker(endpointWarmup, deadline);
+            long remaining = Math.max(0, deadline - System.nanoTime());
+            boolean udpDone = transport.awaitTermination(Duration.ofNanos(remaining));
+            remaining = Math.max(0, deadline - System.nanoTime());
+            boolean forwarderDone = forwarder.awaitTermination(
+                    Duration.ofNanos(remaining));
+            return warmupDone && udpDone && forwarderDone;
+        }
+
+        private Optional<Throwable> failure()
+        {
+            return transport.failure().or(forwarder::failure);
+        }
+
+        @Override
+        public void close()
+        {
+            requestShutdown();
+            awaitTermination(shutdownTimeout);
+        }
+
+        private void warmEndpointHosts(java.util.function.Supplier<RoutingService.Snapshot> snapshots,
+                LongSupplier clock)
+        {
+            while(!stopping.get())
+            {
+                try
+                {
+                    RoutingService.Snapshot snapshot = Objects.requireNonNull(snapshots.get(),
+                            "Snapshot provider returned null");
+                    long now = clock.getAsLong();
+                    Set<String> activeHosts = new HashSet<>();
+                    for(Route.Confirmation confirmation : snapshot.forwarding().values())
+                    {
+                        Optional<Route.Confirmation> visible = confirmation.visibleAt(now);
+                        if(visible.isEmpty()) continue;
+                        Route.Confirmation active = visible.orElseThrow();
+                        active.upstream().ifPresent(session ->
+                                activeHosts.add(session.endpoint().host()));
+                        for(Subscription subscription : active.downstreams().values())
+                            activeHosts.add(subscription.child().endpoint().host());
+                    }
+                    transport.refreshActiveHosts(activeHosts);
+                    Thread.sleep(100);
+                }
+                catch(InterruptedException interrupted)
+                {
+                    if(stopping.get()) return;
+                    transport.reportFailure(interrupted);
+                    return;
+                }
+                catch(RuntimeException failure)
+                {
+                    transport.reportFailure(failure);
+                    return;
+                }
+            }
+        }
+
+        private static boolean awaitWorker(Thread worker, long deadline)
+        {
+            long remaining = deadline - System.nanoTime();
+            if(remaining <= 0) return !worker.isAlive();
+            try
+            {
+                worker.join(remaining / 1_000_000L, (int)(remaining % 1_000_000L));
+                return !worker.isAlive();
+            }
+            catch(InterruptedException interrupted)
+            {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
     }
 
 

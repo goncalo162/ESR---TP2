@@ -44,7 +44,7 @@ Ficheiros UTF-8 com sintaxe de java.util.Properties, incluindo escaping e contin
 
 Paths de topology.file, streams.file e media.base são relativos ao ficheiro de configuração do nó; stream.UUID.file é relativo a media.base. Normalizar para paths absolutos e rejeitar escape lexical de media.base, referência à própria base e aliases do mesmo path dentro de uma origem. Os vídeos não têm de existir nesta tarefa: bytes, symlinks reais e diferença do conteúdo são validados em TASK-020 antes de abrir os media.
 
-Hosts são verificados sintaticamente, sem resolver DNS ou abrir sockets. Aceitam-se IPv4, IPv6 literal e hostnames ASCII; wildcard é exclusivo de bind.host. Comparação de endpoints é lexical após normalização simples (caixa, ponto final e representação decimal IPv4), por transporte/host/porto. Aliases DNS, identidade física do namespace, pertença do IP e bind/reachability são verificações futuras de transporte/CORE, não garantias da carga offline.
+Hosts são verificados sintaticamente, sem resolver DNS ou abrir sockets durante a carga da configuração. Aceitam-se IPv4, IPv6 literal e hostnames ASCII; wildcard é exclusivo de bind.host. O transporte de vídeo resolve hostnames de peers em background e usa apenas endereços em cache no ingress/envio UDP. A política Q-C-52 aplica três tentativas por host (imediata, 500 ms e 1 s, jitter até 10%, teto 5 s), cooldown de 5 s após três falhas e falha não fatal por host; só mantém hosts presentes em confirmações visíveis e descarta resultados de resoluções obsoletas. Pacotes podem ser descartados enquanto o cache aquece. Comparação sintática de endpoints continua lexical após normalização simples (caixa, ponto final e representação decimal IPv4), por transporte/host/porto; resolução DNS não prova identidade física, pertença do IP, bind ou reachability.
 
 load(path, expectedRole) valida um perfil, incluindo a topologia ou catálogo dependente. loadDeployment(paths) deve receber exatamente um perfil BOOTSTRAP e todos os perfis do seu grafo; verifica papéis/endpoints/contacto bootstrap e unicidade dos UUID entre as origens fornecidas. A configuração do servidor fixa o serverId dos seus fluxos. Não exigir duas origens em todos os cenários simples; os exemplos finais desta tarefa incluem duas, cada uma com dois UUID. instanceId e serverEpoch são gerados em execução, não pelo parser.
 
@@ -198,6 +198,37 @@ fragmentCount = ceil(frameLength/1136); cada fragmento exceto o último tem 1136
 
 Aceitação: endpoint UDP recebido coincide com HELLO do upstream confirmado; stream/epoch ativas; índice, tamanho, magic e versão válidos. Metadados são consistentes durante a montagem. Duplicados são ignorados. Frame incompleto ao deadline é descartado; não há retransmissão. A janela dedup de 512 frames é limitada, rejeita frames mais antigos que a janela e não renova leases. Nenhum datagrama por si só cria ou ativa rota.
 
+### Caminho de dados UDP em IMP-020 (contrato documental aprovado; Implement não autorizado)
+
+`UdpTransport` é uma porta separada do transporte TCP de controlo. Cada nó
+overlay liga o socket UDP a `advertised.host:data.port`, recebe endpoint remoto
+e região de bytes do datagrama e oferece envio não bloqueante. O callback de
+ingress não decide autorização nem altera routing; o ciclo de vida da porta é
+gerido pela composição de `OttApplication`. `Transport.java` permanece TCP-only
+e fora do âmbito de alteração.
+
+`StreamForwarder` consome `OverlayNode.routingSnapshot()` e
+`RoutingService.Snapshot.forwarding`, usando a `Route.Confirmation`/sessão
+publicada como autoridade read-only. É a última vista publicada pelo owner,
+não uma chamada síncrona ao owner por datagrama. A origem SERVER usa
+`StreamingServer.FramePort` para injeção local explícita, sem fingir endpoint
+UDP remoto. O forwarder valida OTT1, endpoint/sessão upstream, stream/epoch,
+deduplicação e destinos antes de entrega local ou fan-out; o relay preserva
+todos os bytes OTT1.
+
+Para cada sessão downstream confirmada existe uma FIFO egress agregada,
+partilhada por todas as streams que usam essa sessão. A capacidade total é
+`video.egress.capacity` (1..256), sem multiplicação por stream. Quando cheia,
+remover o item globalmente mais antigo por ordem de admissão,
+independentemente do `streamId`, e admitir o mais recente. O descarte conta
+para a stream do item removido. Uma fila/saída não pode bloquear controlo TCP
+ou o progresso de outras saídas. Esta política resolve Q-C-51; não introduz
+configuração nem muda wire/caps.
+
+Este contrato normativo define o alvo de IMP-020, não uma afirmação de que
+`UdpTransport` ou a integração estejam já implementados. A prova de produção
+e os limites de teste estão em [IMP-020](../add.md#imp-020) e [V-021](09-TESTING-STRATEGY.md#v-021--reencaminhar-e-replicar-datagramas-pela-árvore-ativa).
+
 mediaTimeUs não é horário UTC e não permite medir atraso unidirecional entre máquinas sem outra referência de relógio. Ao repetir o ficheiro, manter sequência e timeline monotónicas. Antes de atingir Long.MAX_VALUE reiniciar sessão de forma explícita com nova época. Não prometer continuidade por EOF quando loop=false; notificar indisponibilidade da origem e preservar os outros fluxos.
 
 ## 6. Contratos internos
@@ -211,13 +242,17 @@ mediaTimeUs não é horário UTC e não permite medir atraso unidirecional entre
 | NeighborManager.snapshot() | nenhum → vizinhos imutáveis | não expor mapas mutáveis |
 | NetworkMonitor.onPong(id, now) | sonda correlacionada → atualização de métrica/evento | relógio monotónico do emissor |
 | RoutingService.onAnnouncement/activate/deactivate | evento → novo estado + mensagens | executado no proprietário serial do estado |
-| RoutingTable.forwardingSnapshot(streamId) | StreamKey → upstream/epoch/downstream ativos | leitura atómica sem bloquear UDP |
-| StreamForwarder.accept(packet, sourceEndpoint) | datagrama → envios/local delivery/descartes | não descodifica JPEG |
+| OverlayNode.routingSnapshot() → RoutingService.Snapshot.forwarding | mapa imutável de `StreamKey` → `Route.Confirmation` | API real; última vista publicada pelo owner, read-only |
+| UdpTransport (IMP-020) | datagrama + endpoint remoto / envio não bloqueante | nova porta planeada; socket exclusivo de vídeo ligado a advertised.host:data.port |
+| StreamForwarder.accept(datagram, sourceEndpoint) | datagrama → envios/local delivery/descartes | nova integração planeada; valida OTT1/endpoint/snapshot e não descodifica JPEG |
 | VideoSource.nextFrame() | → JPEG válido ou EOF/erro | formato real confirmado; limite antes de alocação |
 | FrameAssembler.accept(fragment, now) | → frame completo ou nenhum | armazenamento limitado e timeout |
 | VideoPlayer.showFrame(image) | imagem pronta → atualização visual | executa atualização Swing no EDT |
 
-As APIs de configuração, codec e transporte acima já existem. As restantes assinaturas Java serão criadas nas tarefas correspondentes; a presença no desenho não significa implementação.
+As APIs de configuração, codec OTT1, snapshot de routing, `FramePort` e
+transporte TCP já existem. `UdpTransport` e a integração de `StreamForwarder`
+são trabalho futuro de IMP-020; a presença neste contrato não significa
+implementação. Não alterar `Transport.java`.
 
 ## 7. Perfil de ficheiro MJPEG confirmado na TASK-002
 

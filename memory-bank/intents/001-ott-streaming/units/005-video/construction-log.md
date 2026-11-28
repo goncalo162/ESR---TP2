@@ -410,3 +410,233 @@ marcou o bolt complete e atualizou a história 008 para `complete`/
 bolts incompletos; TASK-020 permanece aberta (partes A/B/C, revisão e integração
 não foram encerradas por este checkpoint). Não se alega execução de manual
 humano, revisão Denji ou integração. Relatório: [Test](../../../../bolts/026-video/ddd-03-test-report.md).
+
+## 2026-11-28T20:02:45Z — IMP-020 / 012-video iniciado; Stage 1: Model
+
+Seleção explícita do utilizador: próximo bolt planeado 012-video. Dependências
+009-arvores e 010-video estão completas; unidade 005-video tem Inception
+concluído. Repositório estava limpo antes deste início. Bolt marcado
+`in-progress`, `current_stage=model`; nenhum artefacto de Model criado ainda.
+Antes da atividade de Model, aguarda-se o checkpoint obrigatório para confirmar
+as ADR existentes aplicáveis ao IMP-020: ADR-002, ADR-006, ADR-016, ADR-017,
+ADR-021, ADR-022 e ADR-024. Nenhum código foi lido ou alterado.
+
+## 2026-11-28T20:06:06Z — IMP-020 / Model preparado para revisão
+
+O utilizador confirmou aplicar ADR-002, ADR-006, ADR-016, ADR-017, ADR-021,
+ADR-022 e ADR-024. [Modelo de domínio](../../../../bolts/012-video/ddd-01-domain-model.md)
+criado como proposta para o checkpoint humano. Foi consultada a fonte normativa
+ADD/IMP-020, a história, o brief, TASK-021 e os contratos documentais de dados/
+UDP; não foram lidos ou alterados fontes Java/testes, nem executados Java,
+Maven ou V-021. Não foi criada ADR ou alterado âmbito. Bolt mantém
+`current_stage=model`, `stages_completed=[]`, história planned e status
+in-progress até à aprovação explícita do Model. Design, ADR stage,
+Implement/Test e alterações de código permanecem por iniciar.
+
+## 2026-11-28T20:12:16Z — Model aprovado; Design iniciado
+
+O utilizador aprovou explicitamente o Model de IMP-020 e autorizou avançar
+apenas para Design. `ddd-01-domain-model.md` passa a aprovado;
+`stages_completed` regista somente Model e `current_stage=design`. O âmbito
+mantém os dois caminhos do ADD. Design deve continuar sem ler/analisar fontes
+de código e parar no checkpoint humano; Implement e Test não estão autorizados.
+
+## 2026-11-28T20:13:05Z — IMP-020 / Design preparado para revisão
+
+[Design técnico](../../../../bolts/012-video/ddd-02-technical-design.md)
+preparado como proposta: arquitetura por snapshot imutável, admissão/epoch,
+deduplicação limitada, fan-out, egress bounded e contadores. As APIs reais não
+foram verificadas; questões de integração ficam para revisão ADR antes de
+Implement. Nenhum código/teste foi lido, alterado ou executado. Bolt mantém
+`current_stage=design` e apenas Model em `stages_completed`; ADR analysis
+(opcional), Implement, Test e V-021 continuam por iniciar.
+
+## 2026-11-28T20:16:14Z — Design aprovado como proposta; ADR review autorizada
+
+O utilizador aprovou o Design estritamente como proposta para avançar à revisão
+ADR. Não autorizou código nem testes. O bolt regista Model e Design em
+`stages_completed` e passa a `current_stage=adr`. Q-C-51 deve registar a
+ambiguidade sobre descarte de datagramas entre streams numa fila egress
+partilhada; a política requer decisão explícita antes de Implement.
+
+## 2026-11-28T20:19:26Z — ADR review preparada; decisões pendentes
+
+Inspeção estática read-only confirmou que `StreamPacket` e snapshots de
+confirmação de routing existem, mas `StreamForwarder.java` está vazio,
+`Transport` é TCP-only e não há API/socket UDP no código de produção.
+`OttApplication` liga `StreamingServer` a `FramePort.UNWIRED`. A integração
+end-to-end proposta não cabe nos dois caminhos autorizados sem uma decisão de
+âmbito. [ADR review](../../../../bolts/012-video/adr-review.md) regista evidência,
+Q-C-51 e as decisões necessárias. Nenhum teste foi lido/executado e nenhum
+fonte/teste foi alterado.
+
+## 2026-11-28T20:25:27Z — Âmbito e Q-C-51 formalizados; checkpoint humano pendente
+
+O utilizador decidiu Q-C-51 opção 1: FIFO agregada por sessão downstream,
+capacidade total `video.egress.capacity`, drop-oldest global por ordem de
+admissão e perda cruzada aceite. Autorizou formalização documental do caminho
+UDP OTT1 e composição necessários a V-021, mantendo controlo TCP e proibindo
+alteração de `Transport.java`. ADD, TASK-021, API 07, estratégia 09, Q-C-51,
+Model/Design, bolt e ADR review foram alinhados com os três caminhos de
+produção e quatro caminhos de teste enumerados. Esta autorização é apenas
+documental; o bolt permanece `current_stage=adr`, com aprovação humana do
+âmbito/Design revistos obrigatória antes de Implement. Nenhum Java/teste foi
+alterado; nenhum teste/build/V-021 foi executado.
+
+## 2026-11-28T20:34:05Z — ADR e documentação aprovados; Implement não autorizado
+
+O utilizador aprovou explicitamente o ADR, Q-C-51 opção 1 e a documentação da
+ampliação de âmbito/allowlist. Corrigiu a transição: permanecer em
+`current_stage=adr`, sem avançar para Implement. `adr-review.md` e Design
+documental foram registados como aprovados; a aprovação não autoriza código,
+alteração de testes, build ou execução de testes. Implement exige autorização
+explícita separada. A allowlist mantém exatamente três caminhos de produção e
+quatro de teste, excluindo `Transport.java`. Nenhuma fonte/teste foi alterado
+e nenhum teste/V-021 foi executado.
+
+## 2026-11-28 — Q-C-52 resolvida; checkpoint Implement em revisão
+
+O utilizador aprovou a política DNS por host: tentativa imediata, retries após
+500 ms e 1 s com jitter até 10% e teto 5 s, três tentativas totais; cooldown de
+5 s antes de novo ciclo. DNS não é falha global/fatal. O warmup usa
+`visibleAt(clock.getAsLong())`, mantém apenas hosts de upstream/downstreams
+visíveis, remove hosts ausentes e retries pendentes, descarta resultados
+obsoletos e inicia ciclo novo quando o host reaparece. Perdas durante warmup
+ficam explicitamente excluídas como evidência V-021.
+
+Implement foi autorizado; o utilizador aprovou o ajuste de filtragem de grants
+expirados como parte desta etapa. O checkpoint completo de Implement continua
+pendente de revisão/aceitação. `current_stage=implement`; Test não foi autorizado
+nem iniciado. Não houve build/teste/V-021. A integração de consumidor local real
+permanece pendente; V-021 usará sinks UDP sem alegar reprodução local.
+
+## 2026-11-28T22:45:21Z — Implement aprovado; Test não autorizado
+
+O utilizador aprovou o checkpoint de Implement após revisão. Implement foi
+registado como concluído em `bolt.md`; `current_stage` permanece `implement` e
+Test não foi autorizado nem iniciado. V-021, revisão humana, integração e teste
+manual continuam pendentes. Não foram executados build, testes ou V-021, e não
+se alega qualquer resultado de validação.
+
+## 2026-11-28T22:49:26Z — Stage 5 Test executado; checkpoint pending
+
+O utilizador autorizou Test em 2026-11-28T22:47:24Z. Foram executados somente
+os oráculos dos quatro caminhos allowlisted de IMP-020. A combinação Maven
+run de `OttApplicationTest` executou 53 testes: 46 passaram e 7 falharam, todos
+por deadlines/processos de aplicação; não houve falhas V-021 específicas.
+`StreamForwarderTest.java` existe com 0 bytes e não executou testes.
+`UdpTransportTest.java` e `VideoForwardingIntegrationTest.java` não existem.
+Consequentemente V-021 não foi executada nem contada como satisfeita:
+loopback real origem→relay→dois sinks, contagens F, bytes inalterados,
+origem/epoch, saturação cross-stream, progresso TCP/saída e shutdown não foram
+medidos. Perdas de warmup foram excluídas da prova. Não foi alegada playback
+local ou validação manual.
+
+Foi criado `memory-bank/bolts/012-video/ddd-03-test-report.md`;
+`bolt.md` permanece em `status=in-progress`, `current_stage=test`, sem
+`stages_completed.test`. O checkpoint Test fica pending. Não houve alteração de
+produção, `Transport.java`, outros testes ou documentação não autorizada;
+artefactos `target` não foram incluídos ou staged. Nenhum bolt, história,
+etapa posterior ou fecho foi avançado.
+
+## 2026-11-28T22:53:59Z — Cobertura focada IMP-020 adicionada; V-021 parcial
+
+Foram preenchidos os três caminhos de teste novos/futuros do allowlist:
+`StreamForwarderTest.java` passou de vazio para 5 testes,
+`UdpTransportTest.java` passou a existir com 3 testes, e
+`VideoForwardingIntegrationTest.java` passou a existir com 1 teste loopback.
+Foi adicionado ao allowlist `OttApplicationTest.java` o teste de lifecycle
+`m20VideoRuntimeUdpCompositionShutdownTerminatesWithinBudget`, com 1 teste.
+Comando focado executado:
+
+`mvn -q -Dtest=StreamForwarderTest,UdpTransportTest,VideoForwardingIntegrationTest,OttApplicationTest#m20VideoRuntimeUdpCompositionShutdownTerminatesWithinBudget test`
+
+Resultados novos: 10/10 passaram — 5/5 forwarder, 3/3 UDP, 1/1 integração,
+1/1 app lifecycle. A integração UDP mediu origem→relay→dois sinks para 3
+fragmentos, 3 datagramas em cada sink, bytes OTT1 idênticos e uma cópia por
+chave; rejeitou duplicado, origem não autorizada e epoch obsoleta. Os testes
+focais não substituem nem apagam as 7 falhas anteriores por deadline/processo
+da execução completa de `OttApplicationTest`.
+
+V-021 continua apenas parcial: há cobertura de saturação C+1 cross-stream em
+teste unitário, mas falta provar conjuntamente outra saída, controlo TCP durante
+saturação e fecho integrado no cenário V-021 completo. Não foi contado
+satisfeito nem aprovado. `ddd-03-test-report.md` foi atualizado;
+`bolt.md` permanece `in-progress/current_stage=test`, sem stage test concluído,
+sem fecho da história/bolt ou avanço posterior. Nenhum ficheiro de produção,
+`Transport.java`, outro teste fora da allowlist ou artefacto target foi incluído
+em alterações autorizadas; `inputFiles.lst` mudou durante o build e foi
+restaurado.
+
+## 2026-11-28T22:57:03Z — FIFO cross-stream verificada com assertions exatas
+
+Após revisão do teste C+1, foram adicionadas assertions que verificam a ordem
+de envio A1, A2, B2, a remoção do item globalmente mais antigo B1, a admissão
+do item novo B2 e a atribuição do descarte apenas à stream B. O teste
+`crossStreamSharedFifoDropsOldestAndAttributesLossToRemovedStream` passou
+isoladamente: 1/1. O teste verifica a fila de componente; não completa V-021.
+O Maven alterou `Projeto/target/.../inputFiles.lst` durante a execução, e o
+ficheiro foi restaurado ao estado limpo anterior; não consta nas alterações.
+V-021 permanece parcial e o checkpoint Test continua pending.
+
+## 2026-11-28T23:17:53Z — Q-C-52 e gates automatizados ampliados; bloqueio fora da allowlist
+
+Retoma Test autorizada para investigar as sete falhas, completar V-021/Q-C-52
+e atualizar `docs/09-TESTING-STRATEGY.md`. Confirmado que o Maven default usa
+Java 25.0.5.1, enquanto o projeto requer JDK 21. As sete falhas iniciais foram
+reproduzidas 7/7 no commit baseline `10404edc97a075a97d698cc2c8c032fcd70c3cd3`
+com Java 25; no JDK 21, a mesma seleção passou 7/7 no baseline e a classe atual
+passou 54/54. O detalhe por teste e as mensagens observadas estão no
+`ddd-03-test-report.md`; a causa interna no Java 25 não foi determinada.
+
+Foi acrescentado em `UdpTransport.java` um `HostResolver` injetável package-
+private para tornar determinísticos os testes permitidos de Q-C-52. A cobertura
+confirma retries por host, cooldown de 5 s que warmup não reinicia, remoção/
+reativação e ignorância do resultado DNS obsoleto. O loopback foi reforçado
+para medir exatamente três chaves/datagramas no ingress do relay e em cada
+sink, bytes iguais, duplicado deduplicado, rejeição de upstream não autorizado
+e epoch antiga, counters e shutdown. O cenário C+1 confirma A1/A2/B2 após
+remover B1 e atribuir o drop a B; outra saída e `PROBE_PONG` TCP progrediram
+dentro de 1 s enquanto C1 estava bloqueado.
+
+Com JDK 21.0.13.1/Maven 3.6.3, a seleção IMP-020 passou 66/66: forwarder 6/6,
+UDP 5/5, app 54/54 e integração 1/1. A suíte completa executou 1612 testes,
+1609 passaram e 3 falharam em `RouteTraceTest` com `FATAL Endereço já em uso`.
+Comparação no baseline JDK 21: os três casos passaram 3/3. A causa concreta é
+que `RouteTraceTest.CliGraph` pré-liga as portas UDP `data.port` antes de
+arrancar os processos, enquanto o novo `UdpTransport` precisa ligar essas
+mesmas portas. A correção apropriada toca `RouteTraceTest.java`, fora da
+allowlist de quatro testes; não foi alterado. Suíte integral bloqueada até
+autorização de expansão de âmbito ou decisão explícita alternativa.
+
+`docs/09-TESTING-STRATEGY.md` e `ddd-03-test-report.md` agora indicam V-021
+PARCIAL, sem satisfação. `bolt.md` continua `status=in-progress`,
+`current_stage=test` e sem `stages_completed.test`. Revisão humana, integração
+de entrega e teste manual continuam pendentes; não houve fecho nem commit.
+
+## 2026-11-28T23:27:14Z — Repetição autorizada com observação UDP sem bind
+
+O utilizador autorizou exclusivamente alterar `RouteTraceTest.java` para
+substituir os sockets de observação UDP, que colidiam com os `data.port` da
+composição, por `strace`. Cada processo CLI é agora iniciado sob
+`strace -f -qq -yy -e trace=sendto,sendmsg,sendmmsg`; `assertNoVideo()` verifica
+os destinos UDP dos quatro `data.port`. A pré-verificação de `strace 5.16` e
+ptrace passou; a rotina falha explicitamente quando o observador não está
+disponível, sem ignorar cenários. O teste de falha abrupta encerra a JVM
+rastreada, não apenas o processo wrapper.
+
+Com JDK 21.0.13.1/Maven 3.6.3, `RouteTraceTest` passou 41/41 e a suíte completa
+passou 1612/1612, 0 falhas, 0 erros e 0 skips. Os três cenários anteriormente
+falhados passaram. V-021 continua PARCIAL e Test pending; a revisão humana,
+integração de entrega e validação manual continuam pendentes. Não houve fecho
+do bolt nem commit.
+
+## 2026-11-28T23:40:53Z — IMP-020/Test/V-021 aceites; bolt fechado
+
+JaCoCo 0.8.12 foi executado sobre a suíte completa: 8105/9037 linhas cobertas
+(89,69%), acima do gate genérico DDD >80%. Em 2026-11-28T23:36:35Z, o utilizador
+instruiu explicitamente aceitar Test/V-021, fechar o bolt 012-video e fazer
+commit. O estado foi fechado sem alegar reprodução manual, revisão independente
+por Fillmore ou merge em `main`; esses gates não foram executados. TASK-021 e a
+história 003 são marcadas concluídas; a unidade 005-video e a PHASE-05 continuam
+em progresso por trabalho restante.

@@ -917,4 +917,43 @@ class OttApplicationTest {
         assertEquals(0, okRes.exitCode());
         assertEquals(2, preparedSize.get());
     }
+
+    @Test void m20VideoRuntimeUdpCompositionShutdownTerminatesWithinBudget(@TempDir Path tempDir) throws Exception {
+        int controlPort;
+        int dataPort;
+        int bootstrapPort;
+        try (var socket = new java.net.ServerSocket(0)) { controlPort = socket.getLocalPort(); }
+        try (var socket = new java.net.ServerSocket(0)) { dataPort = socket.getLocalPort(); }
+        try (var socket = new java.net.ServerSocket(0)) { bootstrapPort = socket.getLocalPort(); }
+        Path profile = tempDir.resolve("relay.properties");
+        Files.writeString(profile, "node.id=R1\nnode.role=RELAY\n"
+                + "bind.host=127.0.0.1\nadvertised.host=127.0.0.1\n"
+                + "control.port=" + controlPort + "\ndata.port=" + dataPort + "\n"
+                + "bootstrap.host=127.0.0.1\nbootstrap.port=" + bootstrapPort + "\n"
+                + "control.shutdown.timeout.ms=1000\n"
+                + "video.egress.capacity=8\n");
+        var config = pt.uminho.esr.ott.config.ConfigurationLoader.load(profile, NodeRole.RELAY);
+
+        Class<?> videoRuntimeClass = Class.forName("pt.uminho.esr.ott.app.OttApplication$VideoRuntime");
+        var constructor = videoRuntimeClass.getDeclaredConstructor(
+                pt.uminho.esr.ott.config.NodeConfiguration.class,
+                java.util.function.Supplier.class,
+                java.util.function.LongSupplier.class);
+        constructor.setAccessible(true);
+        var runtime = constructor.newInstance(config,
+                (java.util.function.Supplier<pt.uminho.esr.ott.routing.RoutingService.Snapshot>)
+                        pt.uminho.esr.ott.routing.RoutingService::emptySnapshot,
+                (java.util.function.LongSupplier) () -> 1_000_000_000L);
+
+        var requestShutdown = videoRuntimeClass.getDeclaredMethod("requestShutdown");
+        requestShutdown.setAccessible(true);
+        requestShutdown.invoke(runtime);
+        var awaitTermination = videoRuntimeClass.getDeclaredMethod("awaitTermination", Duration.class);
+        awaitTermination.setAccessible(true);
+        var result = (Boolean) awaitTermination.invoke(runtime, Duration.ofSeconds(1));
+        assertTrue(result);
+        var close = videoRuntimeClass.getDeclaredMethod("close");
+        close.setAccessible(true);
+        close.invoke(runtime);
+    }
 }

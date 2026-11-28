@@ -1462,18 +1462,37 @@ validar `implement`.
 - **Descrição/entrega:** Encaminhar datagramas pela árvore. Produzir este incremento e a sua prova, preservando os restantes componentes.
 - **Fase/unidade/tamanho:** PHASE-05 / 005-video / M.
 - **Bolt/origem:** [012-video](memory-bank/bolts/012-video/bolt.md); TASK-021.
-- **Ficheiros:** `streaming/StreamForwarder.java`, `streaming/StreamForwarderTest.java`.
+- **Ficheiros de produção implementados e aprovados:**
+  - `Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java` — admissão OTT1, autorização contra snapshot, deduplicação, entrega local, fan-out, FIFO egress partilhada por sessão downstream e counters.
+  - `Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java` — novo transporte exclusivamente de datagramas de vídeo OTT1; bind em `advertised.host:data.port`, receção/envio não bloqueantes e fecho limitado. Não altera `Transport.java`.
+  - `Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java` — compõe transporte e forwarder para papéis overlay, liga a entrada UDP e a `StreamingServer.FramePort` local, e gere o ciclo de vida conjunto. Controlo permanece TCP.
+- **Ficheiros de teste autorizados para Test:**
+  - `Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java` — autorização, deduplicação/fan-out, counters, injeção local e drop-oldest cruzado numa FIFO partilhada, com capacidade configurada.
+  - `Projeto/src/test/java/pt/uminho/esr/ott/transport/UdpTransportTest.java` — novo teste de bind, receção/envio UDP loopback, limites de datagrama e fecho de recursos.
+  - `Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java` — composição de portas de vídeo e ciclo de vida UDP/TCP.
+  - `Projeto/src/test/java/pt/uminho/esr/ott/integration/VideoForwardingIntegrationTest.java` — novo V-021, com composição real e UDP loopback entre origem, relay e dois sinks.
+- Autorização adicional específica: `Projeto/src/test/java/pt/uminho/esr/ott/routing/RouteTraceTest.java` foi alterado apenas para substituir sockets que ocupavam `data.port` por observação UDP com `strace`; nenhum ficheiro de produção fora da allowlist foi alterado.
+- **Fronteiras:** vídeo usa socket UDP próprio OTT1; mensagens de controlo continuam no TCP existente. Não alterar `Projeto/src/main/java/pt/uminho/esr/ott/transport/Transport.java`, formato/configuração OTT1, routing owner, ou qualquer outro ficheiro Java. A composição usa snapshots publicados pelo owner e a porta `FramePort` existente; não criar um segundo owner.
 - **Dependências:** IMP-015 (009-arvores), IMP-016 (010-video).
 - **ADR:** ADR-002, ADR-006, ADR-016, ADR-017, ADR-021, ADR-022, ADR-024.
 - **REQ/NFR/CON/INT:** INT-001, INT-002, NFR-001, NFR-002, REQ-007, REQ-010, REQ-011, REQ-015, REQ-021.
-- **Testes exigidos:** V-021. V-021: fonte→relay→dois sinks recebe uma cópia por fragmento no tronco e duas nas saídas; origem não autorizada/epoch velha não segue; saturar uma saída não bloqueia controlo nem outras streams.
-- **Gates:** nenhum externo adicional.
+- **Decisão Q-C-51:** opção 1, aceite explicitamente em 2026-11-28T20:25:27Z. A fila é agregada por sessão downstream, com capacidade total `video.egress.capacity` (1..256); saturação remove o item mais antigo da FIFO, independentemente do `streamId`, e admite o mais recente. A perda cruzada é aceite; não criar quotas/filas por stream nem multiplicar o limite.
+- **Decisão Q-C-52:** hostnames ASCII continuam suportados; a resolução dos peers ocorre em background, fora dos percursos de ingress e envio UDP. Por hostname ativo, executar três tentativas totais por ciclo: imediata, retry após 500 ms e retry após 1 s, ambos com jitter até 10% e teto de 5 s. Após três falhas, aguardar cooldown de 5 s antes de novo ciclo. Estado/retries são por host; falhas DNS não são globais nem fatais para o serviço/TCP. Warmup considera apenas confirmações visíveis em `clock.getAsLong()` e respetivos upstream/downstreams válidos. Host ausente de todas as rotas visíveis é removido do cache e retries pendentes cancelados; resultado em curso é ignorado se a entrada deixou de ser ativa ou foi substituída; reentrada inicia ciclo novo imediato.
+- **Testes exigidos:** V-021 usa UDP loopback real através da composição de produção (não substitui UdpTransport/integração por fakes). Para F fragmentos, observa exatamente F datagramas OTT1 por aresta origem→relay e F em cada ramo relay→sink, uma cópia por `(streamId, sessionId, frameSeq, fragmentIndex)` e bytes inalterados. Origem não autorizada e epoch retirada/antiga produzem zero entregas/envios. Saturação determinística de uma saída com capacidade C mantém a FIFO em C, descarta exatamente o item globalmente mais antigo mesmo quando pertence a outra stream, admite o mais recente e atribui o descarte à stream do item removido; outras saídas continuam e o controlo TCP responde dentro do timeout configurado. Fecho encerra sockets/workers dentro do orçamento de shutdown.
+- **Warmup e prova:** pacotes UDP podem ser descartados até o hostname ativo estar resolvido. Esta perda de arranque deve ser registada, mas não conta como prova V-021 nem substitui as contagens exatas no intervalo medido após resolução.
+- **Gates:** Implement aprovado em 2026-11-28T22:45:21Z; Test autorizado em 2026-11-28T22:47:24Z e aceite pelo utilizador em 2026-11-28T23:36:35Z. O utilizador instruiu o fecho local sem alegar revisão independente por Fillmore, reprodução manual ou merge em `main`.
 - **Critérios de aceitação:**
 
-  - [ ] Envios correspondem apenas ao snapshot ativo.
-  - [ ] Replicação é única por destino em estado estável.
-  - [ ] Counters distinguem descarte, envio e entrega local.
-  - [ ] Validação V-021 executada e evidência ligada no progresso.
+  - [x] A composição de produção liga UDP OTT1 de ingress/egress e origem local através de `StreamForwarder`, mantendo controlo TCP e sem alterar `Transport.java`.
+  - [x] Envios correspondem apenas ao snapshot ativo; origem não autorizada, stream/epoch antiga e sessão substituída não chegam a sinks.
+  - [x] Em estado estável, existe uma cópia por datagrama/fragmento para cada downstream confirmado; bytes OTT1 permanecem idênticos.
+  - [x] Cada sessão downstream tem uma FIFO agregada limitada por `video.egress.capacity`; saturação aplica drop-oldest global por ordem de admissão, inclusive entre streams.
+  - [x] Counters distinguem descarte (incluindo saturação atribuído ao item removido), sucesso local de envio e aceitação da entrega local.
+  - [x] UDP saturado não bloqueia processamento/controlo TCP nem a progressão de outra saída.
+  - [x] DNS de peers não bloqueia ingress/envio UDP; falhas e retries são por host e hosts fora de rotas visíveis são removidos do cache.
+  - [x] Encerramento termina sockets/workers UDP dentro do orçamento configurado.
+  - [x] V-021 executada e evidência ligada no progresso; aceite explicitamente pelo utilizador.
+- **Resultado Test:** IMP-020 66/66, `RouteTraceTest` 41/41, suíte completa 1612/1612 sem falhas/erros/skips; JaCoCo 0.8.12 bundle 8105/9037 linhas (89,69%, gate >80%). Evidência: [relatório](memory-bank/bolts/012-video/ddd-03-test-report.md).
 
 <a id="imp-021"></a>
 ### IMP-021 — Reconstituir frames com prazo

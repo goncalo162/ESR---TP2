@@ -5,15 +5,16 @@
 - ID: TASK-021
 - Fase: [PHASE-05 — Vídeo, replicação e reprodução](../../phases/PHASE-05-STREAMING.md)
 - Prioridade: P0
-- Estado: TODO
+- Estado: DONE — V-021 automatizada aceite pelo utilizador em 2026-11-28; fecho local autorizado explicitamente.
 - Responsável: [Waheed](../../team/WAHEED.md).
-- Revisor: [Fillmore](../../team/FILLMORE.md), antes de integrar e marcar DONE.
+- Revisor: [Fillmore](../../team/FILLMORE.md); revisão independente não ocorreu nesta retoma. Fecho local autorizado explicitamente pelo utilizador, sem merge em `main`.
 - Dependências: [TASK-014](../PHASE-04/TASK-014.md), [TASK-015](../PHASE-04/TASK-015.md), [TASK-016](../PHASE-04/TASK-016.md), [TASK-017](../PHASE-04/TASK-017.md), [TASK-019](../PHASE-05/TASK-019.md).
 - Requisitos relacionados: [RF-007](../../02-REQUIREMENTS.md#rf-007), [RF-010](../../02-REQUIREMENTS.md#rf-010), [RF-011](../../02-REQUIREMENTS.md#rf-011), [RF-015](../../02-REQUIREMENTS.md#rf-015), [RNF-001](../../02-REQUIREMENTS.md#rnf-001), [RNF-002](../../02-REQUIREMENTS.md#rnf-002), [RP-006](../../02-REQUIREMENTS.md#rp-006).
 
 ## 2. Objetivo
 
-Enviar uma cópia por saída ativa sem bloquear o controlo.
+Implementar e compor o caminho UDP de vídeo OTT1 desde a injeção local da
+origem até ao fan-out por snapshot ativo, sem bloquear o controlo TCP.
 
 ## 3. Contexto
 
@@ -25,22 +26,54 @@ Concluir e verificar evidências das dependências acima. Confirmar o estado rea
 
 ## 5. Especificação técnica
 
-Integrar socket UDP e StreamForwarder com snapshot imutável. Validar endpoint contra upstream confirmado, epoch e StreamKey antes de entregar localmente/replicar; SERVER injeta pacotes locais por caminho explícito equivalente, sem fingir origem UDP externa. Deduplicar por stream/session/frame/fragmento em janela limitada. Destinos são conjunto de vizinhos confirmados, nunca lista por cliente final. Filas egress limitadas, saturação descarta mais antigo e conta; controlo mantém progresso.
+Integrar `UdpTransport` e `StreamForwarder` com snapshot imutável e composição
+de `OttApplication`. O socket UDP de vídeo liga a `advertised.host:data.port`;
+controlo continua TCP e `Transport.java` não se altera. Validar endpoint contra
+upstream confirmado, epoch e StreamKey antes de entregar localmente/replicar;
+SERVER injeta frames pelo `StreamingServer.FramePort` existente, sem fingir
+origem UDP externa. Deduplicar por stream/session/frame/fragmento em janela
+limitada. Destinos são conjunto de vizinhos confirmados, nunca lista por
+cliente final. Cada sessão downstream tem FIFO egress partilhada por streams,
+capacidade total `video.egress.capacity` (1..256); saturação remove o item mais
+antigo independentemente de `streamId`, conta a perda para a stream removida e
+admite o mais recente. Controlo e outras saídas mantêm progresso.
+
+Hostnames ASCII continuam suportados: o transporte resolve peers em background,
+com a política por-host de Q-C-52 (3 tentativas totais por ciclo, cooldown de
+5 s, falha não fatal). Warmup considera apenas grants visíveis com o relógio
+injetado; hosts que desaparecem de todas as rotas visíveis e os retries pendentes
+são removidos. Drops enquanto a resolução aquece não contam como prova V-021.
 
 Contrato normativo e limites: [07 — Interfaces](../../07-API-AND-INTERFACES.md). Modelo e invariantes: [06](../../06-DATA-MODEL.md). Aplicar apenas as partes relacionadas com esta tarefa, sem implementar funcionalidades posteriores.
 
 ## 6. Ficheiros e componentes envolvidos
 
-Existente: streaming/StreamForwarder.java e StreamForwarderTest.java; planeado: transport/UdpTransport.java e testes de endpoints UDP.
+Ficheiros de produção no âmbito formalizado e aprovado como documentação;
+Implement continua pendente de autorização explícita separada:
 
-Os caminhos de pacotes Java acima são relativos a Projeto/src/main/java/pt/uminho/esr/ott ou, nos testes, Projeto/src/test/java/pt/uminho/esr/ott, salvo prefixo explícito. Caminhos marcados planeados não existem necessariamente. Confirmar antes de editar e preservar alterações alheias.
+1. `Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java` (existe vazio): autorização, deduplicação, entrega local, fan-out, FIFO partilhada por sessão downstream e counters.
+2. `Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java` (novo): bind `advertised.host:data.port`, ingresso/egresso UDP OTT1 não bloqueante, limites e fecho; exclusivamente dados de vídeo.
+3. `Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java` (existe): ligar transporte e forwarder aos papéis overlay, `routingSnapshot`, `FramePort` da origem e ciclo de vida.
+
+Ficheiros de teste no âmbito futuro (alteração/execução ainda não autorizadas):
+
+1. `Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java` (existe): domínio, autorização, dedup/fan-out, counters, injeção local e política drop-oldest cruzada.
+2. `Projeto/src/test/java/pt/uminho/esr/ott/transport/UdpTransportTest.java` (novo): socket UDP loopback, limites, callbacks e fecho.
+3. `Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java` (existe): wiring de portas e lifecycle.
+4. `Projeto/src/test/java/pt/uminho/esr/ott/integration/VideoForwardingIntegrationTest.java` (novo): V-021 com composição de produção e UDP loopback origem→relay→dois sinks.
+
+Não alterar `Projeto/src/main/java/pt/uminho/esr/ott/transport/Transport.java`
+nem outros ficheiros Java/configuração. Estes caminhos definem o âmbito
+documental, não indicam que código novo exista ou que Implement esteja
+autorizado.
 
 ## 7. Passos de implementação
 
-- [ ] Criar UDP ingress/egress com encerramento e limites.
-- [ ] Aplicar filtragem de origem e estado por fluxo.
+- [ ] Criar UDP ingress/egress OTT1 e compor na aplicação, com encerramento e limites.
+- [ ] Aplicar filtragem de upstream/sessão/epoch e deduplicação por stream.
 - [ ] Replicar bytes para cada downstream uma única vez.
-- [ ] Instrumentar entrada/saída/descarte e testar saturação.
+- [ ] Aplicar FIFO agregada por sessão downstream; drop-oldest global entre streams quando saturada.
+- [ ] Instrumentar admissão/envio/entrega/descarte e provar saturação/isolamento de saídas.
 
 ## 8. Regras e restrições
 
@@ -52,16 +85,27 @@ Pacote de vizinho válido mas não upstream, duplicado, época antiga, mudança 
 
 ## 10. Testes necessários
 
-V-021: fonte→relay→dois sinks recebe uma cópia por fragmento no tronco e duas nas saídas; origem não autorizada/epoch velha não segue; saturar uma saída não bloqueia controlo nem outras streams.
+V-021: com UDP loopback real e composição de produção, para F fragmentos há
+exatamente F datagramas no tronco e F em cada uma das duas saídas, uma cópia
+por chave OTT1 e bytes inalterados. Origem não autorizada/epoch antiga gera
+zero envios/entregas. Para capacidade C, saturar a FIFO partilhada com C itens
+intercalados de pelo menos duas streams e inserir mais um mantém profundidade
+C, descarta exatamente o mais antigo global (inclusive de outra stream), admite
+o novo e atribui o descarte à stream removida. A saída congestionada não
+bloqueia outra saída nem controlo TCP, que responde dentro do timeout
+configurado. Encerramento termina sockets/workers dentro do orçamento
+configurado.
 
-Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). Estado inicial da validação: NÃO EXECUTADO. Guardar comandos, ambiente e resultado; verificações manuais devem identificar operador e evidência.
+Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). A validação automatizada e o respetivo ambiente/resultados estão no [relatório IMP-020](../../../memory-bank/bolts/012-video/ddd-03-test-report.md). Não foi executada reprodução manual nem revisão independente por Fillmore; o utilizador autorizou explicitamente o fecho local sem alegar esses gates como concluídos.
 
 ## 11. Critérios de aceitação
 
-- [ ] Envios correspondem apenas ao snapshot ativo.
-- [ ] Replicação é única por destino em estado estável.
-- [ ] Counters distinguem descarte, envio e entrega local.
-- [ ] Validação V-021 executada e evidência ligada no progresso.
+- [x] Envios correspondem apenas ao snapshot ativo.
+- [x] Replicação é única por destino em estado estável.
+- [x] Counters distinguem descarte, envio e entrega local.
+- [x] Transporte UDP de vídeo está composto sem alterar o transporte TCP de controlo.
+- [x] Drop-oldest usa a FIFO agregada por sessão e ignora `streamId` na escolha do item removido.
+- [x] Validação V-021 executada e evidência ligada no progresso.
 
 ## 12. Definition of Done
 
@@ -69,6 +113,12 @@ Todos os critérios acima satisfeitos, dependências verificadas, falhas relevan
 
 ## 13. Notas para a IA implementadora
 
-Executar esta tarefa numa unidade de trabalho; se surgir decisão que afete tarefas seguintes, registá-la antes de avançar. Não alargar o objetivo para compensar uma dependência incompleta.
+Executar esta tarefa numa unidade de trabalho. O ADD/Design e Q-C-51 opção 1
+foram aprovados como documentação em 2026-11-28T20:34:05Z. **Gate obrigatório:**
+obter autorização explícita separada do utilizador antes de qualquer alteração
+Java/teste ou entrada em Implement. Se surgir decisão que afete tarefas
+seguintes, registá-la antes de avançar.
 
-Na retoma de sessão, seguir [o guia](../../AI-IMPLEMENTATION-GUIDE.md). Se houver bloqueio real, registar causa, condição de desbloqueio e próxima ação; não inventar comportamento para contornar obrigação do enunciado.
+Na retoma de sessão, seguir [o guia](../../AI-IMPLEMENTATION-GUIDE.md). Se
+houver bloqueio real, registar causa, condição de desbloqueio e próxima ação;
+não inventar comportamento para contornar obrigação do enunciado.

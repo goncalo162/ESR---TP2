@@ -2176,3 +2176,87 @@ O utilizador aprovou o fecho de Test e do bolt. Validação JDK 21: foco t14–t
 (81,58%). A ampliação Q-C-50 foi implementada nos caminhos autorizados.
 O bolt 026-video está complete; TASK-020 permanece IN PROGRESS e o seu fecho
 não é inferido. Não se afirma manual humano, revisão Denji ou integração.
+
+## Q-C-51 — IMP-020: descartes entre streams numa fila egress partilhada
+
+**Estado: RESOLVIDA por decisão explícita do utilizador em 2026-11-28T20:25:27Z.**
+Registada originalmente em 2026-11-28T20:19:26Z para 012-video/IMP-020.
+[Design aprovado somente como proposta](../memory-bank/bolts/012-video/ddd-02-technical-design.md);
+[revisão de APIs e ADR](../memory-bank/bolts/012-video/adr-review.md).
+
+### Contexto
+
+O ADD secção 6.3 define `video.egress.capacity` como 256 por saída
+(configurável entre 1 e 256). TASK-021 secção 5 descreve filas egress limitadas
+e descarte do datagrama mais antigo quando saturadas. Nenhum destes textos
+especifica se uma saída/queue é partilhada entre streams ou se um pacote de uma
+stream pode expulsar um pacote já enfileirado de outra stream que use a mesma
+sessão downstream. O critério V-021 diz que saturar uma saída não bloqueia
+controlo nem outras streams; não define a política de descarte cruzado.
+
+A proposta de Design interpretou “por saída” como uma FIFO de capacidade
+agregada até 256 por sessão downstream. Se essa FIFO contiver várias streams,
+drop-oldest pode descartar o pacote antigo de uma stream diferente da que
+produziu a pressão. A interpretação aguardou decisão explícita; a regra do ADD
+mantém o estado/validação por stream, e esta questão trata apenas da reserva e
+dos descartes egress partilhados.
+
+### Alternativas para decisão
+
+1. **Permitir expulsão cruzada:** uma FIFO agregada por sessão downstream,
+   capacidade total `video.egress.capacity`; em saturação, descartar o item
+   mais antigo independentemente de `streamId`. Menor estado e mantém
+   literalmente o limite por saída; aceita perda de uma stream por pressão
+   causada por outra.
+2. **Proibir expulsão cruzada:** não remover da fila um pacote já aceite de
+   outra stream. É necessário escolher uma regra limitada coerente com a chave
+   existente: por exemplo, filas por `(streamId, sessão downstream)` com
+   capacidade agregada total de 256 e rejeição do pacote novo se não houver
+   espaço seguro, ou quotas por stream com um teto agregado explícito. Quotas
+   isoladas de 256 por stream multiplicariam a memória e mudariam o significado
+   “por saída”; não se presumem autorizadas.
+3. **Outra política:** especificar explicitamente quem pode descartar qual
+   pacote, o limite agregado máximo por saída e como os contadores atribuem a
+   perda.
+
+### Pergunta e decisão registada
+
+**Decisão:** opção 1 — usar uma FIFO agregada por sessão downstream, com
+capacidade total `video.egress.capacity`; em saturação, remover o datagrama
+mais antigo da FIFO, independentemente do seu `streamId`, e admitir o mais
+recente. O utilizador aceita explicitamente a perda cruzada entre streams.
+Não criar filas/quota por stream nem multiplicar a capacidade.
+
+Esta resolução não altera `video.egress.capacity` nem o wire OTT1. O utilizador
+aprovou a formalização documental do âmbito de transporte UDP e composição de
+aplicação necessário a V-021 em 2026-11-28T20:34:05Z. A aprovação documental
+não autoriza código, testes ou execução de validações; Implement requer
+autorização explícita separada.
+
+## Q-C-52 — IMP-020: falhas DNS temporárias no transporte de vídeo
+
+**Estado: RESOLVIDA por decisão explícita do utilizador em 2026-11-28.**
+Hostnames ASCII continuam suportados pelo contrato; a resolução por DNS não é
+removida nem executada no percurso de ingress/envio UDP.
+
+### Decisão registada
+
+- Resolução e retry são por hostname. Fazer uma tentativa imediata e, em caso
+  de falha, duas retries após 500 ms e 1 s; aplicar jitter até 10%, com teto de
+  5 s. São três tentativas totais por ciclo.
+- Após três falhas, manter o host temporariamente indisponível durante 5 s;
+  depois pode começar novo ciclo. O warmup não reinicia contador nem contorna
+  retries/cooldown.
+- Falhas DNS ordinárias são estado/erro do host e não definem falha global nem
+  encerram resolver, serviço ou controlo TCP.
+- O warmup usa o relógio injetado e só mantém hosts de confirmações `visibleAt`
+  no snapshot atual, incluindo upstream e downstreams ainda válidos. Ao
+  desaparecer de todas as rotas visíveis, remover entrada e retries pendentes.
+  Uma resolução já em curso pode terminar, mas o resultado é descartado se o
+  host já não estiver ativo ou a entrada tiver sido substituída. Reentrada cria
+  nova entrada e inicia ciclo imediato.
+- Datagramas durante o aquecimento podem falhar fechados por cache miss. Essa
+  perda de arranque deve ser registada separadamente e não é prova V-021.
+
+Esta decisão resolve a política, não a validação: Implement permanece em
+revisão e Test/V-021 continuam pendentes de autorização explícita.

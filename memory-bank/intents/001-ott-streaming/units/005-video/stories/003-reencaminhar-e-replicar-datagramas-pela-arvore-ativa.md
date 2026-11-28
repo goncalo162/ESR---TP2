@@ -2,7 +2,8 @@
 id: "003-reencaminhar-e-replicar-datagramas-pela-arvore-ativa"
 unit: "005-video"
 intent: "001-ott-streaming"
-status: "planned"
+status: "complete"
+implemented: true
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-021"]
@@ -22,10 +23,10 @@ A tarefa normativa é [IMP-020](../../../../../../add.md#imp-020); o bolt só or
 
 ## Critérios de aceitação
 
-- [ ] Envios correspondem apenas ao snapshot ativo.
-- [ ] Replicação é única por destino em estado estável.
-- [ ] Counters distinguem descarte, envio e entrega local.
-- [ ] Validação V-021 executada e evidência ligada no progresso.
+- [x] Envios correspondem apenas ao snapshot ativo.
+- [x] Replicação é única por destino em estado estável.
+- [x] Counters distinguem descarte, envio e entrega local.
+- [x] Validação V-021 executada e evidência ligada no progresso; aceite pelo utilizador.
 
 ## Testes
 
