@@ -1,0 +1,80 @@
+{
+  "scope": "Auxiliary verifier controls only; no production defect or human approval inferred.",
+  "results": [
+    {
+      "control": "failure-exit-zero",
+      "expected_rejection": true,
+      "result": {
+        "command": [
+          "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+          "-Djava.awt.headless=true",
+          "-Xmx256m",
+          "--source",
+          "21",
+          "--class-path",
+          "/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar",
+          "/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/verifier-controls/failure-exit-zero.source"
+        ],
+        "exit_code": 0,
+        "technical_pass": false,
+        "log": "failure-exit-zero.log",
+        "sha256": "205d46e51a84c58c82808ba603ca4ea0709446273e90a11faa16425cfb870c6e"
+      }
+    },
+    {
+      "control": "missing-pass-exit-zero",
+      "expected_rejection": true,
+      "result": {
+        "command": [
+          "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+          "-Djava.awt.headless=true",
+          "-Xmx256m",
+          "--source",
+          "21",
+          "--class-path",
+          "/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar",
+          "/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/verifier-controls/missing-pass-exit-zero.source"
+        ],
+        "exit_code": 0,
+        "technical_pass": false,
+        "log": "missing-pass-exit-zero.log",
+        "sha256": "d1a22cd0d98f2936a9b88f52a56b9572890b254a99b163e65e99803c6dc170a8"
+      }
+    },
+    {
+      "control": "contradictory-pass-and-fail",
+      "expected_rejection": true,
+      "result": {
+        "command": [
+          "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+          "-Djava.awt.headless=true",
+          "-Xmx256m",
+          "--source",
+          "21",
+          "--class-path",
+          "/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar",
+          "/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/verifier-controls/contradictory-pass-and-fail.source"
+        ],
+        "exit_code": 0,
+        "technical_pass": false,
+        "log": "contradictory-pass-and-fail.log",
+        "sha256": "81af7fc56e27c1dbbd25c336497ec6ee0a61db4b4ca4559652d346534a80eb00"
+      }
+    },
+    {
+      "control": "human-non-tty",
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-manual-tools/run-checks.py",
+        "--kind",
+        "human",
+        "--operator",
+        "control-not-human"
+      ],
+      "exit_code": 2,
+      "expected_rejection": true
+    }
+  ],
+  "all_expected_rejections": true
+}

@@ -640,3 +640,105 @@ commit. O estado foi fechado sem alegar reprodução manual, revisão independen
 por Fillmore ou merge em `main`; esses gates não foram executados. TASK-021 e a
 história 003 são marcadas concluídas; a unidade 005-video e a PHASE-05 continuam
 em progresso por trabalho restante.
+
+## 2026-11-30T16:16:23Z — 027-video / IMP-021 iniciado apenas em Model
+
+Utilizador selecionou opção1: iniciar027 apenas Model. Dependências009/012
+registadas complete; unidade005-video em progresso e inception concluída.
+Sem leitura/análise de fontes, Design/ADR/Implement, Java/Maven/testes, commits
+ou push. Só documentação e registos; stages_completed=[], completed=null.
+
+## 2026-11-30T16:24:02Z — IMP-021 Model preparado; Q-C-53/54 por aprovar
+
+[Modelo](../../../../bolts/027-video/ddd-01-domain-model.md) documental, sem fontes
+lidos/analisados/alterados, API real presumida ou execução Java/Maven/testes.
+F01–F20/V-022 planeados; dois caminhos preservados. V-ADD saiu1 antes da
+validação estrutural, parse de id da história008 inalterada; negativo e
+diagnóstico preservados, não aprovado. Nenhuma correção histórica/validador.
+current_stage=model, stages_completed=[], história004 planned. Sem Design/
+Implement/commits/push/outro IMP; regressão JDK21/manual aplicável/Waheed/
+integração obrigatórios para fecho. Demo/R17/negativos preservados.
+
+## 2026-11-30T16:32:38Z — Model/Q-C-53/54 aprovados; apenas Design de IMP-021
+
+Utilizador aprovou Model e políticas; apenas Design autorizado. Concretizar
+ordem manutenção/drenagem/overflow, janela512/Long.MAX_VALUE, contexto, tempo/
+próximo prazo e saída/reentrância. Dois caminhos; sem fontes/Implement/testes.
+Preservar LOCAL-01 e apresentar correção documental antes do fecho sem aplicar
+por inferência. Sem commits/push/outro IMP; fecho/regressão/manual/Waheed/integração
+mantidos. Só Model em stages_completed; Design por aprovar.
+
+## 2026-11-30T16:41:23Z — Design de IMP-021 preparado
+
+[Design](../../../../bolts/027-video/ddd-02-technical-design.md) para revisão: M→D→O, desempates,
+ring512/MAX, contexto/tick/próximo prazo e recusa/reentrância. Só Model aprovado;
+Design não aceite; F01–F20/V-022 não executados. Sem APIs reais presumidas ou
+fontes Java lidos/analisados/alterados. blocks=false derivado das dependências
+concluídas. LOCAL-01 preservado: proposta documental, não aplicação; negativo
+real e ensaios projetados separados. Sem Implement/Maven/commits/push/outroIMP.
+
+## 2026-11-30T18:22:54Z — Design aprovado, patch documental aplicado e ADR iniciada
+
+Utilizador aprovou exclusivamente resolution.patch de oito documentos; originais
+e ensaios preservados. Aplicação com hashes exatos; V-ADD normal na árvore real
+saída0/zero erros, sem substituição de inputs ou mudança do validador. LOCAL-01
+só foi dado como resolvido após essa verificação. Design aceite; apenas ADR
+A01–A06 autorizada, dois caminhos Java, nenhum Implement/teste/commit/push.
+
+## 2026-11-30T18:28:46Z — revisão ADR A01–A06 preparada para aprovação
+
+[Revisão](../../../../bolts/027-video/adr-review.md) estática: StreamPacket copia payload no construtor e
+acessor; limites reais compatíveis, contexto/tick/sink novos sem integração
+presumida, guard/reentrância/projeções e memória limitados. Nenhum impedimento
+para biblioteca em dois paths, sem ampliação. Código/POM/testes inalterados;
+F01–F20/V-022 por executar, só Model/Design em stages_completed. LOCAL-01
+resolvido após execução real0 erros, originais/negativos/ensaios preservados.
+Sem Implement/commits/push/outro IMP; fecho aplicável mantido, sem gates novos.
+
+## 2026-11-30T18:33:23Z — ADR A01–A06 aprovada; apenas Implement
+
+Autorizados exclusivamente FrameAssembler.java/FrameAssemblerTest.java, F01–F20
+controlados e regressão JDK21. Sem componentes externos, Test/fecho/commits/push.
+Preservar negativos/LOCAL-01 e bibliotecas/contratos, consultar CODESTYLE.md.
+
+## 2026-11-30T18:54:26Z — Implement de IMP-021 preparado para revisão
+
+Dois caminhos Java novos, sem alteração de fontes/testes/POM preexistentes.
+[Walkthrough](../../../../bolts/027-video/implementation-walkthrough.md): biblioteca autónoma, contexto/clock/sink
+explícitos, ring512/MAX e M→D→O. Focos37/37 e40/40 separados; três casos
+adicionais após o primeiro foco já verde. Regressão clean verify JDK21:
+1652/0/0/0,28 XML. Metadados de build versionados restaurados aos bytes de
+entrada após guardar variantes geradas/relatórios. Nenhuma remoção histórica.
+
+Implement por aprovar, current_stage=implement; V-022 consolidado/Test/manual
+humano aplicável/Waheed/integração pendentes. Sem fecho/commits/push/outroIMP;
+LOCAL-01/negativos/R17 inicial sem causa preservados, sem gates externos novos.
+
+## 2026-11-30T19:23:43Z — Implement aprovado; apenas Test de IMP-021
+
+Consolidar V-022/F01–F20 e preparar repetição humana. Fontes aprovados iguais
+aos inputs de clean verify JDK21; JAR preservado/hash confirmado e copiado
+paraTest, sem rebuild desnecessário. Aceitação Test depende da repetição pessoal
+do utilizador, Waheed/integração para DONE; sem fecho/commits/push/outro IMP.
+
+## 2026-12-01T12:19:41Z — Test técnico de IMP-021 consolidado; aguardar repetição pessoal
+
+[Relatório](../../../../bolts/027-video/ddd-03-test-report.md), [roteiro](../../../../bolts/027-video/manual-humano.md),20/20 famílias F01–F20/40 testes.
+Reutilizada regressão1652/0/0/0 JDK21 após comparação de73 hashes; sem rebuild.
+JAR fixado76c61122…620b96. Sete etapas automáticas passaram, quatro controlos
+do verificador rejeitados como esperado; dois negativos JShell preservados.
+Nenhum Java/POM/teste aprovado alterado, sem integração App/player/scheduler.
+Manual pessoal/Test/Waheed/integração pendentes; sem fecho/commits/push/outroIMP.
+LOCAL-01/remoções da demo/negativos e R17 inicial sem causa preservados.
+
+## 2026-12-01T12:24:07Z — Test de IMP-021 aprovado; preparar fecho sem o executar
+
+Utilizador aprovou explicitamente V-022/Test e manual pessoal de Luis,
+run20261201T122137Z-7f66fd5f: sete etapas positivas/confirmadas, exit0.
+[Registo de aceitação](../../../../../experiments/construction/027-video/test-acceptance-01/acceptance.json),
+[preparação de fecho](../../../../bolts/027-video/closure-review.md). Report/logs/roteiros conferidos pelos hashes, originais
+preservados. Todas as cinco etapas em stages_completed, current_stage=test,
+status=in-progress, completed=null; não executar cascata de conclusão.
+Waheed/integração da versão revista pendentes para DONE. Sem novo build/teste,
+Java alterado, fecho/commits/push/outroIMP/gates novos. Não alegar composição
+App/player/scheduler; R17 inicial sem causa estabelecida e negativos preservados.

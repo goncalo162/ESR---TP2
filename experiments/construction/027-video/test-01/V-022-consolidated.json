@@ -1,0 +1,483 @@
+{
+  "recorded_at": "2026-12-01T12:17:12Z",
+  "validation": "V-022",
+  "status": "technical_consolidation_pass; human repetition and Test approval pending",
+  "bolt": "027-video",
+  "implementation": "IMP-021",
+  "families": {
+    "F01": {
+      "criterion": "Permutações e bytes exatos",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F01_allThreeFragmentPermutationsRecoverIndependentBytes",
+          "status": "PASS",
+          "time_seconds": "0.007"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        2
+      ],
+      "manual_is_subset": true
+    },
+    "F02": {
+      "criterion": "Fronteira real do codec e tamanho máximo",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F02_malformedWireStopsAtRealCodecBeforeAnyAssemblerReservation",
+          "status": "PASS",
+          "time_seconds": "0.002"
+        },
+        {
+          "test": "F02_maximumFrameAndLastFragmentAreBoundedAndExact",
+          "status": "PASS",
+          "time_seconds": "0.034"
+        }
+      ],
+      "test_count": 2,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [],
+      "manual_is_subset": true
+    },
+    "F03": {
+      "criterion": "Duplicados sem renovação de prazo",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F03_duplicatesNeverExtendDeadlineOrRepeatOutput",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        5
+      ],
+      "manual_is_subset": true
+    },
+    "F04": {
+      "criterion": "Payload conflitante",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F04_conflictingPayloadFinalizesKeyAndAnotherFrameContinues",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [],
+      "manual_is_subset": true
+    },
+    "F05": {
+      "criterion": "Metadados contraditórios, incluindo READY",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F05_contradictoryTimeLengthAndCountTerminateWholeAssembly",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "test": "F05_readyFrameWithContradictoryMetadataCannotEscapeBehindHead",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "test_count": 2,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [],
+      "manual_is_subset": true
+    },
+    "F06": {
+      "criterion": "Fronteira exata do deadline",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F06_deadlineBoundaryPrecedesLateFragmentAndCannotReopen",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        3
+      ],
+      "manual_is_subset": true
+    },
+    "F07": {
+      "criterion": "Expiração sem novas entradas",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F07_timeAdvanceWithoutDatagramsExpiresAndDrains",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        3
+      ],
+      "manual_is_subset": true
+    },
+    "F08": {
+      "criterion": "Manutenção global e prazo próprio de READY",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F08_maintenanceExpiresAllResidentsBeforeAnyDrain",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "test": "F08_readyWhoseOwnDeadlineExpiresIsNotSavedByYoungerPartial",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "test_count": 2,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        4
+      ],
+      "manual_is_subset": true
+    },
+    "F09": {
+      "criterion": "Entrada a meio sem reservar lacunas",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F09_joinInMiddleAndUnobservedGapsNeverReserveHoles",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        4
+      ],
+      "manual_is_subset": true
+    },
+    "F10": {
+      "criterion": "Sequência máxima e reinício por época confiada",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F10_maxSequenceOffersOnceAndOnlyTrustedEpochRestarts",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        7
+      ],
+      "manual_is_subset": true
+    },
+    "F11": {
+      "criterion": "Overflow, desempate e ordem M→D→O",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F11_newLowerSequenceIsInstalledBeforeDrainAfterEviction",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F11_equalAgeEvictionUsesAdmissionOrderNotSequenceOrLastFragment",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F11_maintenanceAndDrainReleaseSpaceBeforeOverflow",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "test_count": 3,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        5
+      ],
+      "manual_is_subset": true
+    },
+    "F12": {
+      "criterion": "Capacidade 1/8 e reservas de payload",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F12_floodIsBoundedAtCapacityOneAndEight",
+          "status": "PASS",
+          "time_seconds": "0.032"
+        },
+        {
+          "test": "F12_eightMaximumBuffersRespectPayloadReservation",
+          "status": "PASS",
+          "time_seconds": "0.008"
+        }
+      ],
+      "test_count": 2,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        5
+      ],
+      "manual_is_subset": true
+    },
+    "F13": {
+      "criterion": "Horizonte terminal de 512 e MAX",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F13_hugeJumpAndLowerBoundaryAtMaxRemainFinite",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "test": "F13_terminalWindowDoesNotAliasZeroWith512",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 2,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        7
+      ],
+      "manual_is_subset": true
+    },
+    "F14": {
+      "criterion": "Stream/época errados inertes",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F14_wrongStreamAndEpochCannotMoveHorizonOrReserve",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "F15": {
+      "criterion": "Isolamento de streams",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F15_twoStreamsOfSameEpochKeepIndependentWindows",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [],
+      "manual_is_subset": true
+    },
+    "F16": {
+      "criterion": "Instalação confiada de época",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F16_onlyTrustedEpochInstallationResetsOldBuffersAndHorizon",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "F17": {
+      "criterion": "Rebind/revogação sem perder finais",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F17_sameEpochRebindPreservesOfferedWatermark",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F17_maxControlRevisionNeverWrapsAfterRevoke",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F17_sameEpochRebindAndRevocationPreserveFinalizations",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 3,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "F18": {
+      "criterion": "Imutabilidade e projeções",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F18_inputOutputAndSnapshotsDoNotExposeMutableBuffers",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 1,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        2
+      ],
+      "manual_is_subset": true
+    },
+    "F19": {
+      "criterion": "Recusa/falha/reentrância no sink",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F19_refusalFinalizesAndDoesNotRetry",
+          "status": "PASS",
+          "time_seconds": "0.006"
+        },
+        {
+          "test": "F19_nullSinkResultIsFailureNotAdmission",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F19_primaryReentrySurvivesSecondarySinkErrorWithoutAutosuppression",
+          "status": "PASS",
+          "time_seconds": "0.002"
+        },
+        {
+          "test": "F19_runtimeAndErrorKeepPrimaryAndReleaseRemainingBuffers",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F19_swallowedMutationReentryPoisonsOuterDrain",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 5,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        7
+      ],
+      "manual_is_subset": true
+    },
+    "F20": {
+      "criterion": "Relógio, exclusão, limites e fecho",
+      "status": "PASS",
+      "tests": [
+        {
+          "test": "F20_rawClockWrapDoesNotRenewDeadline",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F20_limitsMatchExistingConfigurationAndRejectUnsafeDurations",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "test": "F20_overlappingCallerIsRejectedWithoutPoisoningOwner",
+          "status": "PASS",
+          "time_seconds": "0.002"
+        },
+        {
+          "test": "F20_regressingClockFailsAndPreservesIdentity",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F20_clockFailureAndSwallowedClockReentryAreNotHidden",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F20_newAdmissionUsesClockAfterMaintenanceSinkReturned",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F20_callbackTimeAdvanceExpiresNextReadyBeforeOfferingIt",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "test": "F20_queriesAndCloseDoNotReadClockAndClosedCallbacksAreInert",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "test_count": 8,
+      "XML": "experiments/construction/027-video/implement-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.FrameAssemblerTest.xml",
+      "manual_stages": [
+        3,
+        7
+      ],
+      "manual_is_subset": true
+    }
+  },
+  "families_passed": 20,
+  "tests_passed": 40,
+  "focused_final_result": "experiments/construction/027-video/implement-01/focused-02/result.json",
+  "full_regression": {
+    "path": "experiments/construction/027-video/implement-01/regression-01/result.json",
+    "sha256": "d14a9e8ae724fd74e6232ade12a893c32dcb4fc8250db95c6cb17c718ca78c50",
+    "totals": {
+      "tests": 1652,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "XML_files": 28,
+    "reused_unchanged_approved_inputs": true,
+    "rerun_in_Test": false,
+    "reason": "All 73 Java/POM hashes and archived artifact match the accepted Implement clean verify; no approved source change."
+  },
+  "jar": {
+    "path": "experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar",
+    "sha256": "76c61122deef69387e4fcd111d33957ed1139146d0212a7295b48afd71620b96",
+    "bytes": 670789
+  },
+  "primary_sources": {
+    "Projeto/src/main/java/pt/uminho/esr/ott/client/FrameAssembler.java": "8b6208dda05714cf12b15a541d895a1ac37f1c7cb1e5ee153938a11b696f9ad7",
+    "Projeto/src/test/java/pt/uminho/esr/ott/client/FrameAssemblerTest.java": "5a0d2e853a9eee4c05923c73d04827ce97a0109e0e0ee5a0f36704c0d12681de"
+  },
+  "source_manifest": "experiments/construction/027-video/test-01/fixed-artifact.json",
+  "automated_rehearsal": {
+    "report": "experiments/construction/027-video/test-manual-runs/20261201T121537Z-cf0f7420/report.json",
+    "sha256": "cd418f41cd9c7f53c982b2837afa97884baf0649642bc51dd37cf01ad0768747",
+    "stages_passed": 7,
+    "manual_human_complete": false
+  },
+  "source_XML_sha256": "c613b8f55acdcb57c07a9ac5ef39fc88ab58e98a523f78656bd498955b971704",
+  "manual_human": "pending personal repetition by user",
+  "Test_approved": false,
+  "review_Waheed": "pending",
+  "integration": "pending",
+  "App_player_scheduler_integration_claimed": false,
+  "R17_initial_cause": "unknown; unrelated passing checks do not establish cause",
+  "coverage_measurement": "not measured in this Test consolidation; functional mapping is not line/branch coverage"
+}

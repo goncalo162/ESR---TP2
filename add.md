@@ -1518,6 +1518,20 @@ validar `implement`.
   - [ ] Não existe espera ilimitada por um fragmento.
   - [ ] Validação V-022 executada e evidência ligada no progresso.
 
+Checkpoint documental 2026-11-30T16:24:02Z: 027-video iniciado apenas em Model por seleção1.
+[Modelo proposto](memory-bank/bolts/027-video/ddd-01-domain-model.md), Q-C-53/54 por aprovar;
+nenhuma política normativa/ADR alterada. Dois caminhos acima preservados,
+F01–F20/V-022 por executar. V-ADD interrompido por erro pré-existente de parse,
+não aprovado; LOCAL-01 preserva o diagnóstico. Sem leitura de fontes/código,
+Design/Implement/Maven, commits/push ou gates externos adicionais.
+
+Checkpoint 2026-11-30T16:41:23Z: Model/Q-C-53/54 aprovados; [Design para revisão](memory-bank/bolts/027-video/ddd-02-technical-design.md).
+Ordem M→D→O, contexto/tempo/saída e limites concretizados; APIs reais a conferir
+emADR, sem scheduler/integração presumidos. Dois caminhos preservados, sem
+fontes Java/Implement/Maven/commits/push. F01–F20/V-022 continuam por executar;
+LOCAL-01 e negativos preservados, correção documental proposta sem aplicação;
+V-ADD real não aprovado, sem gates externos adicionais.
+
 <a id="imp-022"></a>
 ### IMP-022 — Apresentar catálogo e vídeo Swing
 

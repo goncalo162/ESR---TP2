@@ -1,0 +1,251 @@
+{
+  "scope": "Current Implement unit oracles, not consolidated V-022/Test acceptance; controlled clock and independent payload/wire vectors.",
+  "test_class": "pt.uminho.esr.ott.client.FrameAssemblerTest",
+  "tests": 40,
+  "families": {
+    "F01": [
+      {
+        "test": "F01_allThreeFragmentPermutationsRecoverIndependentBytes",
+        "status": "PASS",
+        "time_seconds": "0.007"
+      }
+    ],
+    "F02": [
+      {
+        "test": "F02_malformedWireStopsAtRealCodecBeforeAnyAssemblerReservation",
+        "status": "PASS",
+        "time_seconds": "0.002"
+      },
+      {
+        "test": "F02_maximumFrameAndLastFragmentAreBoundedAndExact",
+        "status": "PASS",
+        "time_seconds": "0.034"
+      }
+    ],
+    "F03": [
+      {
+        "test": "F03_duplicatesNeverExtendDeadlineOrRepeatOutput",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F04": [
+      {
+        "test": "F04_conflictingPayloadFinalizesKeyAndAnotherFrameContinues",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F05": [
+      {
+        "test": "F05_contradictoryTimeLengthAndCountTerminateWholeAssembly",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      },
+      {
+        "test": "F05_readyFrameWithContradictoryMetadataCannotEscapeBehindHead",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      }
+    ],
+    "F06": [
+      {
+        "test": "F06_deadlineBoundaryPrecedesLateFragmentAndCannotReopen",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F07": [
+      {
+        "test": "F07_timeAdvanceWithoutDatagramsExpiresAndDrains",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F08": [
+      {
+        "test": "F08_maintenanceExpiresAllResidentsBeforeAnyDrain",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      },
+      {
+        "test": "F08_readyWhoseOwnDeadlineExpiresIsNotSavedByYoungerPartial",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      }
+    ],
+    "F09": [
+      {
+        "test": "F09_joinInMiddleAndUnobservedGapsNeverReserveHoles",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F10": [
+      {
+        "test": "F10_maxSequenceOffersOnceAndOnlyTrustedEpochRestarts",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      }
+    ],
+    "F11": [
+      {
+        "test": "F11_newLowerSequenceIsInstalledBeforeDrainAfterEviction",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F11_equalAgeEvictionUsesAdmissionOrderNotSequenceOrLastFragment",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F11_maintenanceAndDrainReleaseSpaceBeforeOverflow",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      }
+    ],
+    "F12": [
+      {
+        "test": "F12_floodIsBoundedAtCapacityOneAndEight",
+        "status": "PASS",
+        "time_seconds": "0.032"
+      },
+      {
+        "test": "F12_eightMaximumBuffersRespectPayloadReservation",
+        "status": "PASS",
+        "time_seconds": "0.008"
+      }
+    ],
+    "F13": [
+      {
+        "test": "F13_hugeJumpAndLowerBoundaryAtMaxRemainFinite",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      },
+      {
+        "test": "F13_terminalWindowDoesNotAliasZeroWith512",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F14": [
+      {
+        "test": "F14_wrongStreamAndEpochCannotMoveHorizonOrReserve",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F15": [
+      {
+        "test": "F15_twoStreamsOfSameEpochKeepIndependentWindows",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F16": [
+      {
+        "test": "F16_onlyTrustedEpochInstallationResetsOldBuffersAndHorizon",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      }
+    ],
+    "F17": [
+      {
+        "test": "F17_sameEpochRebindPreservesOfferedWatermark",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F17_maxControlRevisionNeverWrapsAfterRevoke",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F17_sameEpochRebindAndRevocationPreserveFinalizations",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F18": [
+      {
+        "test": "F18_inputOutputAndSnapshotsDoNotExposeMutableBuffers",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F19": [
+      {
+        "test": "F19_refusalFinalizesAndDoesNotRetry",
+        "status": "PASS",
+        "time_seconds": "0.006"
+      },
+      {
+        "test": "F19_nullSinkResultIsFailureNotAdmission",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F19_primaryReentrySurvivesSecondarySinkErrorWithoutAutosuppression",
+        "status": "PASS",
+        "time_seconds": "0.002"
+      },
+      {
+        "test": "F19_runtimeAndErrorKeepPrimaryAndReleaseRemainingBuffers",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F19_swallowedMutationReentryPoisonsOuterDrain",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ],
+    "F20": [
+      {
+        "test": "F20_rawClockWrapDoesNotRenewDeadline",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F20_limitsMatchExistingConfigurationAndRejectUnsafeDurations",
+        "status": "PASS",
+        "time_seconds": "0.0"
+      },
+      {
+        "test": "F20_overlappingCallerIsRejectedWithoutPoisoningOwner",
+        "status": "PASS",
+        "time_seconds": "0.002"
+      },
+      {
+        "test": "F20_regressingClockFailsAndPreservesIdentity",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F20_clockFailureAndSwallowedClockReentryAreNotHidden",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F20_newAdmissionUsesClockAfterMaintenanceSinkReturned",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F20_callbackTimeAdvanceExpiresNextReadyBeforeOfferingIt",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      },
+      {
+        "test": "F20_queriesAndCloseDoNotReadClockAndClosedCallbacksAreInert",
+        "status": "PASS",
+        "time_seconds": "0.001"
+      }
+    ]
+  },
+  "V_022_consolidated": "pending Test stage and approval",
+  "manual_human": "pending",
+  "review_Waheed": "pending",
+  "integration": "pending"
+}

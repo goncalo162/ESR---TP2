@@ -1,0 +1,47 @@
+IMP-021: biblioteca autónoma, relógio controlado; sem App/player/scheduler/UDP.
+KIND=automated OPERATOR_SELF_REPORTED=Codex
+ENSAIO AUTOMÁTICO: não conta como manual humano nem aprovação de Test.
+STAGE 1: JDK21, fontes e JAR fixados
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-22.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-22.04.1-Ubuntu, mixed mode, sharing)
+JAR_SHA256=76c61122deef69387e4fcd111d33957ed1139146d0212a7295b48afd71620b96
+SOURCE_HASHES_OK count=73
+SOURCE_SHA256=8b6208dda05714cf12b15a541d895a1ac37f1c7cb1e5ee153938a11b696f9ad7 path=Projeto/src/main/java/pt/uminho/esr/ott/client/FrameAssembler.java
+SOURCE_SHA256=5a0d2e853a9eee4c05923c73d04827ce97a0109e0e0ee5a0f36704c0d12681de path=Projeto/src/test/java/pt/uminho/esr/ott/client/FrameAssemblerTest.java
+STAGE 2: Reordenação e bytes imutáveis
+FA_JAR_ORIGIN_OK path=/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar
+REORDER afterLastFragment offered=[] pending=[7]
+REORDER order=[7] bytesEqual=true immutableCopy=true length=1137 sha256=38fb94c37f33b0300983687c92fdbcaa51632c8b01fc980065bbcf4ffd998b27
+FA_SCRIPT_PASS stage=2
+STAGE 3: Expiração sem novos datagramas/accept
+FA_JAR_ORIGIN_OK path=/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar
+IDLE initial pending=[10] bytes=1137 began=0 durationNs=250000000
+IDLE at=D-1 pending=[10] remainingNs=1
+IDLE at=D acceptedPackets=1 pending=[] bytes=0 timeoutCount=1 nextDeadline=EMPTY offered=[]
+FA_SCRIPT_PASS stage=3
+STAGE 4: Ordenação e prazo próprio de READY
+FA_JAR_ORIGIN_OK path=/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar
+ORDER beforeTick pending=[10, 11] READY=1 offered=[]
+ORDER afterTick timeoutCount=1 offered=[11] pending=[]
+READY_OWN_DEADLINE orderWaitExpired=1 pending=[10] offered=[] nextRemainingNs=10000000
+FA_SCRIPT_PASS stage=4
+STAGE 5: Overflow e manutenção antes da expulsão
+FA_JAR_ORIGIN_OK path=/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar
+OVERFLOW C=2 admissionOrder=[20,10] duplicate20ThenNew30=true evicted=20 pending=[10, 30] bytes=2274 overflowCount=1
+MAINTENANCE_DRAIN_OVERFLOW timeoutCount=1 offered=[11] pending=[12] overflowCount=0
+FA_SCRIPT_PASS stage=5
+STAGE 6: Contexto antigo inerte e nova época confiada
+FA_JAR_ORIGIN_OK path=/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar
+SAME_EPOCH oldTick=STALE_CONTEXT oldPacket=STALE_CONTEXT oldClockReadDelta=0 oldSnapshotUnchanged=true seq2=FINALIZED seq1=ALREADY_OFFERED high=2
+NEW_EPOCH old=00000000-0000-0000-0000-00000000000a new=00000000-0000-0000-0000-00000000000b currentHigh=0 offeredAcrossEpochs=[1, 0]
+FA_SCRIPT_PASS stage=6
+STAGE 7: 512/MAX, recusa, reentrância e fecho
+FA_JAR_ORIGIN_OK path=/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar
+WINDOW_MAX high=9223372036854775807 lower=9223372036854775296 pending=[9223372036854775296, 9223372036854775807] belowLower=STALE_SEQUENCE
+CLOSE phase=CLOSED bytes=0 nextDeadline=EMPTY
+SINK_REFUSED attempts=1 refused=1 admitted=0 noRetry=true
+REENTRANCY innerCaught=true primaryStable=true phase=FAILED offered=[10] bytes=0
+FA_SCRIPT_PASS stage=7
+REPORT=/home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-manual-runs/20261201T121537Z-cf0f7420/report.json
+WRAPPER_EXIT=0

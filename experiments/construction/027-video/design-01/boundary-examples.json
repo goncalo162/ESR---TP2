@@ -1,0 +1,124 @@
+{
+  "kind": "documentary-arithmetic-only-not-F01-F20-or-implementation-test",
+  "window_width": 512,
+  "window_cases": [
+    {
+      "H": 0,
+      "lower": 0,
+      "slots": {
+        "H": 0,
+        "lower": 0
+      },
+      "lower_eligible_by_range": true,
+      "below_lower_is_stale": false
+    },
+    {
+      "H": 510,
+      "lower": 0,
+      "slots": {
+        "H": 510,
+        "lower": 0
+      },
+      "lower_eligible_by_range": true,
+      "below_lower_is_stale": false
+    },
+    {
+      "H": 511,
+      "lower": 0,
+      "slots": {
+        "H": 511,
+        "lower": 0
+      },
+      "lower_eligible_by_range": true,
+      "below_lower_is_stale": false
+    },
+    {
+      "H": 512,
+      "lower": 1,
+      "slots": {
+        "H": 0,
+        "lower": 1
+      },
+      "lower_eligible_by_range": true,
+      "below_lower_is_stale": true
+    },
+    {
+      "H": 9223372036854775295,
+      "lower": 9223372036854774784,
+      "slots": {
+        "H": 511,
+        "lower": 0
+      },
+      "lower_eligible_by_range": true,
+      "below_lower_is_stale": true
+    },
+    {
+      "H": 9223372036854775296,
+      "lower": 9223372036854774785,
+      "slots": {
+        "H": 0,
+        "lower": 1
+      },
+      "lower_eligible_by_range": true,
+      "below_lower_is_stale": true
+    },
+    {
+      "H": 9223372036854775807,
+      "lower": 9223372036854775296,
+      "slots": {
+        "H": 511,
+        "lower": 0
+      },
+      "lower_eligible_by_range": true,
+      "below_lower_is_stale": true
+    }
+  ],
+  "max_deadline_ms": 2147483647,
+  "max_deadline_ns": 2147483647000000,
+  "frame_max_bytes": 2097152,
+  "frame_max_count": 1847,
+  "last_fragment_offset": 2097056,
+  "last_fragment_bytes": 96,
+  "max_payload_reserved": 16777216,
+  "bitmap_words": 29,
+  "bitmap_bytes_per_frame": 232,
+  "clock_cases": [
+    {
+      "label": "before-wrap",
+      "began": 9223372036854775707,
+      "now": 9223372036854775806,
+      "elapsed_signed_mod_64": 99
+    },
+    {
+      "label": "raw-wrap",
+      "began": 9223372036854775707,
+      "now": -9223372036854775658,
+      "elapsed_signed_mod_64": 251
+    }
+  ],
+  "ring_shift_bounds": {
+    "old_slot_max": 511,
+    "small_delta_max": 511,
+    "sum_max": 1022
+  },
+  "ordering_examples": [
+    {
+      "case": "maintenance-before-overflow",
+      "C": 2,
+      "at_ms": 250,
+      "resident_seq_10_first_ms": 0,
+      "resident_READY_11_first_ms": 10,
+      "expected": "expire10, offer11 before deciding capacity for new12; no overflow"
+    },
+    {
+      "case": "equal-firstSeen",
+      "fifo_admission_sequences": [
+        20,
+        10
+      ],
+      "next_sequence": 30,
+      "expected_evicted": 20,
+      "expected_reason": "REASSEMBLY_OVERFLOW; sequence does not break tie"
+    }
+  ]
+}

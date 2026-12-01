@@ -111,3 +111,65 @@ JDK 21: 1612/1612; JaCoCo bundle: 89,69%; evidência em
 Reprodução manual, revisão independente por Fillmore e merge em `main` não
 foram executados nem são alegados. A unidade permanece `in-progress` devido
 aos restantes incrementos; o fecho de 012 não fecha TASK-020 nem PHASE-05.
+
+## IMP-021 / 027-video — Model para revisão (2026-11-30T16:24:02Z)
+
+Seleção1 autoriza apenas Model; [modelo](../../../../bolts/027-video/ddd-01-domain-model.md)
+com Q-C-53/54 por aprovar. Janela limitada por stream/época, ordenação, prazo,
+conflitos e descarte. Dois caminhos futuros, nenhuma API/fonte inspecionada.
+F01–F20/V-022 por executar; V-ADD negativo de parse preservado (LOCAL-01).
+current_stage=model, stages_completed=[], história004 planned; TASK-022 em
+progresso, unidade/fase não concluídas.22 bolts complete,1 in-progress,12 planned.
+Sem Design/Implement/Maven/commits/push; manual aplicável/regressão JDK21/Waheed/
+integração para fecho, sem gates externos novos. TASK-020 e negativos preservados.
+
+## IMP-021 — Design para revisão (2026-11-30T16:41:23Z)
+
+Model/Q-C-53/54 aprovados; [Design](../../../../bolts/027-video/ddd-02-technical-design.md) de M→D→O, contexto,
+tempo/nextDeadline, janela512/MAX e saída/reentrância. Só dois caminhos;
+sem APIs reais presumidas, fontes Java ou testes/Implement/Maven. Responsabilidade
+do chamador por expiração sem pacotes, sem scheduler fictício. LOCAL-01 preservado,
+correção documental proposta sem aplicação; V-ADD real pendente. F01–F20/V-022
+não executados. current_stage=design, apenas Model concluído. Regressão JDK21/
+manual aplicável/Waheed/integração mantidos; sem commits/push/gates novos.
+
+## IMP-021 — revisão ADR para aprovação (2026-11-30T18:28:46Z)
+
+Design aprovado; [A01–A06](../../../../bolts/027-video/adr-review.md) conferidos nos fontes reais. Biblioteca
+nos dois caminhos, sem impedimento de API ou integração presumida; payload
+clonado, contexto/tick externos e memória/reentrância explícitos. LOCAL-01
+resolvido após patch autorizado de oito documentos e V-ADD real0 erros;
+originais/ensaios/validador preservados. F01–F20/V-022 não executados, sem Java/
+POM/testes alterados ou Implement/Maven/commits/push. current_stage=adr, só
+Model/Design aceites. Regressão JDK21/manual aplicável/Waheed/integração mantidos.
+
+## IMP-021 — Implement para revisão (2026-11-30T18:54:26Z)
+
+ADR aprovada; [código e provas](../../../../bolts/027-video/implementation-walkthrough.md) limitados aFrameAssembler/
+FrameAssemblerTest.40 testes novos F01–F20, foco40/0/0/0 e regressão clean verify
+JDK21:1652/0/0/0,28 XML. Históricos intactos; contexto/tempo/sink explícitos,
+sem integração App/player/scheduler. current_stage=implement; Implement por
+aprovar, sem Test/fecho/commits/push/outroIMP. V-022 consolidado/manual humano
+aplicável/Waheed/integração pendentes; LOCAL-01 e negativos/R17 preservados.
+Unidade/PHASE-05 em progresso, sem gates externos adicionais.
+
+## IMP-021 — Test técnico consolidado; manual pessoal pendente (2026-12-01T12:19:41Z)
+
+Implement aprovado; [relatório](../../../../bolts/027-video/ddd-03-test-report.md) e [manual](../../../../bolts/027-video/manual-humano.md).
+V-022:20 famílias/40 testes, regressão JDK21 aceite1652/0/0/0,28XML reutilizada
+por hashes iguais das73 fontes/POM; JAR fixado76c61122…620b96. Roteiro automático
+7/7, manual pessoal ainda pendente. Fontes aprovadas e negativos preservados;
+sem integração App/player/scheduler. current_stage=test, Test não aprovado,
+Waheed/integração pendentes. Unidade e TASK-022/PHASE-05 IN PROGRESS; sem fecho/
+commits/push/outroIMP/gates novos. Preservar pendências TASK-020 e R17 sem causa.
+
+## IMP-021 — Test aprovado; preparação de fecho (2026-12-01T12:24:07Z)
+
+[Manual pessoal de Luis](../../../../../experiments/construction/027-video/test-manual-runs/20261201T122137Z-7f66fd5f/report.json) confirmado sete etapas/exit0;
+[Test aprovado](../../../../bolts/027-video/ddd-03-test-report.md) explicitamente pelo utilizador, incluindo V-022.
+[Preparação para revisão](../../../../bolts/027-video/closure-review.md), sem concluir bolt/história/TASK-022/unidade/fase.
+Todas as cinco etapas aceites; current_stage=test, status=in-progress,
+completed=null. Waheed e integração da versão revista pendentes para DONE.
+Sem integração App/player/scheduler alegada; R17 sem causa estabelecida.
+Reports originais, fontes/JAR/negativos/LOCAL-01/remoções da demo preservados.
+Sem fecho/commits/push/outroIMP/gates externos novos; TASK-020 não concluída.

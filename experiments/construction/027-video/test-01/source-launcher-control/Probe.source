@@ -1,0 +1,14 @@
+import pt.uminho.esr.ott.client.FrameAssembler;
+import java.util.UUID;
+class Probe
+{
+    public static void main(String[] args)
+    {
+        try(var a = new FrameAssembler(new UUID(0, 1), FrameAssembler.Limits.defaults(), () -> 0L,
+                frame -> FrameAssembler.OfferResult.ADMITTED))
+        {
+            System.out.println("SOURCE_LAUNCH_CONTROL origin=" + FrameAssembler.class.getProtectionDomain().getCodeSource().getLocation());
+            System.out.println("SOURCE_LAUNCH_CONTROL phase=" + a.snapshot().phase());
+        }
+    }
+}

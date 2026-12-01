@@ -2260,3 +2260,160 @@ removida nem executada no percurso de ingress/envio UDP.
 
 Esta decisão resolve a política, não a validação: Implement permanece em
 revisão e Test/V-021 continuam pendentes de autorização explícita.
+
+## Q-C-53 — IMP-021: ordenação, retenção e overflow de montagens
+
+**Proposta de Model, por aprovar.** Registo 2026-11-30T16:24:02Z.
+[Model](../memory-bank/bolts/027-video/ddd-01-domain-model.md) detalha o domínio;
+nenhum fonte lido/analisado/alterado, nenhum teste/Maven executado.
+
+C=video.reassembly.max.frames (1..8, default8), D=deadline existente (default250ms).
+Ordenar sequências conhecidas; não esperar frame0/buracos nunca observados.
+READY aguarda PARTIAL de sequência menor, mas cada montagem conserva o prazo
+ancorado no primeiro fragmento. Ao atingir D, expirar PARTIAL ou READY bloqueada,
+sem alongar a retenção desta última: FRAME_TIMEOUT vs ORDER_WAIT_EXPIRED.
+Após manutenção/drenagem, se C posições continuam ocupadas, expulsar a montagem
+com admissão mais antiga (empate pela ordem local de admissão) e admitir a
+nova chave válida. READY conta na capacidade. Não há expulsão cruzada de streams.
+Oferta/recusa de saída finaliza a chave; duplicado não permite repetir oferta.
+
+Escolha implica possível descarte de frame completo que aguardava ordenação;
+é proposta explícita, não regra normativa já aprovada. Salvar esse READY por
+expulsão antecipada do menor, ou entregar imediatamente o mais recente, exige
+rever a política. Design concretizará as fronteiras/portos só após aprovação.
+
+## Q-C-54 — IMP-021: conflitos, horizonte terminal e mudanças de contexto
+
+**Proposta de Model, por aprovar.** Registo 2026-11-30T16:24:02Z.
+Duplicado equivalente é inerte. Metadados contraditórios na mesma chave ou
+índice repetido com bytes diferentes invalidam a montagem inteira e finalizam
+a chave; não escolher bytes nem reabrir pela cópia seguinte. Manter horizonte
+compacto de512 sequências, já previsto no contrato de receção OTT1, e atéC
+montagens, sem payload histórico. Chaves terminadas não reabrem; abaixo da
+janela são antigas. Só fragmento válido/contextualizado pode avançar H; avanço
+válido muito grande pode expulsar atrasados e essa limitação é explícita.
+
+Uma instância limita uma stream admitida; UUIDs vindos de datagramas não criam
+mapa ilimitado de janelas. Contexto/época vêm da autoridade de controlo, nunca
+do datagrama. Mesma época com contexto substituído/revogado limpa montagens,
+mas preserva horizonte/finalizações/progresso; nova época confiada limpa todos
+os buffers/horizontes anteriores. Callback do token retirado não reinstala
+contexto. close limpa e termina a instância. Nada disto presume API real de
+integração; os dois caminhos do ADD são mantidos. F01–F20/V-022 por executar.
+
+## IMP-021-LOCAL-01 — V-ADD interrompido por parse de metadados anterior
+
+Registo 2026-11-30T16:24:02Z. Primeira execução de V-ADD nesta etapa terminou com saída1:
+`Extra data: line 1 column 2 (char 1)`, sem produzir relatório estrutural.
+[Diagnóstico controlado](../experiments/construction/027-video/model-01/v-add-parse-diagnostic.json)
+observou parse JSON de `008-emitir-fontes-com-pacing-e-procura`, id sem aspas
+na história008; história e scripts/validate-planning.py inalterados face aHEAD.
+Preservar negativo. Não é falha de FrameAssembler, que não foi implementado.
+V-ADD **não aprovado**; não se conhece ainda o conjunto de verificações que
+não chegou a executar. Resolver antes do fecho por proposta documental própria,
+sem enfraquecer validador ou alterar o estado histórico por inferência.
+Sem correção adicional nesta etapa; Q-C-53/54 e Model aguardam aprovação.
+
+## Q-C-53/54 aprovadas; Design de IMP-021 para revisão — 2026-11-30T16:41:23Z
+
+Utilizador aprovou Model e Q-C-53/54; só Design autorizado. [Design](../memory-bank/bolts/027-video/ddd-02-technical-design.md)
+concretiza manutenção integral→drenagem→overflow, desempate pela ordem das
+entradas vivas, ring512 com teste de intervalo e aritmética sem H+1 emMAX.
+ContextHandle opaco/revisão monotónica, mesma época preserva terminal/progresso,
+nova época confiada limpa. Declara clock/nextDeadline/advanceTime e a obrigação
+do chamador de armar um despertar sem datagramas; não presume scheduler ou
+integração. REFUSED finaliza sem retry, reentrância mutante marca falha mesmo
+que a callback a engula. APIs futuras, a conferir emADR, só dois caminhos.
+
+Design por aprovar, F01–F20/V-022 por executar. Sem leitura/análise de fontes
+Java, Implement/commits/push/outro IMP. Mantêm-se regressão JDK21, manual humano
+aplicável antes de Test, revisão Waheed e integração, sem gates externos novos.
+
+## IMP-021-LOCAL-01 — proposta documental, sem aplicação (2026-11-30T16:41:23Z)
+
+Negativos de Model preservados. A normalização proposta dos metadados ultrapassa
+os erros de parse, revelando verificações estruturais adicionais. A proposta
+completa e o seu alcance ficam em
+[resolution.patch](../experiments/construction/027-video/design-01/v-add-proposal/resolution.patch) e
+[relatório da proposta](../experiments/construction/027-video/design-01/v-add-proposal/README.md).
+Nenhuma correção histórica/framework aplicada nesta etapa. Validador inalterado;
+V-ADD da working tree continua pendente/não aprovado. Ensaios com documentos
+propostos são identificados explicitamente, não aprovação real.
+
+A flag derivada blocks de027 passou a false nesta etapa porque009/012 estão
+complete; não mudou dependências, critérios ou aprovações. LOCAL-01 continua
+pendente de autorização/aplicação da correção documental e validação real antes
+do fecho. Não transformar ensaio projetado em sucesso da working tree.
+
+## IMP-021-LOCAL-01 resolvido após aplicação autorizada e V-ADD real — 2026-11-30T18:28:46Z
+
+Utilizador aprovou exclusivamente resolution.patch. Os oito documentos
+originais foram preservados em nova evidência; patch aplicado e hashes finais
+iguais aos propostos. [Aplicação](../experiments/construction/027-video/adr-review-01/local-01/application.json).
+O validador foi executado na árvore real, sem substituição de inputs: saída0,
+zero erros. [Resultado novo](../experiments/construction/027-video/adr-review-01/local-01/v-add-real-after-patch.md).
+Só após esse resultado LOCAL-01 foi marcado resolvido. Negativos Model/Design
+e todos os ensaios ficam inalterados. Validador/código/testes não mudaram;
+duas skills `.specsmd` são locais ignoradas e o template DDD já é versionado;
+patch/hashes preservados, sem force-add. Não é aprovação de ADR/Implement/Test nem execução de V-022.
+
+## IMP-021 — Design aprovado; revisão ADR A01–A06 preparada (2026-11-30T18:28:46Z)
+
+[Revisão](../memory-bank/bolts/027-video/adr-review.md) sobre APIs reais, sem impedimento
+para a biblioteca nos dois caminhos. Payload de StreamPacket clona na entrada
+e em cada acesso; armazenar uma única cópia local por entrada elegível e
+comparar conteúdo, não equals do record. frameLength é long, narrowing só
+após limites. Record público já impede forma inválida: F02 preserva rejeição
+na composição tipada/codec, sem fabricar objeto impossível por reflexão.
+
+ContextHandle, revisão e tick são contratos novos da biblioteca. Porta atual
+de entrega local recebe UUID+datagrama e App devolve false; não há integração
+ou scheduler do assembler a alegar. Guard/snapshot/poison e limites cabem em
+FrameAssembler; tipos static aninhados, ring512 e coleções efetivamente limitadas
+por C. Sem alterar StreamPacket, forwarder, configuração, App ou testes antigos.
+ADR para aprovação; F01–F20/V-022 não executados. Sem Implement/commits/push;
+regressão JDK21/manual aplicável/Waheed/integração mantidos, sem gates novos.
+
+Conferência de proveniência emADR: git ls-files confirma o template DDD já
+versionado; git check-ignore confirma apenas as duas skills como ignoradas.
+Corrige a indicação de três ficheiros ignorados no README histórico da proposta,
+que permanece preservado como evidência original. Não foi feito force-add.
+
+## IMP-021 — ADR aprovada e Implement para revisão (2026-11-30T18:54:26Z)
+
+A01–A06 aprovadas; [implementação](../memory-bank/bolts/027-video/implementation-walkthrough.md) apenas em
+FrameAssembler.java/FrameAssemblerTest.java. Q-C-53/54 preservadas, sem nova
+política/âmbito: posições fixas C, ordem das entradas vivas sem contador global,
+ring512/MAX, contexto confiado e avanço de tempo/nextDeadline/sink explícitos.
+F01–F20:40 testes novos PASS; foco40/0/0/0 e regressão clean verify JDK21
+1652/0/0/0,28XML. Malformados rejeitados pelo codec real; sem reflexão/Unsafe,
+asserções/prazos históricos retirados ou componentes externos corrigidos.
+
+Sem integração App/player/scheduler alegada. Código/POM/testes antigos intactos;
+LOCAL-01 e seus negativos/ensaios preservados. R17 inicial continua sem causa
+estabelecida; regressão verde não demonstra essa causa. Metadados target
+regenerados pelo Maven foram guardados e repostos aos bytes de entrada.
+Implement/Test não aprovados; V-022 consolidado/manual humano aplicável/Waheed/
+integração pendentes. Sem Test/fecho/commits/push/outro IMP ou novos gates externos.
+
+## IMP-021 — estado de Test e auxiliares (2026-12-01T12:19:41Z)
+
+Q-C-53/54 e ADR/Implement aprovados; nenhuma nova decisão de âmbito/contrato.
+[Relatório Test](../memory-bank/bolts/027-video/ddd-03-test-report.md) e V-022 consolidado20 famílias/40 testes. Dois negativos
+JShell preservados (resolução da classe auxiliar, causa interna não estabelecida).
+Só o lançador do roteiro foi substituído por compilação auxiliar em memória
+com Java21 contra JAR fixado; sete etapas e controlos do verificador passaram.
+Código aprovado e históricos intactos. Manual pessoal/Test/Waheed/integração
+pendentes; sem fecho/commits/push/outroIMP ou gates novos. R17 inicial permanece
+sem causa estabelecida; sucesso destes vetores não a demonstra.
+
+## IMP-021 — Test aceite; pendências de fecho delimitadas (2026-12-01T12:24:07Z)
+
+V-022/Test e manual pessoal de Luis aprovados explicitamente, sete etapas
+confirmadas/exit0 na run20261201T122137Z-7f66fd5f. [Aceitação e hashes](../experiments/construction/027-video/test-acceptance-01/acceptance.json)
+separados dos originais; nenhuma Q-C nova ou alteração de âmbito/contrato.
+[Fecho preparado para revisão](../memory-bank/bolts/027-video/closure-review.md); só revisão final Waheed e integração da versão
+revista permanecem como obrigações de DONE, sem gates externos adicionais.
+A autorização atual não permite fecho/commits/push/outroIMP. Não se alega
+integração funcional App/player/scheduler; R17 histórico continua sem causa
+estabelecida. Relatórios/negativos/LOCAL-01/remoções da demo preservados.

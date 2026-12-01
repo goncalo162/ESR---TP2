@@ -1087,3 +1087,73 @@ após `FAILED` de `VideoSource`.
 JDK 21 completo 1599/1599, JaCoCo 91,77% bundle e 81,58% de linhas executáveis
 adicionadas. [Relatório de Test](../memory-bank/bolts/026-video/ddd-03-test-report.md).
 O bolt está complete; TASK-020 e o restante trabalho de PHASE-05 continuam abertos.
+
+## IMP-021 — Model proposto, sem conferência de APIs (2026-11-30T16:24:02Z)
+
+[Modelo](../memory-bank/bolts/027-video/ddd-01-domain-model.md) define janela de uma stream
+admitida, contexto/época, montagens PARTIAL/READY e saída de bytes completos.
+Q-C-53/54 são propostas por aprovar; não mudam o contrato normativo nem
+comprovam APIs existentes. Clock/contexto/saída e manutenção sem pacotes são
+portos conceptuais a concretizar em Design e conferir em ADR. Sem integração
+presumida de timer, UDP, StreamForwarder ou player; só dois caminhos do ADD.
+F01–F20/V-022 por executar; sem fonte lido/analisado/alterado, Design/Implement,
+Java/Maven/testes ou commits/push. V-ADD pendente por parse pré-existente.
+
+## IMP-021 — APIs propostas em Design (2026-11-30T16:41:23Z)
+
+Model/Q-C-53/54 aprovados; [Design](../memory-bank/bolts/027-video/ddd-02-technical-design.md) por aprovar.
+Propostas aninhadas em FrameAssembler: Limits, ContextHandle/ContextChange,
+Frame/FrameSink, StepResult, Deadline e Snapshot. installContext/revoke por
+identidade/revisão; accept/advanceTime serializados sem espera; queries só
+leem projeções. nextDeadline ancora tempo relativo; chamador executa tick mesmo
+sem datagramas, sem alegação de scheduler existente. REFUSED finaliza sem retry;
+reentrância mutante marca FAILED, sem segunda oferta. Concretizações para
+conferir emADR A01–A06, não APIs já disponíveis/ligadas. Dois caminhos do ADD;
+F01–F20/V-022 por executar; sem Java/Implement/Maven/commits/push. LOCAL-01
+preservado com proposta documental, V-ADD real não aprovado.
+
+## IMP-021 — revisão ADR das APIs reais (2026-11-30T18:28:46Z)
+
+[A01–A06](../memory-bank/bolts/027-video/adr-review.md) para aprovação, Design aceite. StreamPacket é record
+final: frameLength long, construtor validado e clonado, payload() clona sempre;
+comparar arrays por conteúdo, guardar uma cópia local por chamada elegível.
+RuntimeConfiguration.video().reassemblyMaxFrames()/reassemblyDeadline() existem
+com os limites aprovados. Não se alteram codec/configuração/POM.
+
+ContextHandle/FrameSink/advanceTime/Deadline/projeções são novos contratos do
+assembler, não integração existente. Porta real LocalDeliveryPort recebe
+UUID+byte[]; App devolve false, sem consumidor/frame assembler atual. Nenhum
+scheduler/player ligado é alegado. Tipos static aninhados, queries publicadas
+sem clock/efeitos, guard e poison de reentrada no novo ficheiro. Sem impedimento
+para biblioteca nos dois caminhos; F01–F20/V-022 por executar. LOCAL-01 resolvido
+após patch documental autorizado e V-ADD real0 erros; sem Implement/commits/push.
+
+## IMP-021 — biblioteca implementada, por rever (2026-11-30T18:54:26Z)
+
+[FrameAssembler/Implement](../memory-bank/bolts/027-video/implementation-walkthrough.md): installContext/revoke,
+accept/advanceTime, nextDeadline/snapshot/failure/secondaryFailure e tipos
+aninhados. Código só nos dois caminhos aprovados, sem alteração das portas
+existentes. Contexto por identidade/revisão; uma vista imutável publicada;
+queries não leem clock. Expiração depende do tick do chamador, não de timer
+oculto. REFUSED finaliza e reentrância engolida termina FAILED sem oferta seguinte.
+40 testes F01–F20 e clean verify JDK21:1652/0/0/0; V-022 consolidado/Test
+pendentes. Nenhuma integração App/player/scheduler, aprovação de Implement,
+fecho, commit/push ou outro IMP é alegada.
+
+## IMP-021 — Implement aceite; prova de biblioteca em Test (2026-12-01T12:19:41Z)
+
+[Relatório](../memory-bank/bolts/027-video/ddd-03-test-report.md) consolida V-022/F01–F20 sem alterar APIs/código aprovado.
+40 testes e regressão JDK21 de1652 testes, fontes/POM73 iguais por hash.
+[Manual](../memory-bank/bolts/027-video/manual-humano.md) com contexto/clock/sink explícitos: expiração sem nova entrada exige
+advanceTime do chamador, nextDeadline não agenda trabalho. Ensaio automático
+7/7; pessoal pendente. Não se alega integração App/player/scheduler ou UDP.
+Test não aprovado, Waheed/integração para DONE; sem fecho/commits/push/outroIMP.
+
+## IMP-021 — Test aprovado, biblioteca autónoma preservada (2026-12-01T12:24:07Z)
+
+[Test/V-022](../memory-bank/bolts/027-video/ddd-03-test-report.md) e manual pessoal de Luis aprovados, sete etapas confirmadas,
+exit0. Nenhum contrato/API/Java alterado nesta atualização. Expiração continua
+a exigir advanceTime do chamador; não se ligou App/player/scheduler nem se
+presume composição funcional. [Preparação de fecho](../memory-bank/bolts/027-video/closure-review.md) para revisão final Waheed e
+integração da versão revista no repositório, ambas pendentes para DONE. Sem
+fecho/commits/push/outroIMP; R17 inicial continua sem causa estabelecida.

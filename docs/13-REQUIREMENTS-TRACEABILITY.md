@@ -498,3 +498,16 @@ frames completos dos quatro conteúdos (hashes/contagens/EOF/cleanup). Test
 aceite pela condição expressa após execução delegada em Codex e Denji aprovado;
 integrado localmente em maine896643. Não conclui requisitos de pacing/emissão,
 transporte/reprodução ou TASK-020 inteira; C/IMP-019 não iniciada.
+
+## IMP-021 — V-022 e Test aprovados; entrega ainda sem DONE (2026-12-01T12:24:07Z)
+
+[Test](../memory-bank/bolts/027-video/ddd-03-test-report.md): F01–F20/40 testes, regressão JDK21 preservada1652/0/0/0,
+28XML e [manual pessoal de Luis](../experiments/construction/027-video/test-manual-runs/20261201T122137Z-7f66fd5f/report.json) confirmado em sete etapas/exit0.
+Aceitação explícita do utilizador registada [separadamente](../experiments/construction/027-video/test-acceptance-01/acceptance.json), sem alterar
+originais. A biblioteca cobre montagem/ordenação/prazo/overflow/contexto na sua
+fronteira autónoma. Não demonstra integração com App/player/scheduler ou
+reprodução de vídeo e não promove requisitos globais a DONE.
+
+[Fecho preparado para revisão](../memory-bank/bolts/027-video/closure-review.md); revisão final Waheed e integração da versão revista
+pendentes. Bolt/TASK-022/unidade005/PHASE-05 continuam em progresso; sem
+fecho/commits/push/outroIMP/gates novos. R17 inicial mantém causa desconhecida.

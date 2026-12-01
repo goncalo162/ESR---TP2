@@ -1,5 +1,74 @@
 # Índice derivado de decisões
 
+## IMP-021 — Test e manual de Luis aprovados; fecho preparado
+
+Registo 2026-12-01T12:24:07Z. [Test](../bolts/027-video/ddd-03-test-report.md) aprovado explicitamente, incluindo V-022/F01–F20
+40/40 e manual pessoal de Luis, sete etapas/exit0. [Aceitação](../../experiments/construction/027-video/test-acceptance-01/acceptance.json)
+sem alterar originais; [preparação de fecho](../bolts/027-video/closure-review.md) para revisão. Nenhuma nova decisão de
+âmbito/contrato ou fonte alterada. Todas as etapas aceites; bolt continua
+in-progress/test/completed=null. Waheed e integração da versão revista
+pendentes para DONE, sem gates externos adicionais. Sem integração
+App/player/scheduler alegada; R17 sem causa estabelecida. Sem fecho/commits/
+push/outro IMP; negativos e históricos preservados.
+
+**Checkpoint anterior de preparação de Test, histórico:**
+
+## IMP-021 — Implement aprovado; Test técnico consolidado
+
+Registo 2026-12-01T12:19:41Z. [Relatório](../bolts/027-video/ddd-03-test-report.md) e [manual pessoal](../bolts/027-video/manual-humano.md).
+V-022/F01–F20:20 famílias/40 testes; regressão JDK21 aceite1652/0/0/0 reutilizada
+por hashes iguais. JAR fixado76c61122…620b96. Sem alteração de política Q-C-53/54,
+contratos ou código; auxiliares isolados. Ensaio automático7/7, manual pessoal
+pendente. Test não aprovado; Waheed/integração para DONE. R17 sem causa e todos
+os negativos preservados, sem fecho/commits/push/outroIMP/gates externos novos.
+
+**Checkpoint anterior de Implement, histórico:**
+
+## IMP-021 — ADR A01–A06 aprovada; Implement para revisão
+
+Registo 2026-11-30T18:54:26Z. [Walkthrough](../bolts/027-video/implementation-walkthrough.md): políticas Q-C-53/54
+implementadas em dois caminhos, sem nova ADR/dependência ou ligação presumida.
+F01–F20 com40 testes; foco40/40 e clean verify JDK21:1652/1652, sem falhas/
+erros/skips,28 XML. Fontes/testes/POM históricos intactos. V-022 consolidado/
+Test/manual aplicável/Waheed/integração pendentes; LOCAL-01 resolvido e negativos
+preservados. Só Model/Design/ADR aceites; sem Test/fecho/commits/push/gates novos.
+
+**Checkpoint anterior de ADR, histórico:**
+
+## IMP-021 — Design aprovado; revisão ADR para aceitação
+
+Registo 2026-11-30T18:28:46Z. [A01–A06](../bolts/027-video/adr-review.md) sobre APIs reais reutilizam as
+ADR aceites, sem nova decisão global. Cópias de StreamPacket, getters de limites,
+contexto/tick/sink propostos, reentrância/projeções e memória conferidos. Nenhum
+impedimento para biblioteca nos dois caminhos; sem alegar integração App/player/
+scheduler. LOCAL-01 resolvido após patch autorizado e V-ADD real0 erros,
+originais/ensaios preservados. Só Model/Design aceites, ADR por aprovar;
+F01–F20/V-022 não executados, sem Implement/Java/Maven/commits/push ou novo gate.
+
+**Checkpoint anterior de Design, histórico:**
+
+## IMP-021 — Model/Q-C-53/54 aprovados; Design para revisão
+
+Registo 2026-11-30T16:41:23Z. [Design](../bolts/027-video/ddd-02-technical-design.md) concretiza políticas
+aprovadas sem nova ADR: M→D→O, ring512/MAX, contexto e avanço de tempo/saída.
+Não presume APIs reais, timer ou integração. Só dois caminhos; A01–A06 para
+conferência futura emADR. F01–F20/V-022 por executar; LOCAL-01/correção
+documental proposta preservados, V-ADD real não aprovado. Sem Implement,
+fontes Java/Maven/commits/push ou outro IMP; fecho aplicável inalterado.
+
+**Checkpoint anterior de Model, histórico:**
+
+## IMP-021 — Model proposto; Q-C-53/54 pendentes
+
+Registo 2026-11-30T16:24:02Z. [Modelo](../bolts/027-video/ddd-01-domain-model.md) reutiliza
+ADR-002/006/016/018/024 e regras017/020/021/026; sem nova ADR ou alteração
+normativa aprovada. Q-C-53/54 propõem ordenação/prazos/overflow e conflitos/
+finalização/contexto. Apenas Model, sem APIs reais inspecionadas ou código.
+Dois caminhos do ADD mantidos; F01–F20/V-022 por executar. V-ADD interrompido
+por parse pré-existente, não aprovado (LOCAL-01). Sem Implement/commits/push.
+
+**Checkpoint anterior, histórico:**
+
 ## IMP-019 — ADR/Q-C-50 aprovadas; 026-video concluído
 
 Registo 2026-11-28T19:55:07Z. Revisão A01–A08 e Q-C-50 aprovadas; `RouteTraceTest.java`

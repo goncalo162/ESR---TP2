@@ -155,7 +155,7 @@ Sem Java/media/demo alterados no fecho,uploads,push ou novo IMP.
 
 ## 005-video/004-reconstituir-frames-com-buffers-e-prazo-limitados.md ✅ GENERATED
 
-**Tarefa:** IMP-021. **Estado:** planned. **Bolt:** 027-video.
+**Tarefa:** IMP-021. **Estado:** planned no metadado da história, sem fecho/implemented=true. **Bolt:** 027-video in-progress, current_stage=test; todas as cinco etapas aprovadas. [Test/V-022](bolts/027-video/ddd-03-test-report.md): F01–F20/40 testes, regressão JDK21:1652/1652 preservada e manual pessoal de Luis7/7 confirmado. [Fecho preparado para revisão](bolts/027-video/closure-review.md); Waheed/integração pendentes para DONE. LOCAL-01/negativos e R17 sem causa preservados. Sem fecho/commits/push/outro IMP.
 **Ficheiro:** [004-reconstituir-frames-com-buffers-e-prazo-limitados](intents/001-ott-streaming/units/005-video/stories/004-reconstituir-frames-com-buffers-e-prazo-limitados.md).
 
 ## 005-video/005-apresentar-catalogo-e-video-numa-janela-swing.md ✅ GENERATED

@@ -5,7 +5,7 @@
 - ID: TASK-022
 - Fase: [PHASE-05 — Vídeo, replicação e reprodução](../../phases/PHASE-05-STREAMING.md)
 - Prioridade: P0
-- Estado: TODO
+- Estado: IN PROGRESS
 - Responsável: [Denji](../../team/DENJI.md).
 - Revisor: [Waheed](../../team/WAHEED.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-019](../PHASE-05/TASK-019.md), [TASK-021](../PHASE-05/TASK-021.md).
@@ -37,10 +37,10 @@ Os caminhos de pacotes Java acima são relativos a Projeto/src/main/java/pt/umin
 
 ## 7. Passos de implementação
 
-- [ ] Implementar montagem indexada e validação do tamanho exato.
-- [ ] Eliminar duplicados e metadados contraditórios.
-- [ ] Implementar deadline/overflow com descarte contabilizado.
-- [ ] Entregar apenas frames completos e temporalmente admissíveis.
+- [x] Implementar montagem indexada e validação do tamanho exato.
+- [x] Eliminar duplicados e metadados contraditórios.
+- [x] Implementar deadline/overflow com descarte contabilizado.
+- [x] Entregar apenas frames completos e temporalmente admissíveis.
 
 ## 8. Regras e restrições
 
@@ -58,10 +58,10 @@ Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). Estado inicial da valida�
 
 ## 11. Critérios de aceitação
 
-- [ ] Reordenação não corrompe frames completos.
-- [ ] Perda e overflow têm fim e razão observáveis.
-- [ ] Não existe espera ilimitada por um fragmento.
-- [ ] Validação V-022 executada e evidência ligada no progresso.
+- [x] Reordenação não corrompe frames completos.
+- [x] Perda e overflow têm fim e razão observáveis.
+- [x] Não existe espera ilimitada por um fragmento.
+- [x] Validação V-022 executada e evidência ligada no progresso.
 
 ## 12. Definition of Done
 
@@ -72,3 +72,75 @@ Todos os critérios acima satisfeitos, dependências verificadas, falhas relevan
 Executar esta tarefa numa unidade de trabalho; se surgir decisão que afete tarefas seguintes, registá-la antes de avançar. Não alargar o objetivo para compensar uma dependência incompleta.
 
 Na retoma de sessão, seguir [o guia](../../AI-IMPLEMENTATION-GUIDE.md). Se houver bloqueio real, registar causa, condição de desbloqueio e próxima ação; não inventar comportamento para contornar obrigação do enunciado.
+
+## 14. Model de IMP-021 para revisão — 2026-11-30T16:24:02Z
+
+Utilizador selecionou027 apenas Model; [modelo](../../../memory-bank/bolts/027-video/ddd-01-domain-model.md)
+com Q-C-53/54 por aprovar. Sem fonte lido/analisado/alterado ou execução de
+Java/Maven/testes. Dois caminhos do ADD preservados; F01–F20/V-022 por executar.
+V-ADD interrompido por erro pré-existente de parse, não aprovado (LOCAL-01).
+current_stage=model, stages_completed=[], completed=null; história004 planned.
+Sem Design/ADR/Implement/commits/push/outro IMP. Regressão JDK21, manual humano
+aplicável antes de Test, revisão final Waheed e integração para fecho; nenhum
+novo gate externo. Não concluir TASK-020 ou fase nem resolver R17 por inferência.
+
+## 15. Model/Q-C-53/54 aprovados; Design para revisão — 2026-11-30T16:41:23Z
+
+[Design](../../../memory-bank/bolts/027-video/ddd-02-technical-design.md) concretiza a ordem M→D→O, contexto,
+janela terminal512, limites e APIs de tempo/saída. Chamador deve executar tick
+sem datagramas; não se presume scheduler/integração. Dois caminhos, sem fontes
+Java/Implement/testes/Maven/commits/push. F01–F20/V-022 por executar.
+LOCAL-01 preservado; correção documental apresentada, não aplicada, V-ADD
+real não aprovado. current_stage=design, só Model concluído; revisão Waheed,
+manual humano aplicável antes de Test, regressão JDK21 e integração mantidos.
+
+## 16. Design aprovado; revisão ADR para aceitação — 2026-11-30T18:28:46Z
+
+[A01–A06](../../../memory-bank/bolts/027-video/adr-review.md) conferidos nos fontes reais, sem impedimento
+para a biblioteca limitada aos dois caminhos. Payload/cópias, contexto externo,
+clock/tick, guard/reentrância e memória explicitados, sem composição fictícia
+App/player/scheduler. LOCAL-01 resolvido após patch documental de oito paths
+explicitamente autorizado e V-ADD real saída0; negativos e originais preservados.
+Só Model/Design aceites, current_stage=adr. F01–F20/V-022 não executados; código/
+POM/testes inalterados, sem Implement/Maven/commits/push/outro IMP. Mantêm-se
+regressão JDK21, manual aplicável antes de Test, Waheed e integração, sem novos gates.
+
+## 17. ADR aprovada; Implement para revisão — 2026-11-30T18:54:26Z
+
+[Walkthrough](../../../memory-bank/bolts/027-video/implementation-walkthrough.md): apenas os dois caminhos
+Java autorizados, biblioteca autónoma com contexto/tempo/sink explícitos.
+F01–F20 atuais40/40 e clean verify JDK21:1652/0/0/0,28XML, BUILD SUCCESS.
+Os1612 históricos mantêm fontes/asserções/prazos; sem novos componentes ou
+integração App/player/scheduler. LOCAL-01/negativos/R17 sem causa preservados.
+
+current_stage=implement, apenas Model/Design/ADR aceites. Implement/Test não
+aprovados, sem fecho/commits/push/outro IMP. V-022 consolidado, manual humano
+aplicável antes de aprovar Test, revisão final Waheed e integração continuam
+pendentes; nenhum gate externo adicional. Não concluir TASK-020 ou fase.
+
+## 18. Implement aprovado; Test técnico consolidado — 2026-12-01T12:19:41Z
+
+[Relatório](../../../memory-bank/bolts/027-video/ddd-03-test-report.md): V-022/F01–F20 consolidado20/20 famílias,
+40/40 testes. Regressão JDK21 aceite1652/0/0/0,28XML reutilizada com73 hashes
+Java/POM iguais. JAR fixado76c61122…620b96, sem rebuild ou mudança de código.
+[Manual pessoal](../../../memory-bank/bolts/027-video/manual-humano.md) preparado; ensaio automático7/7 não o substitui.
+Falhas auxiliares anteriores e históricos preservados, sem integração alegada.
+
+current_stage=test, só Model/Design/ADR/Implement aceites, completed=null.
+Test depende da repetição pessoal do utilizador antes de aprovação. Waheed e
+integração pendentes para DONE; TASK-022 IN PROGRESS, sem fecho/commits/push/
+outroIMP/gates externos novos. R17 inicial sem causa; TASK-020 não concluída.
+
+## 19. Test aprovado; fecho preparado para revisão — 2026-12-01T12:24:07Z
+
+O utilizador aprovou V-022/Test e o [manual pessoal de Luis](../../../experiments/construction/027-video/test-manual-runs/20261201T122137Z-7f66fd5f/report.json):
+sete etapas técnicas positivas, sete respostas sim, exit0. [Aceitação](../../../experiments/construction/027-video/test-acceptance-01/acceptance.json)
+registada sem reescrever o report original. [Preparação de fecho](../../../memory-bank/bolts/027-video/closure-review.md),
+fontes/JAR/históricos/negativos preservados, sem novo build/teste ou código.
+V-022/F01–F20:40/40; regressão JDK21 preservada1652/0/0/0,28XML.
+
+Todas as cinco etapas aceites; bolt in-progress/current_stage=test/completed=null.
+TASK-022 mantém IN PROGRESS até revisão final Waheed e integração da versão
+revista. Sem integração App/player/scheduler alegada; R17 inicial sem causa
+estabelecida. Não há gates externos adicionais, fecho, commits, push ou outroIMP.
+TASK-020 e fases restantes não são concluídas por esta aceitação.

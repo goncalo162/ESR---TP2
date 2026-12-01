@@ -1,0 +1,197 @@
+import pt.uminho.esr.ott.client.FrameAssembler;
+import pt.uminho.esr.ott.client.FrameAssembler.*;
+import pt.uminho.esr.ott.streaming.StreamPacket;
+import java.time.Duration;
+import java.util.*;
+import java.util.function.*;
+import java.nio.file.*;
+import java.net.URI;
+import java.security.MessageDigest;
+import java.util.concurrent.atomic.AtomicReference;
+
+
+class ManualStep
+{
+static class Scenario implements AutoCloseable
+{
+    static class ManualClock implements LongSupplier
+    {
+        long now;
+        int reads;
+
+        public long getAsLong()
+        {
+            reads++;
+            return now;
+        }
+    }
+
+    static final UUID STREAM = new UUID(0, 1);
+    static final UUID EPOCH = new UUID(0, 10);
+    static final UUID NEXT_EPOCH = new UUID(0, 11);
+    static final long D = 250_000_000L;
+    final ManualClock clock = new ManualClock();
+    final List<Frame> offered = new ArrayList<>();
+    final FrameAssembler assembler;
+    ContextHandle handle;
+    UUID epoch = EPOCH;
+    Function<Frame, OfferResult> onOffer = frame -> OfferResult.ADMITTED;
+
+    Scenario(int capacity)
+    {
+        assembler = new FrameAssembler(STREAM, new Limits(capacity, Duration.ofMillis(250)), clock, frame ->
+        {
+            offered.add(frame);
+            return onOffer.apply(frame);
+        });
+        handle = assembler.installContext(0, epoch).handle().orElseThrow();
+    }
+
+    static void ensure(boolean condition, String detail)
+    {
+        if(!condition)
+            throw new AssertionError(detail);
+    }
+
+    static byte[] bytes(int length)
+    {
+        byte[] data = new byte[length];
+        for(int i = 0; i < length; i++)
+        {
+            data[i] = (byte) (i * 17 + 3);
+        }
+        return data;
+    }
+
+    StreamPacket packet(long sequence, byte[] bytes, int index)
+    {
+        int start = index * 1136;
+        byte[] payload = Arrays.copyOfRange(bytes, start, Math.min(bytes.length, start + 1136));
+        return new StreamPacket(STREAM, epoch, sequence, 0, bytes.length,
+                index, (bytes.length + 1135) / 1136, payload);
+    }
+
+    StepResult put(long sequence, byte[] bytes, int index)
+    {
+        return assembler.accept(handle, packet(sequence, bytes, index));
+    }
+
+    StepResult tick()
+    {
+        return assembler.advanceTime(handle);
+    }
+
+    void install(long revision, UUID replacement)
+    {
+        ContextChange change = assembler.installContext(revision, replacement);
+        ensure(change.status() == ContextStatus.INSTALLED, "context was not installed");
+        handle = change.handle().orElseThrow();
+        epoch = replacement;
+    }
+
+    long count(Reason reason)
+    {
+        return assembler.snapshot().metrics().reasons().get(reason);
+    }
+
+    List<Long> pending()
+    {
+        return assembler.snapshot().frames().stream().map(AssemblyView::sequence).toList();
+    }
+
+    List<Long> offeredSequences()
+    {
+        return offered.stream().map(Frame::frameSeq).toList();
+    }
+
+    static String hash(byte[] bytes) throws Exception
+    {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    }
+
+    static void origin(String expectedUri) throws Exception
+    {
+        Path actual = Paths.get(FrameAssembler.class.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath();
+        Path expected = Paths.get(URI.create(expectedUri)).toRealPath();
+        ensure(actual.equals(expected), "assembler was not loaded from the fixed JAR: " + actual);
+        System.out.println("FA_JAR_ORIGIN_OK path=" + actual);
+    }
+
+    public void close()
+    {
+        assembler.close();
+        ensure(assembler.snapshot().assemblies() == 0, "close left assemblies");
+        ensure(assembler.snapshot().reservedBytes() == 0, "close left payload reservations");
+        ensure(assembler.nextDeadline().isEmpty(), "close left a deadline");
+    }
+}
+
+public static void main(String[] args)
+{
+String expectedJarUri = "file:///home/luis/ESR/ESR---TP2/experiments/construction/027-video/test-01/ott-streaming-1.0-SNAPSHOT.jar";
+try
+{
+    Scenario.origin(expectedJarUri);
+    try(Scenario s = new Scenario(8))
+    {
+        byte[] frame = Scenario.bytes(1137);
+        long lower = Long.MAX_VALUE - 511;
+        s.put(Long.MAX_VALUE, frame, 0);
+        Scenario.ensure(s.put(lower, frame, 0).disposition() == Disposition.ACCEPTED, "lower boundary was rejected");
+        Scenario.ensure(s.put(lower - 1, frame, 0).reason() == Reason.STALE_SEQUENCE, "below-window sequence admitted");
+        System.out.println("WINDOW_MAX high=" + s.assembler.snapshot().high().orElseThrow() + " lower=" + s.assembler.snapshot().lower().orElseThrow() + " pending=" + s.pending() + " belowLower=STALE_SEQUENCE");
+        s.assembler.close();
+        Scenario.ensure(s.assembler.snapshot().reservedBytes() == 0 && s.assembler.nextDeadline().isEmpty(), "close did not clear");
+        System.out.println("CLOSE phase=" + s.assembler.snapshot().phase() + " bytes=0 nextDeadline=EMPTY");
+    }
+    try(Scenario s = new Scenario(8))
+    {
+        s.onOffer = frame -> OfferResult.REFUSED;
+        s.put(0, new byte[]{1}, 0);
+        s.put(0, new byte[]{1}, 0);
+        s.tick();
+        Scenario.ensure(s.assembler.snapshot().metrics().attempts() == 1 && s.assembler.snapshot().metrics().refused() == 1, "refusal retried");
+        Scenario.ensure(s.assembler.snapshot().metrics().admitted() == 0, "refusal counted as admission");
+        System.out.println("SINK_REFUSED attempts=1 refused=1 admitted=0 noRetry=true");
+    }
+    try(Scenario s = new Scenario(8))
+    {
+        s.put(10, Scenario.bytes(1137), 0);
+        s.put(11, new byte[]{11}, 0);
+        AtomicReference<Throwable> caught = new AtomicReference<>();
+        s.onOffer = frame ->
+        {
+            try
+            {
+                s.assembler.advanceTime(s.handle);
+            }
+            catch(IllegalStateException reentry)
+            {
+                caught.set(reentry);
+            }
+            return OfferResult.ADMITTED;
+        };
+        Throwable outer = null;
+        try
+        {
+            s.put(10, Scenario.bytes(1137), 1);
+        }
+        catch(IllegalStateException failure)
+        {
+            outer = failure;
+        }
+        Scenario.ensure(outer != null && outer == caught.get() && outer == s.assembler.failure().orElseThrow(), "swallowed reentry did not preserve primary");
+        Scenario.ensure(s.offeredSequences().equals(List.of(10L)) && s.assembler.snapshot().phase() == Phase.FAILED, "outer drain continued after poison");
+        s.assembler.close();
+        Scenario.ensure(s.assembler.failure().orElseThrow() == outer, "close replaced primary");
+        System.out.println("REENTRANCY innerCaught=true primaryStable=true phase=FAILED offered=" + s.offeredSequences() + " bytes=" + s.assembler.snapshot().reservedBytes());
+    }
+    System.out.println("FA_SCRIPT_PASS stage=7");
+}
+catch(Throwable failure)
+{
+    System.out.println("FA_SCRIPT_FAIL stage=7 cause=" + failure);
+    failure.printStackTrace(System.out);
+}
+}
+}
