@@ -1,5 +1,117 @@
 # Progresso do projeto
 
+**IMP-022 / 013-video — Test/V-023/U20/G-GUI aprovados; fecho para revisão (2026-12-01T15:08:21Z):**
+[Manual pessoal Luis](../experiments/construction/013-video/test-manual-runs/20261201T150033Z-fdd64bb7/report.json): sete etapas confirmadas, janela real,
+seleção/Stop de A/B/C/D e X, fontes4/4 fechadas, worker/feeder terminados.
+[Confirmação posterior separada](../experiments/construction/013-video/test-acceptance-01/post-run-user-confirmation.json):
+«todas as etapas funcionaram e consegui ver os quatro vídeos».
+[Test aprovado](../memory-bank/bolts/013-video/test-walkthrough.md) e
+[fecho preparado para revisão](../memory-bank/bolts/013-video/closure-review.md).
+34 oráculos U01–U19/1686 totais JDK21,0 falhas/erros/skips,29XML, preservados;
+fontes74 e JAR98ec54ef…376b85 iguais por hash, sem novo build. Relatório original,
+capturas/hashes e negativos intactos; aprovação guardada apenas no novo registo.
+
+Prova com portas controladas; UNWIRED recusa, App/UDP/assembler/tick reservados
+a IMP-023. R17 inicial sem causa estabelecida. Fillmore e integração continuam
+pendentes; status=in-progress, stages_completed=[plan,implement,test], completed=null.
+23 bolts complete,1 in-progress,11 planned; TASK-023/PHASE-05 IN PROGRESS,
+PHASE-06/07 TODO. Sem fecho, commits, push ou outro IMP; nenhum gate externo novo.
+
+**Checkpoint anterior de Test, histórico:**
+
+**IMP-022 / 013-video — Test técnico consolidado; gráfico pessoal pendente (2026-12-01T14:53:34Z):**
+Implement aprovado, incluindo Q-C-56/U12/U17. [Test](../memory-bank/bolts/013-video/test-walkthrough.md),
+[manual gráfico de sete etapas](../memory-bank/bolts/013-video/manual-grafico.md) e
+[V-023/U01–U20](../experiments/construction/013-video/test-01/V-023-consolidated.json) preparados.
+U01–U19:34 testes PASS; regressão JDK21 aceite1686/0/0/0,29XML reutilizada
+após igualdade por hash das74 fontes/POM, sem rebuild. JAR fixado SHA-256
+`98ec54ef46b11b7237493c8a67c58b0dc8573ca6e2dca240ac803576fe376b85`.
+Quatro binários completos aprovados conferidos por SHA; roteiro automático
+passou amostras A/B/C/D e recursos terminados, sem janela nem confirmação humana.
+Recusa headless e human sem terminal verificadas, sem sucesso gráfico fictício.
+
+U20/G-GUI/manual pessoal e aprovação Test pendentes. Portas controladas de
+intenção/frames explicitadas: sem App/UDP/routing/tick integrado; assembler só
+constrói valores Frame de fixture, sem ingress/scheduler da aplicação. UNWIRED
+permanece recusa. current_stage=test, stages_completed=[plan,implement],
+completed=null.23 bolts complete,1 in-progress,11 planned; TASK-023/PHASE-05
+IN PROGRESS, PHASE-06/07 TODO. Fillmore e integração para DONE; sem fecho,
+commits, push, outro IMP ou novos gates externos. Negativos/originais/remoções
+da demo e causa desconhecida do R17 preservados.
+
+**Checkpoint anterior de Implement, histórico:**
+
+**IMP-022 / 013-video — Implement pendente, cleanup corrigido (2026-12-01T14:32:45Z):**
+Desvio Q-C-56/U12/U17 reproduzido no presenter com IOException de leitura e
+RuntimeException/Error no dispose: permanecia WAITING e aceitava outro decode.
+[Negativo](../experiments/construction/013-video/implement-cleanup-01/negative-01/result.json) preservado, [correção](../memory-bank/bolts/013-video/implementation-walkthrough.md)
+limitada a StreamingClient/VideoPlayerTest. Canal limitado de falha de cleanup
+preserva primária/cause IOException e secundária verificável; FAILED impede nova
+oferta/decode. JPEG inválido com cleanup bem-sucedido continua recuperável.
+
+Foco34/34; [clean verify JDK21 atual](../experiments/construction/013-video/implement-cleanup-01/regression-01/result.json)
+1686/0/0/0,29XML (+3 sobre1683,1652 históricos+34 atuais). Os31 oráculos
+anteriores e todos os resultados/negativos mantidos; nenhum prazo/asserção
+relaxado. VideoPlayer/portas/quotas/configuração/protocolo inalterados.
+
+current_stage=implement, só Plan aceite, completed=null; Implement não aprovado.
+U20/G-GUI/manual gráfico humano antes de aprovar Test, V-023 consolidado/Test,
+Fillmore/integração pendentes. Sem App/UDP/assembler/tick integrado, sucesso
+UNWIRED, fecho, commits, push ou outro IMP.23 bolts complete,1 in-progress,
+11 planned; TASK-023/PHASE-05 IN PROGRESS, PHASE-06/07 TODO. R17 inicial sem
+causa estabelecida; IMP-021/remoções da demo/negativos preservados, sem novos gates.
+
+**Checkpoint anterior de Implement, histórico:**
+
+**IMP-022 / 013-video — Implement para revisão (2026-12-01T13:32:43Z):**
+Plan/Q-C-55 alternativa A/Q-C-56 aprovados; [implementação](../memory-bank/bolts/013-video/implementation-walkthrough.md)
+apenas nos três caminhos. Presenter/decoder/vista com portas explícitas,
+retirada confirmada, contexto correlacionado, mailboxes limitados e um worker
+físico partilhado entre gerações. UNWIRED recusado, sem subscrição/streaming
+operacional presumidos. App/UDP/assembler/tick ficam IMP-023, sujeitos a
+conferência prévia de contratos/âmbito.
+
+[Regressão final JDK21](../experiments/construction/013-video/implement-01/regression-02/result.json):
+clean verify1683/0/0/0,29XML; diferença+31 sobre1652 históricos intactos.
+U01–U19 cobertos por31 testes automáticos; U20/V-023 consolidado/G-GUI/manual
+gráfico pessoal não executados/pendentes. EDT real em headless não é janela.
+Negativo de oráculo e negativo de cleanup da vista preservados separadamente;
+shutdown agora exige confirmação da vista além dos recursos/retirada de intenção.
+
+current_stage=implement, só Plan em stages_completed, completed=null; Implement
+não aprovado, sem avanço a Test/fecho. História005 planned, TASK-023/PHASE-05
+IN PROGRESS, PHASE-06/07 TODO.23 bolts complete,1 in-progress,11 planned.
+G-GUI existente/manual humano antes da aprovação Test, revisão final Fillmore
+e integração para DONE. Sem novo gate externo, commits/push/outro IMP;
+IMP-021/históricos/negativos/remoções da demo e R17 inicial sem causa preservados.
+
+**Checkpoint anterior de Plan, histórico:**
+
+**IMP-022 / 013-video — apenas Plan para revisão (2026-12-01T12:49:07Z):**
+Seleção1 inicia o tipo simple-construction-bolt em Plan→Implement→Test.
+[Plano](../memory-bank/bolts/013-video/implementation-plan.md), Q-C-55/56 propostas:
+fronteira de presenter/player por portas versus composição da aplicação, e
+limites/ownership/decode/EDT/shutdown. Inspeção local confirma ficheiros cliente
+vazios, play NOT_IMPLEMENTED, entrega UDP local recusada e ausência de ponte
+pública de subscrição no OverlayNode. Não presumir contratos/integração existentes.
+
+Três caminhos do ADD preservados, sem ampliar âmbito. Q-C-55 propõe alternativa A:
+componentes autónomos com portas explícitas; adaptação App/assembler/owner em
+IMP-023 sujeita à conferência própria. Alternativa B exige apresentar ampliação
+prévia se for necessária composição da aplicação já em IMP-022. Nada aprovado
+ou implementado por inferência. Q-C-56 e U01–U20/V-023 propostos/não executados.
+
+status=in-progress, current_stage=plan, stages_completed=[], completed=null.
+23 bolts complete,1 in-progress,11 planned; história005 planned/TASK-023 IN
+PROGRESS. PHASE-05 in-progress, PHASE-06/07 TODO. G-GUI existente mantido:
+headless não demonstra janela. Sem Java/POM alterados, Maven/testes/GUI,
+Implement, commits/push ou outro IMP. IMP-021/negativos/remoções da demo e R17
+inicial sem causa estabelecida preservados. Fecho exige regressão JDK21,
+manual humano gráfico aplicável antes de aprovar Test, revisão Fillmore e integração;
+sem novos gates externos.
+
+**Checkpoint anterior de IMP-021, histórico:**
+
 **IMP-021 / 027-video — DONE (2026-12-01T12:34:39Z):**
 Fecho/commits autorizados pelo utilizador. Test/V-022 e manual pessoal de Luis
 sete etapas aprovados; revisão final de Waheed desta versão confirmada pelo

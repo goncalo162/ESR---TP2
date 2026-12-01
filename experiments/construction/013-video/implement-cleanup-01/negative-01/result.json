@@ -1,0 +1,17 @@
+{
+  "exit_code": 1,
+  "tests": 3,
+  "failures": 2,
+  "errors": 0,
+  "skipped": 0,
+  "observations": [
+    "CLEANUP_ORACLE type=IllegalStateException phase=WAITING primary=false secondary=false nextOffered=true nextDecode=true disposals=2",
+    "CLEANUP_ORACLE type=AssertionError phase=WAITING primary=false secondary=false nextOffered=true nextDecode=true disposals=2"
+  ],
+  "positive_control": "U12_presenterReadIOExceptionWithSuccessfulCleanupRemainsRecoverable passed",
+  "cause": "decodeJpeg merges cleanup into the read DecodeException, preserving suppression, but decodeOne treats every DecodeException as recoverable regardless of an unexpected cleanup failure; failure()/secondaryFailure() remain empty and a subsequent offer/decode succeeds.",
+  "authorized_paths": [
+    "StreamingClient.java",
+    "VideoPlayerTest.java"
+  ]
+}

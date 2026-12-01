@@ -1,0 +1,115 @@
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java
+@@ -11,6 +11,7 @@
+ import java.util.Optional;
+ import java.util.UUID;
+ import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicReference;
+ import java.util.function.Consumer;
+ import java.util.function.LongSupplier;
+ import javax.imageio.ImageIO;
+@@ -664,9 +665,10 @@
+         }
+         BufferedImage image = null;
+         Throwable problem = null;
++        AtomicReference<Throwable> cleanupFailure = new AtomicReference<>();
+         try
+         {
+-            image = decodeJpeg(item.frame().bytes(), readers);
++            image = decodeJpeg(item.frame().bytes(), readers, cleanupFailure);
+         }
+         catch(IOException | RuntimeException | Error cause)
+         {
+@@ -674,13 +676,15 @@
+         }
+         synchronized(lock)
+         {
+-            if(problem instanceof DecodeException)
++            if(problem instanceof DecodeException && cleanupFailure.get() == null)
+             {
+                 invalidFrames = increment(invalidFrames);
+                 detail = "INVALID_JPEG";
+             }
+             else if(problem != null)
+                 fail(problem);
++            if(cleanupFailure.get() != null)
++                fail(cleanupFailure.get());
+             if(image != null)
+             {
+                 ImageItem candidate = new ImageItem(item.context(), item.frame().frameSeq(), image);
+@@ -944,6 +948,13 @@
+ 
+ 
+     static BufferedImage decodeJpeg(byte[] bytes, ReaderFactory factory) throws IOException
++    {
++        return decodeJpeg(bytes, factory, new AtomicReference<>());
++    }
++
++
++    private static BufferedImage decodeJpeg(byte[] bytes, ReaderFactory factory,
++            AtomicReference<Throwable> cleanupFailure) throws IOException
+     {
+         Dimensions dimensions = scan(bytes);
+         ByteArrayInputStream input = new ByteArrayInputStream(bytes);
+@@ -998,7 +1009,7 @@
+             }
+             catch(RuntimeException | Error cause)
+             {
+-                primary = merge(primary, cause);
++                primary = mergeCleanup(primary, cause, cleanupFailure);
+             }
+         }
+         if(cache != null)
+@@ -1009,7 +1020,7 @@
+             }
+             catch(IOException | RuntimeException | Error cause)
+             {
+-                primary = merge(primary, cause);
++                primary = mergeCleanup(primary, cause, cleanupFailure);
+             }
+         }
+         try
+@@ -1018,7 +1029,7 @@
+         }
+         catch(IOException cause)
+         {
+-            primary = merge(primary, cause);
++            primary = mergeCleanup(primary, cause, cleanupFailure);
+         }
+         if(returned != null && returned != destination)
+         {
+@@ -1028,7 +1039,7 @@
+             }
+             catch(RuntimeException | Error cause)
+             {
+-                primary = merge(primary, cause);
++                primary = mergeCleanup(primary, cause, cleanupFailure);
+             }
+         }
+         if(primary != null)
+@@ -1041,7 +1052,7 @@
+                 }
+                 catch(RuntimeException | Error cause)
+                 {
+-                    merge(primary, cause);
++                    mergeCleanup(primary, cause, cleanupFailure);
+                 }
+             }
+             if(primary instanceof IOException checked)
+@@ -1061,6 +1072,16 @@
+         if(primary != secondary && primary.getSuppressed().length == 0 && secondary.getCause() != primary)
+             primary.addSuppressed(secondary);
+         return primary;
++    }
++
++
++    private static Throwable mergeCleanup(Throwable primary, Throwable secondary,
++            AtomicReference<Throwable> cleanupFailure)
++    {
++        Throwable recorded = cleanupFailure.get();
++        if(recorded == null || recorded == primary)
++            cleanupFailure.set(secondary);
++        return merge(primary, secondary);
+     }
+ 
+ 

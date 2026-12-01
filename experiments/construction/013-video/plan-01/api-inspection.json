@@ -1,0 +1,160 @@
+{
+  "stage": "Plan only, read-only local source inspection; no Java/Maven/tests/window execution",
+  "findings": [
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": [
+        1,
+        1
+      ],
+      "excerpt": "",
+      "finding": "File exists but is empty (0 bytes). No historical constructor/factory implementation to preserve here."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/client/VideoPlayer.java",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "lines": [
+        1,
+        1
+      ],
+      "excerpt": "",
+      "finding": "File exists but is empty (0 bytes). No historical constructor/factory implementation to preserve here."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java",
+      "sha256": "1703bb685abd0424f53ce354a77bc7539e4241704ad7aae3eb87212d37953f57",
+      "lines": [
+        87,
+        104
+      ],
+      "excerpt": "87:     public enum SubscriptionState { SUCCESS, ERROR, TIMEOUT, CANCELLED, CLOSED, RESOURCE_LIMIT, NOT_RUNNING }\n88:     public record SubscriptionOutcome(UUID streamId, UUID consumerToken, UUID operationId,\n89:             SubscriptionState state, Optional<ErrorCode> errorCode, String detail) {\n90:         public SubscriptionOutcome {\n91:             Objects.requireNonNull(streamId);Objects.requireNonNull(consumerToken);Objects.requireNonNull(operationId);\n92:             Objects.requireNonNull(state);Objects.requireNonNull(errorCode);Objects.requireNonNull(detail);\n93:         }\n94:     }\n95:     public interface SubscriptionTicket {\n96:         UUID operationId(); Optional<SubscriptionOutcome> result(); void cancel();\n97:     }\n98:     public SubscriptionTicket requestSubscription(UUID streamId,UUID consumerToken) {\n99:         return activation.request(streamId,consumerToken,false);\n100:     }\n101:     /** Explicit new operation; a duplicate requestSubscription never restarts a round. */\n102:     public SubscriptionTicket retrySubscription(UUID streamId,UUID consumerToken) {\n103:         return activation.request(streamId,consumerToken,true);\n104:     }",
+      "finding": "Public request/retry and ticket result/cancel exist; not delegated publicly by OverlayNode."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java",
+      "sha256": "1703bb685abd0424f53ce354a77bc7539e4241704ad7aae3eb87212d37953f57",
+      "lines": [
+        1180,
+        1187
+      ],
+      "excerpt": "1180:         final class Local implements SubscriptionTicket {\n1181:             final LocalKey key;final UUID operation=UUID.randomUUID();final long began;\n1182:             final AtomicBoolean cancelled=new AtomicBoolean();volatile SubscriptionOutcome outcome;\n1183:             Local(LocalKey key,long began){this.key=key;this.began=began;}\n1184:             public UUID operationId(){return operation;}\n1185:             public Optional<SubscriptionOutcome> result(){return Optional.ofNullable(outcome);}\n1186:             public void cancel(){if(cancelled.compareAndSet(false,true)){changed.set(true);wake();}}\n1187:         }",
+      "finding": "cancel sets a flag/wake; it is not an acknowledged release or new completion stage."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/overlay/OverlayNode.java",
+      "sha256": "c8cc40b5d17433a40716966e70e02342c716196570142eed0139e72515d7bd93",
+      "lines": [
+        125,
+        145
+      ],
+      "excerpt": "125:     /** Q-C-32: diagnostic delegation only, no new owner or transport. */\n126:     public RoutingService.TraceTicket requestTrace(UUID streamId)\n127:     {\n128:         Objects.requireNonNull(streamId);\n129:         var r = routing;\n130:         return r == null ? RoutingService.unavailableTrace(streamId) : r.requestTrace(streamId);\n131:     }\n132: \n133:     public RoutingService.Snapshot routingSnapshot()\n134:     {\n135:         var r = routing;\n136:         return r == null ? RoutingService.emptySnapshot() : r.snapshot();\n137:     }\n138: \n139:     public NetworkMonitor.Snapshot monitoringSnapshot()\n140:     {\n141:         var m = monitor;\n142:         return m == null ? new NetworkMonitor.Snapshot(0, Map.of(), new NetworkMonitor.Diagnostics(\n143:                 NetworkMonitor.Phase.NEW, 0, 0, 0, 0, 0, 0, NetworkMonitor.Reason.NONE,\n144:                 Optional.empty(), 0, false)) : m.snapshot();\n145:     }",
+      "finding": "Public trace/snapshot access; no public client intent subscription bridge."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java",
+      "sha256": "6660293d63c977a43070b9ec397f28c433e6b30addcfbdb02a11758f504df4c9",
+      "lines": [
+        339,
+        347
+      ],
+      "excerpt": "339:                 else if(line.equals(\"trace\") || line.startsWith(\"trace \"))\n340:                     diagnostic.trace(line, service);\n341:                 else if(line.equals(\"routes\") || line.equals(\"catalog\") || line.equals(\"metrics\"))\n342:                     diagnostic.list(line, service);\n343:                 else if(line.equals(\"play\") || line.startsWith(\"play \"))\n344:                     console.log(\"NOT_IMPLEMENTED \" + line.split(\" \", 2)[0], false);\n345:                 else\n346:                     console.log(\"COMMAND_ERROR unknown command\", true);\n347:             }",
+      "finding": "play still reports NOT_IMPLEMENTED; production CLI wiring belongs to the later integration scope unless explicitly expanded."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java",
+      "sha256": "6660293d63c977a43070b9ec397f28c433e6b30addcfbdb02a11758f504df4c9",
+      "lines": [
+        775,
+        789
+      ],
+      "excerpt": "775:         {\n776:             shutdownTimeout = config.runtime().control().shutdownTimeout();\n777:             var transportRef = new AtomicReference<UdpTransport>();\n778:             forwarder = new StreamForwarder(snapshots,\n779:                     (session, datagram) ->\n780:                     {\n781:                         UdpTransport current = transportRef.get();\n782:                         return current != null && current.send(session, datagram);\n783:                     },\n784:                     (streamId, datagram) -> false,\n785:                     config.runtime().video().egressCapacity(), clock,\n786:                     host ->\n787:                     {\n788:                         UdpTransport current = transportRef.get();\n789:                         return current == null ? Optional.empty() : current.cachedAddresses(host);",
+      "finding": "VideoRuntime local UDP delivery currently returns false; no actual client ingress wiring."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java",
+      "sha256": "dbdbf717f1b8ea3129d75d56b531a20a64488a282227bf1abe8e19d251a94221",
+      "lines": [
+        51,
+        59
+      ],
+      "excerpt": "51:     public interface DatagramSender {\n52:         boolean send(Neighbor.Session session, byte[] datagram);\n53:     }\n54: \n55:     @FunctionalInterface\n56:     public interface LocalDeliveryPort {\n57:         boolean deliver(UUID streamId, byte[] datagram);\n58:     }\n59: ",
+      "finding": "LocalDeliveryPort accepts stream UUID plus raw datagram, not a Frame/confirmed control context."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/client/FrameAssembler.java",
+      "sha256": "8b6208dda05714cf12b15a541d895a1ac37f1c7cb1e5ee153938a11b696f9ad7",
+      "lines": [
+        71,
+        150
+      ],
+      "excerpt": "71:     public FrameAssembler(UUID streamId, Limits limits, LongSupplier clock, FrameSink sink)\n72:     {\n73:         this.streamId = Objects.requireNonNull(streamId, \"streamId\");\n74:         this.limits = Objects.requireNonNull(limits, \"limits\");\n75:         this.clock = Objects.requireNonNull(clock, \"clock\");\n76:         this.sink = Objects.requireNonNull(sink, \"sink\");\n77:         durationNanos = limits.deadline().toNanos();\n78:         slots = new Assembly[limits.maxFrames()];\n79:         publish();\n80:     }\n81: \n82: \n83: \n84:     //* === Métodos Públicos === *\n85: \n86:     public ContextChange installContext(long controlRevision, UUID serverEpoch)\n87:     {\n88:         return mutate(() -> validateInstall(controlRevision, serverEpoch), () ->\n89:         {\n90:             if(phase == Phase.CLOSED || phase == Phase.FAILED)\n91:                 return change(phase == Phase.CLOSED ? ContextStatus.CLOSED : ContextStatus.FAILED);\n92:             if(revisionKnown && controlRevision < revision)\n93:                 return change(ContextStatus.STALE);\n94:             if(revisionKnown && controlRevision == revision)\n95:                 return change(phase == Phase.ACTIVE ? ContextStatus.UNCHANGED : ContextStatus.STALE);\n96: \n97:             context = null;\n98:             clearAssemblies(Reason.CONTEXT_REPLACED);\n99:             if(!serverEpoch.equals(epoch))\n100:             {\n101:                 Arrays.fill(terminal, (byte) 0);\n102:                 highKnown = false;\n103:                 offeredKnown = false;\n104:             }\n105: \n106:             epoch = serverEpoch;\n107:             revision = controlRevision;\n108:             revisionKnown = true;\n109:             context = new ContextHandle(issuer, streamId, epoch, revision);\n110:             phase = Phase.ACTIVE;\n111:             dirty = true;\n112:             return change(ContextStatus.INSTALLED);\n113:         });\n114:     }\n115: \n116: \n117:     public ContextChange revoke(ContextHandle expected)\n118:     {\n119:         return mutate(() -> { }, () ->\n120:         {\n121:             if(phase == Phase.CLOSED || phase == Phase.FAILED)\n122:                 return change(phase == Phase.CLOSED ? ContextStatus.CLOSED : ContextStatus.FAILED);\n123:             if(!current(expected))\n124:                 return change(ContextStatus.STALE);\n125: \n126:             context = null;\n127:             phase = Phase.INACTIVE;\n128:             clearAssemblies(Reason.REVOKED);\n129:             dirty = true;\n130:             return change(ContextStatus.REVOKED);\n131:         });\n132:     }\n133: \n134: \n135:     public StepResult accept(ContextHandle expected, StreamPacket fragment)\n136:     {\n137:         return mutate(() ->\n138:         {\n139:             if(current(expected))\n140:                 Objects.requireNonNull(fragment, \"fragment\");\n141:         }, () -> receive(expected, fragment));\n142:     }\n143: \n144: \n145:     public StepResult advanceTime(ContextHandle expected)\n146:     {\n147:         return mutate(() -> { }, () ->\n148:         {\n149:             Reason gate = gate(expected);\n150:             if(gate != Reason.NONE)",
+      "finding": "Explicit trusted context and advanceTime; autonomous existing library, no scheduler integration."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamCatalog.java",
+      "sha256": "e6952dcaa4456a2307f109a97c4ef4a85f1f9a4102909e27052f1ced764ca9d2",
+      "lines": [
+        12,
+        68
+      ],
+      "excerpt": "12:     public record Entry(StreamInfo info, RouteState state, Optional<RouteMetric> metric,\n13:             Optional<RoutingTable.SessionKey> knownUpstream, boolean localOffer, OptionalLong remainingNanos)\n14:     {\n15: \n16:         //* === Construtor === *\n17: \n18:         public Entry\n19:         {\n20:             Objects.requireNonNull(info);\n21:             Objects.requireNonNull(state);\n22:             Objects.requireNonNull(metric);\n23:             Objects.requireNonNull(knownUpstream);\n24:             Objects.requireNonNull(remainingNanos);\n25: \n26:             if(localOffer == remainingNanos.isPresent() || remainingNanos.isPresent() && remainingNanos.orElseThrow() < 1\n27:                     || state != (metric.isPresent() ? RouteState.INACTIVE : RouteState.UNAVAILABLE))\n28:                 throw new IllegalArgumentException(\"Inconsistent catalog entry\");\n29:         }\n30:     }\n31: \n32: \n33: \n34:     //* === Snapshot Record === *\n35: \n36:     public record Snapshot(long capturedAtNanos, Map<UUID, Entry> entries)\n37:     {\n38: \n39:         //* === Construtor === *\n40: \n41:         public Snapshot\n42:         {\n43:             Objects.requireNonNull(entries);\n44: \n45:             if(entries.size() > 16_384)\n46:                 throw new IllegalArgumentException(\"Catalog capacity\");\n47: \n48:             for(var entry : entries.entrySet())\n49:                 if(!entry.getKey().equals(entry.getValue().info().streamId()))\n50:                     throw new IllegalArgumentException(\"Catalog key\");\n51: \n52:             entries = Map.copyOf(entries);\n53:         }\n54: \n55: \n56: \n57:         //* === Métodos Públicos === *\n58: \n59:         public Snapshot visibleAt(long now)\n60:         {\n61:             long age = now - capturedAtNanos;\n62: \n63:             if(age < 0)\n64:                 throw new IllegalArgumentException(\"Monotonic horizon\");\n65: \n66:             var visible = new LinkedHashMap<UUID, Entry>();\n67: \n68:             entries.forEach((id, e) ->",
+      "finding": "Immutable bounded UUID catalog; entries do not prove forwarding confirmation."
+    },
+    {
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/server/VideoSource.java",
+      "sha256": "e76420087decb4cde5ce01f997b2a418c77f1c33214915065f82c817ea85547d",
+      "lines": [
+        27,
+        33
+      ],
+      "excerpt": "27:     private static final int PREFIX_BYTES = 5;\n28:     private static final int MAX_FRAME_BYTES = 99999;\n29:     private static final int MAX_DIMENSION = 4096;\n30:     private static final long MAX_PIXELS = 4194304L;\n31:     private static final long MAX_DESTINATION_RASTER_BYTES = 16777216L;\n32:     private static final int MAX_DIAGNOSTIC_CHARS = 256;\n33: ",
+      "finding": "Existing JPEG limits 4096 dimension,4194304 pixels,16777216 destination raster bytes; private implementation, no reuse API assumed."
+    }
+  ],
+  "four_approved_content_metadata": [
+    {
+      "alias": "A",
+      "dimensions": [
+        384,
+        288
+      ],
+      "frames": 500,
+      "sha256": "ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca"
+    },
+    {
+      "alias": "B",
+      "dimensions": [
+        640,
+        360
+      ],
+      "frames": 5965,
+      "sha256": "ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f"
+    },
+    {
+      "alias": "C",
+      "dimensions": [
+        640,
+        360
+      ],
+      "frames": 8880,
+      "sha256": "d2a050894ced76969b2bafae669532141dccf770fa2352e9ac4d0a4374bed3ab"
+    },
+    {
+      "alias": "D",
+      "dimensions": [
+        640,
+        360
+      ],
+      "frames": 7342,
+      "sha256": "c47ef9b41f05904e1bb6657424e2d88fe504e0925c0dffbdee85c58bf8c8e4cc"
+    }
+  ],
+  "media_manifest_sha256": "b5555a03c31f51b8eb392f2df7bbc1bb1fd24a46faf2f3a6e6ccfb184833b51f",
+  "DISPLAY": ":0",
+  "WAYLAND_DISPLAY": "wayland-0",
+  "graphical_runtime_probe_executed": false,
+  "G_GUI_satisfied": false,
+  "Q_C_55": "pending explicit library/ports versus application integration boundary",
+  "Q_C_56": "proposed bounded pipeline/lifecycle and raster caps"
+}

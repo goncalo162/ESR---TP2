@@ -754,3 +754,90 @@ aprovados, sem rebuild após igualdade de hashes. Originais/negativos e falha
 inicial Node preservados; dependências da ferramenta só em temp/cache offline,
 sem mudar produção/validador/script. R17 inicial sem causa; não se alega
 integração App/player/scheduler. Sem push ou gates externos adicionais.
+
+## 2026-12-01T12:42:55Z — início de 013-video / IMP-022, apenas Plan
+
+Seleção1 do utilizador; tipo simple-construction-bolt, Plan→Implement→Test.
+status=in-progress, current_stage=plan, stages_completed=[], completed=null.
+Conferir âmbito/contratos e preparar implementation-plan.md, sem Java alterado,
+Maven/testes/GUI, Implement, commits/push ou outro IMP. IMP-021 e suas evidências
+preservados; R17 inicial sem causa estabelecida. G-GUI existente mantido.
+
+## 2026-12-01T12:49:07Z — Plan de IMP-022 preparado para aprovação
+
+[Plano](../../../../bolts/013-video/implementation-plan.md) limitado aos três caminhos, Q-C-55/56 por aprovar. Inspeção
+read-only confirma ausência das pontes de App/owner/retirada de intenção;
+proposta de portas autónomas versus ampliação prévia explícita. Decoder/EDT/
+mailboxes/ownership/shutdown e U01–U20/V-023 planeados, sem execução ou sucesso
+GUI. current_stage=plan, stages_completed=[], completed=null, Plan não aprovado.
+G-GUI existente/Fillmore/manual/regressão JDK21/integração mantidos; sem Java,
+Maven/testes/Implement/commits/push/outro IMP/gates externos novos.
+
+## 2026-12-01T12:55:27Z — Plan/Q-C-55 A/Q-C-56 aprovados; apenas Implement IMP-022
+
+Três caminhos autorizados. Portas explícitas, subscrição só com retirada confirmada,
+correlação/recursos limitados; UNWIRED recusado. Composição App/UDP/assembler/tick
+fica IMP-023 com conferência própria. G-GUI/manual humano antes de aprovar Test;
+Fillmore/integração para DONE. Sem Test/fecho/commits/push/outro IMP.
+
+## 2026-12-01T13:32:43Z — Implement de IMP-022 preparado para revisão
+
+[Três caminhos](../../../../bolts/013-video/implementation-walkthrough.md) implementados conforme Q-C-55 A/Q-C-56. U01–U19 cobertos
+por31 testes; regressão clean verify JDK21 final1683/0/0/0,29XML. Não apagar
+negativos: oráculo U10 errado37→0 exato por fixture independente; U18 confirmou
+falta de ACK da vista no cleanup e motivou correção dentro do âmbito. Primeira
+regressão verde1682 guardada; repetição final justificada por novo teste/correção.
+Maven-status gerado preservado/reposto aos bytes de entrada, sem fontes fora
+do allowlist alterados. Sem App/UDP/assembler/tick integrado ou sucesso UNWIRED.
+Só Plan aceite; Implement por aprovar. U20/G-GUI/manual humano/V-023 consolidado/
+Test/Fillmore/integração pendentes. Sem fecho/commits/push/outro IMP/gates novos;
+R17 inicial sem causa e evidências de IMP-021 preservados.
+
+## 2026-12-01T14:32:45Z — correção Q-C-56/U12/U17; reapresentar Implement pendente
+
+[Negativo](../../../../../experiments/construction/013-video/implement-cleanup-01/negative-01/result.json)3 testes/2 falhas reproduziu cleanup RuntimeException/Error após
+IOException ocultado como INVALID_JPEG. Controlo positivo passou. Correção nos
+dois caminhos atuais, canal limitado de cleanup preserva primária/cause e
+secundária; FAILED, sem nova oferta/decode, JPEG inválido com cleanup normal
+continua recuperável.31 oráculos antigos intactos,+3 novos, foco34/34 e regressão
+JDK21 atual1686/0/0/0,29XML; [walkthrough](../../../../bolts/013-video/implementation-walkthrough.md) atualizado. Evidências/negativos
+anteriores preservados; sem Test/fecho/commits/push/outroIMP/gates novos.
+U20/G-GUI/manual humano/V-023 consolidado/Fillmore/integração pendentes; R17 sem causa.
+
+## 2026-12-01T14:39:29Z — Implement aprovado; apenas Test IMP-022
+
+Consolidar V-023/U01–U20, fixar JAR/fontes e preparar manual gráfico pessoal.
+Fontes/POM74 iguais à regressão1686; reutilizar JAR exato sem rebuild. Hashes
+dos quatro binários completos aprovados conferidos; isto não é prova de janela.
+Portas controladas explícitas, App/UDP/assembler/tick fora do âmbito e UNWIRED
+recusado. G-GUI antes da aprovação Test; Fillmore/integração para DONE.
+Sem fecho/commits/push/outro IMP; negativos/R17 sem causa preservados.
+
+## 2026-12-01T14:53:34Z — Test técnico IMP-022 consolidado; aguardar repetição gráfica humana
+
+[Test](../../../../bolts/013-video/test-walkthrough.md) e [roteiro](../../../../bolts/013-video/manual-grafico.md), JAR fixado98ec54ef…376b85 e74 fontes/POM
+idênticos à regressão1686/0/0/0, sem rebuild. Quatro binários aprovados por
+hash; ensaio automático sete etapas e4 fontes fechadas, admissões=retiradas,
+worker/feeder terminados. Headless/UNWIRED e human sem TTY recusados como previsto.
+Não contam como G-GUI: U20/manual gráfico pessoal/Test pendentes. Portas
+controladas e builder Frame de fixture explícitos, sem composição App/UDP/
+assembler/tick. Sem fecho/commits/push/outroIMP/gates novos; Fillmore/integração
+para DONE, R17 sem causa e negativos/inputs históricos preservados.
+
+## IMP-022 — Test aprovado e fecho preparado para revisão (2026-12-01T15:08:21Z)
+
+[Test aprovado](../../../../../memory-bank/bolts/013-video/test-walkthrough.md) e
+[preparação de fecho](../../../../../memory-bank/bolts/013-video/closure-review.md).
+[Execução pessoal Luis](../../../../../experiments/construction/013-video/test-manual-runs/20261201T150033Z-fdd64bb7/report.json): sete etapas confirmadas, janela real,
+seleção/Stop A/B/C/D, X pessoal e recursos terminados. [Confirmação posterior separada](../../../../../experiments/construction/013-video/test-acceptance-01/post-run-user-confirmation.json):
+«todas as etapas funcionaram e consegui ver os quatro vídeos». Aprovação explícita
+Test/V-023/U20/G-GUI; originais/capturas/hashes/negativos preservados, sem alterar
+o campo Test_approval=pending do relatório original.34 testes do presenter,
+regressão JDK21 aceite1686/0/0/0,29XML; fontes/JAR inalterados, sem novo build.
+
+Portas controladas; UNWIRED recusa. App/UDP/assembler/tick ficam IMP-023.
+R17 histórico sem causa estabelecida, sem inferência pela regressão verde.
+Fillmore e integração pendentes para DONE; fecho apenas preparado.
+status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
+completed=null. História005 planned, TASK-023/unidade005/PHASE-05 em progresso.
+Sem fecho, commits, push ou outro IMP e sem gates externos adicionais.

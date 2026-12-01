@@ -1,0 +1,546 @@
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
+import java.awt.Robot;
+import java.awt.Window;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import java.util.function.*;
+import javax.imageio.ImageIO;
+import javax.swing.SwingUtilities;
+import pt.uminho.esr.ott.client.*;
+import pt.uminho.esr.ott.client.StreamingClient.*;
+import pt.uminho.esr.ott.server.VideoSource;
+import pt.uminho.esr.ott.routing.*;
+import pt.uminho.esr.ott.streaming.*;
+
+/** Test fixture only. No application, UDP, overlay node or routing owner is started. */
+class GraphicManual
+{
+    static Path run;
+    static boolean human;
+    static String operator;
+    static final UUID EPOCH = new UUID(0x2355, 0x56);
+    static final BufferedReader terminal = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+
+    record Media(String alias, UUID id, String server, String title, int fps, Path path, String sha) { }
+    record Command(Operation operation, Consumer<Reply> completion) { }
+
+    static void ensure(boolean condition, String reason)
+    {
+        if(!condition) throw new IllegalStateException(reason);
+    }
+
+    static synchronized void event(Map<String, Object> value)
+    {
+        String text = json(value);
+        System.out.println("EVIDENCE_JSON=" + text);
+        try
+        {
+            Files.writeString(run.resolve("events.jsonl"), text + "\n", StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        }
+        catch(Exception failure) { throw new IllegalStateException("Cannot preserve evidence", failure); }
+    }
+
+    static String json(Object value)
+    {
+        if(value == null) return "null";
+        if(value instanceof Number || value instanceof Boolean) return value.toString();
+        if(value instanceof Map<?, ?> map)
+        {
+            List<String> fields = new ArrayList<>();
+            map.forEach((key, item) -> fields.add(json(key.toString()) + ":" + json(item)));
+            return "{" + String.join(",", fields) + "}";
+        }
+        if(value instanceof Collection<?> values)
+            return "[" + String.join(",", values.stream().map(GraphicManual::json).toList()) + "]";
+        StringBuilder text = new StringBuilder("\"");
+        for(char character : value.toString().toCharArray())
+        {
+            switch(character)
+            {
+                case '"' -> text.append("\\\"");
+                case '\\' -> text.append("\\\\");
+                case '\n' -> text.append("\\n");
+                case '\r' -> text.append("\\r");
+                case '\t' -> text.append("\\t");
+                default -> { if(character < 32) text.append(String.format("\\u%04x", (int) character)); else text.append(character); }
+            }
+        }
+        return text.append('"').toString();
+    }
+
+    static String hash(Path path) throws Exception
+    {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        try(var input = Files.newInputStream(path))
+        {
+            byte[] buffer = new byte[1024 * 1024];
+            for(int count; (count = input.read(buffer)) != -1;) digest.update(buffer, 0, count);
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    static void confirm(int stage, String title) throws Exception
+    {
+        if(!human)
+        {
+            event(Map.of("event", "stage_confirmation", "stage", stage, "title", title,
+                    "human_confirmed", false));
+            return;
+        }
+        while(true)
+        {
+            System.out.println("Inspecionaste o resultado e confirmas esta etapa? [sim/nao]");
+            String answer = terminal.readLine();
+            ensure(answer != null, "Terminal ended before personal confirmation");
+            answer = answer.strip();
+            event(Map.of("event", "response", "stage", stage, "answer", answer));
+            if(answer.equalsIgnoreCase("nao") || answer.equalsIgnoreCase("não"))
+                throw new IllegalStateException("Operator did not confirm stage " + stage);
+            if(answer.equalsIgnoreCase("sim")) break;
+            System.out.println("Resposta inválida: escreve exatamente sim ou nao quando surgir a pergunta.");
+        }
+        event(Map.of("event", "stage_confirmation", "stage", stage, "title", title,
+                "human_confirmed", true));
+    }
+
+    static String description(String alias) throws Exception
+    {
+        System.out.println("Descreve brevemente o conteúdo que viste no vídeo " + alias + ":");
+        String text = terminal.readLine();
+        ensure(text != null && !text.isBlank() && text.length() <= 512, "Content description must have 1..512 characters");
+        return text.strip();
+    }
+
+    static StreamCatalog.Snapshot catalog(List<Media> media)
+    {
+        Map<UUID, StreamCatalog.Entry> entries = new LinkedHashMap<>();
+        for(Media item : media)
+        {
+            StreamInfo info = new StreamInfo(item.id(), item.server(), item.title(), 1, item.fps(), EPOCH);
+            entries.put(item.id(), new StreamCatalog.Entry(info, RouteState.INACTIVE,
+                    Optional.of(new RouteMetric(0, 0)), Optional.empty(), true, OptionalLong.empty()));
+        }
+        return new StreamCatalog.Snapshot(0, entries);
+    }
+
+    static VideoPlayer open(ControlPort control) throws Exception
+    {
+        AtomicReference<VideoPlayer> opened = new AtomicReference<>();
+        SwingUtilities.invokeAndWait(() -> opened.set(VideoPlayer.openOnEdt(control, Duration.ofSeconds(4))));
+        return opened.get();
+    }
+
+    static boolean windowsClosed() throws Exception
+    {
+        AtomicBoolean closed = new AtomicBoolean(true);
+        SwingUtilities.invokeAndWait(() ->
+        {
+            for(Window window : Window.getWindows())
+                if(window.isDisplayable()) closed.set(false);
+        });
+        return closed.get();
+    }
+
+    static boolean cleanup(VideoPlayer player, StreamingClient client, Backend backend) throws Exception
+    {
+        long began = System.nanoTime();
+        long budget = TimeUnit.SECONDS.toNanos(6);
+        if(player != null) player.close(); else client.close();
+        boolean clientDone = client.awaitTermination(Duration.ofNanos(Math.max(1, budget - (System.nanoTime() - began))));
+        boolean backendDone = backend == null || backend.finish(Math.max(1, budget - (System.nanoTime() - began)));
+        boolean windowsDone = !human || windowsClosed();
+        Snapshot state = client.snapshot();
+        boolean clean = clientDone && backendDone && windowsDone && state.shutdownComplete()
+                && state.workerTerminated() && state.viewClosed() && !state.decoding()
+                && !state.controlPending() && state.admitted().isEmpty()
+                && state.pendingFrames() == 0 && state.readyImages() == 0;
+        event(Map.of("event", "cleanup", "client_complete", clientDone, "backend_complete", backendDone,
+                "windows_disposed", windowsDone, "worker_terminated", state.workerTerminated(),
+                "shutdown_complete", state.shutdownComplete(), "view_closed", state.viewClosed(),
+                "phase", state.phase().name(), "pass", clean));
+        return clean;
+    }
+
+    static FrameAssembler.Frame completeFrame(Media media, long sequence, byte[] jpeg)
+    {
+        // Public API fixture builder, same boundary as unit oracles. No UDP ingress or tick scheduling.
+        AtomicReference<FrameAssembler.Frame> result = new AtomicReference<>();
+        try(FrameAssembler assembler = new FrameAssembler(media.id(),
+                new FrameAssembler.Limits(1, Duration.ofMillis(250)), () -> 0,
+                frame -> { result.set(frame); return FrameAssembler.OfferResult.ADMITTED; }))
+        {
+            var context = assembler.installContext(0, EPOCH).handle().orElseThrow();
+            int fragments = (jpeg.length + 1135) / 1136;
+            for(int index = 0; index < fragments; index++)
+            {
+                byte[] payload = Arrays.copyOfRange(jpeg, index * 1136, Math.min(jpeg.length, (index + 1) * 1136));
+                assembler.accept(context, new StreamPacket(media.id(), EPOCH, sequence,
+                        sequence * 1_000_000L / media.fps(), jpeg.length, index, fragments, payload));
+            }
+        }
+        return Objects.requireNonNull(result.get(), "Complete frame fixture was not produced");
+    }
+
+    static final class Backend implements ControlPort
+    {
+        final List<Media> media;
+        final int minimum;
+        final ArrayBlockingQueue<Command> commands = new ArrayBlockingQueue<>(1);
+        final Thread thread;
+        final List<Map<String, Object>> sessions = new ArrayList<>();
+        volatile StreamingClient client;
+        volatile Throwable failure;
+        volatile boolean stopping;
+        Selection active;
+        Context context;
+        Media selected;
+        VideoSource source;
+        long sequence;
+        long presentedAtStart;
+        long offered;
+        boolean readyRecorded;
+        boolean eof;
+        int opened;
+        int closed;
+        int admissions;
+        int releases;
+
+        Backend(List<Media> media, int minimum)
+        {
+            this.media = media;
+            this.minimum = minimum;
+            thread = new Thread(this::loop, "ott-graphic-check-local-feeder");
+            thread.setDaemon(true);
+        }
+
+        public void request(Operation operation, Consumer<Reply> completion)
+        {
+            ensure(!stopping && commands.offer(new Command(operation, completion)), "Controlled command capacity/stopped");
+        }
+
+        void start(StreamingClient value) { client = value; thread.start(); }
+
+        void loop()
+        {
+            try
+            {
+                while(!stopping)
+                {
+                    Command command = commands.poll(100, TimeUnit.MILLISECONDS);
+                    if(command != null) handle(command);
+                    else if(source != null && context != null && !eof) feed();
+                }
+            }
+            catch(InterruptedException interrupted)
+            {
+                if(!stopping) failure = interrupted;
+            }
+            catch(Throwable problem)
+            {
+                failure = problem;
+                event(Map.of("event", "backend_failure", "detail", problem.toString()));
+            }
+            finally
+            {
+                try { closeSource(); }
+                catch(Throwable problem) { if(failure == null) failure = problem; }
+                synchronized(this) { notifyAll(); }
+            }
+        }
+
+        void handle(Command command) throws Exception
+        {
+            Operation op = command.operation();
+            if(op.action() == Action.SUBSCRIBE)
+            {
+                ensure(active == null && source == null, "Second controlled intention before RELEASED");
+                selected = media.stream().filter(item -> item.id().equals(op.selection().streamId())).findFirst().orElseThrow();
+                source = VideoSource.open(selected.path().getParent(), selected.path().getFileName(), 99999);
+                opened++;
+                active = op.selection();
+                sequence = 0;
+                offered = 0;
+                eof = false;
+                readyRecorded = false;
+                presentedAtStart = client.snapshot().presented();
+                admissions++;
+                event(Map.of("event", "controlled_admission", "alias", selected.alias(),
+                        "operation", op.operationId().toString(), "generation", active.generation(),
+                        "consumer_token", active.consumerToken().toString(), "real_routing", false));
+                command.completion().accept(new Reply(op.operationId(), ReplyKind.ADMITTED, "CONTROLLED_TEST_INTENTION"));
+                context = client.confirm(active, 0, EPOCH).orElse(null);
+            }
+            else
+            {
+                ensure(active != null && active.equals(op.selection()), "Release selection mismatch");
+                closeSource();
+                long presented = client.snapshot().presented() - presentedAtStart;
+                Map<String, Object> record = new LinkedHashMap<>();
+                record.put("event", "controlled_release"); record.put("alias", selected.alias());
+                record.put("offered", offered); record.put("presented", presented);
+                record.put("source_closed", true); record.put("EOF_reached", eof);
+                record.put("operation", op.operationId().toString());
+                releases++;
+                active = null;
+                context = null;
+                event(record);
+                command.completion().accept(new Reply(op.operationId(), ReplyKind.RELEASED, "CONTROLLED_SOURCE_CLOSED_INTENTION_REMOVED"));
+                synchronized(this) { sessions.add(record); notifyAll(); }
+            }
+        }
+
+        void feed() throws Exception
+        {
+            ensure(!SwingUtilities.isEventDispatchThread(), "Source I/O on EDT");
+            long shown = client.snapshot().presented() - presentedAtStart;
+            if(shown >= minimum && !readyRecorded)
+            {
+                readyRecorded = true;
+                Map<String, Object> record = new LinkedHashMap<>();
+                record.put("event", "video_ready"); record.put("alias", selected.alias());
+                record.put("presented", shown); record.put("minimum", minimum);
+                if(human) screenshot(record, selected.alias());
+                event(record);
+                System.out.println("VIDEO_READY alias=" + selected.alias() + " framesPresented=" + shown);
+                synchronized(this) { notifyAll(); }
+            }
+            var next = source.nextFrame();
+            if(next.isEmpty()) { eof = true; return; }
+            byte[] jpeg = next.orElseThrow().bytes();
+            boolean accepted = client.offer(context, completeFrame(selected, sequence++, jpeg));
+            if(accepted) offered++;
+        }
+
+        void closeSource() throws Exception
+        {
+            if(source == null) return;
+            VideoSource owned = source;
+            source = null;
+            owned.close();
+            ensure(owned.state() == VideoSource.State.CLOSED, "Source close state");
+            closed++;
+        }
+
+        synchronized void waitReady(String alias, long timeoutNanos) throws Exception
+        {
+            long began = System.nanoTime();
+            while(!readyRecorded || active == null || selected == null || !selected.alias().equals(alias))
+            {
+                ensure(failure == null, "Controlled feeder failed: " + failure);
+                long left = timeoutNanos - (System.nanoTime() - began);
+                ensure(left > 0, "Timed out waiting for sample presentation");
+                TimeUnit.NANOSECONDS.timedWait(this, left);
+            }
+        }
+
+        synchronized Map<String, Object> completed(String alias, int after)
+        {
+            ensure(failure == null, "Controlled feeder failed: " + failure);
+            ensure(sessions.size() > after, "No new Stop/RELEASED recorded for " + alias);
+            Map<String, Object> session = sessions.getLast();
+            ensure(alias.equals(session.get("alias")), "Last stopped video was not " + alias);
+            ensure(((Number) session.get("presented")).longValue() >= minimum, "Too few presented frames for " + alias);
+            return session;
+        }
+
+        synchronized void waitReleased(int before, long timeoutNanos) throws Exception
+        {
+            long began = System.nanoTime();
+            while(sessions.size() <= before)
+            {
+                ensure(failure == null, "Controlled feeder failed: " + failure);
+                long left = timeoutNanos - (System.nanoTime() - began);
+                ensure(left > 0, "Timed out waiting for controlled release");
+                TimeUnit.NANOSECONDS.timedWait(this, left);
+            }
+        }
+
+        boolean finish(long nanos) throws Exception
+        {
+            stopping = true;
+            thread.interrupt();
+            TimeUnit.NANOSECONDS.timedJoin(thread, nanos);
+            boolean complete = !thread.isAlive() && failure == null && opened == closed
+                    && source == null && active == null && commands.isEmpty() && admissions == releases;
+            event(Map.of("event", "backend_cleanup", "terminated", !thread.isAlive(),
+                    "opened", opened, "closed", closed, "admissions", admissions,
+                    "releases", releases, "pending_commands", commands.size(), "pass", complete));
+            return complete;
+        }
+    }
+
+    static void screenshot(Map<String, Object> record, String alias)
+    {
+        try
+        {
+            AtomicReference<Rectangle> bounds = new AtomicReference<>();
+            SwingUtilities.invokeAndWait(() ->
+            {
+                for(Window window : Window.getWindows())
+                {
+                    if(window.isShowing())
+                    {
+                        window.toFront();
+                        bounds.set(new Rectangle(window.getLocationOnScreen(), window.getSize()));
+                    }
+                }
+            });
+            ensure(bounds.get() != null, "No visible player window");
+            Robot robot = new Robot(); robot.waitForIdle();
+            BufferedImage image = robot.createScreenCapture(bounds.get());
+            Path file = run.resolve("video-" + alias + ".png");
+            try { ensure(ImageIO.write(image, "PNG", file.toFile()), "PNG writer missing"); }
+            finally { image.flush(); }
+            record.put("window_capture", file.getFileName().toString());
+            record.put("window_capture_sha256", hash(file));
+        }
+        catch(Exception problem)
+        {
+            record.put("window_capture_error", problem.toString());
+            record.put("capture_note", "Personal content description and confirmation still required; no fake screenshot.");
+        }
+    }
+
+    static void run(List<Media> media) throws Exception
+    {
+        confirm(1, "JDK/JAR/fontes e quatro binários fixados; portas controladas identificadas");
+        event(Map.of("event", "stage_verified", "stage", 1, "technical_pass", true));
+        if(human)
+        {
+            VideoPlayer negative = open(StreamingClient.unwired());
+            try
+            {
+                negative.client().publishCatalog(0, catalog(media));
+                System.out.println("ETAPA 2: Na janela, seleciona um vídeo e clica Play. Deve aparecer UNWIRED, sem vídeo. Confirma no terminal.");
+                confirm(2, "UNWIRED é recusa, sem subscrição/vídeo operacional");
+                Snapshot state = negative.client().snapshot();
+                ensure(state.phase() == Phase.UNAVAILABLE && state.detail().equals("UNWIRED")
+                        && state.admitted().isEmpty() && state.presented() == 0, "UNWIRED control did not match");
+                event(Map.of("event", "unwired_verified", "phase", state.phase().name(), "admitted", false, "presented", 0));
+            }
+            finally { ensure(cleanup(negative, negative.client(), null), "UNWIRED window resources did not terminate"); }
+        }
+        else
+        {
+            StreamingClient negative = new StreamingClient(StreamingClient.unwired(), VideoPlayer.swingUi(),
+                    (snapshot, image) -> { }, Duration.ofSeconds(4));
+            try
+            {
+                negative.publishCatalog(0, catalog(media));
+                negative.play(media.getFirst().id());
+                Snapshot state = negative.snapshot();
+                ensure(state.phase() == Phase.UNAVAILABLE && state.detail().equals("UNWIRED")
+                        && state.admitted().isEmpty() && state.presented() == 0, "UNWIRED control did not match");
+                confirm(2, "Automatic UNWIRED contract, no real-window evidence");
+            }
+            finally { ensure(cleanup(null, negative, null), "UNWIRED presenter did not terminate"); }
+        }
+        event(Map.of("event", "stage_verified", "stage", 2, "technical_pass", true));
+
+        Backend backend = new Backend(media, human ? 30 : 5);
+        VideoPlayer player = null;
+        StreamingClient client;
+        if(human) { player = open(backend); client = player.client(); }
+        else client = new StreamingClient(backend, VideoPlayer.swingUi(), (s, i) -> { }, Duration.ofSeconds(4));
+        boolean clean = false;
+        try
+        {
+            client.publishCatalog(0, catalog(media));
+            backend.start(client);
+            for(int index = 0; index < media.size(); index++)
+            {
+                Media item = media.get(index);
+                int before;
+                synchronized(backend) { before = backend.sessions.size(); }
+                if(human)
+                {
+                    System.out.println("ETAPA " + (index + 3) + ": seleciona " + item.alias() + " — " + item.title()
+                            + " [" + item.id() + "]. Play; observa o conteúdo/movimento. Espera VIDEO_READY (30 imagens), carrega Stop e aguarda IDLE.");
+                    String witness = description(item.alias());
+                    event(Map.of("event", "content_witness", "alias", item.alias(), "description", witness, "operator", operator));
+                    confirm(index + 3, "Vídeo " + item.alias() + " identificável, seleção e Stop");
+                }
+                else
+                {
+                    ensure(client.play(item.id()), "Controlled play not accepted");
+                    backend.waitReady(item.alias(), TimeUnit.SECONDS.toNanos(10));
+                    client.stop();
+                    backend.waitReleased(before, TimeUnit.SECONDS.toNanos(4));
+                    confirm(index + 3, "Automatic sample/stop " + item.alias() + ", no graphical evidence");
+                }
+                Map<String, Object> session = backend.completed(item.alias(), before);
+                Snapshot state = client.snapshot();
+                ensure(state.admitted().isEmpty() && state.selection().isEmpty(), "Stop not confirmed");
+                ensure(state.phase() == Phase.IDLE && state.readyImages() == 0, "Stop state/buffers not cleared");
+                event(Map.of("event", "video_stage_verified", "stage", index + 3, "alias", item.alias(), "session", session));
+                event(Map.of("event", "stage_verified", "stage", index + 3, "technical_pass", true));
+            }
+            if(human)
+            {
+                System.out.println("ETAPA 7: Fecha a janela pelo X. Confirma que desapareceu; o programa verifica os recursos.");
+                confirm(7, "Fecho pessoal da janela e recursos terminados");
+                ensure(client.snapshot().closeRequested(), "Window X did not request close");
+            }
+            else confirm(7, "Automatic cleanup, no real-window evidence");
+        }
+        finally { clean = cleanup(player, client, backend); }
+        ensure(clean, "Owned resources did not terminate");
+        event(Map.of("event", "stage_verified", "stage", 7, "technical_pass", true));
+    }
+
+    public static void main(String[] args)
+    {
+        int code = 1;
+        try
+        {
+            run = Paths.get(args[0]);
+            Path expectedJar = Paths.get(java.net.URI.create(args[1])).toRealPath();
+            Properties props = new Properties();
+            try(var input = Files.newBufferedReader(Paths.get(args[2]), StandardCharsets.UTF_8)) { props.load(input); }
+            human = args[3].equals("human"); operator = args[4];
+            for(Class<?> type : List.of(StreamingClient.class, VideoPlayer.class, VideoSource.class, FrameAssembler.class))
+            {
+                Path origin = Paths.get(type.getProtectionDomain().getCodeSource().getLocation().toURI()).toRealPath();
+                ensure(origin.equals(expectedJar), "Wrong production class origin: " + type.getName());
+            }
+            event(Map.of("event", "start", "human", human, "operator", operator,
+                    "headless", GraphicsEnvironment.isHeadless(), "jar_origin", expectedJar.toString(),
+                    "control_port", "CONTROLLED_LOCAL_INTENTION_FIXTURE", "data_port", "LOCAL_COMPLETE_FRAME_FIXTURE",
+                    "App_UDP_routing_tick_integrated", false));
+            if(human || args[3].equals("headless-probe"))
+                ensure(!GraphicsEnvironment.isHeadless(), "GUI_UNAVAILABLE: real display required; headless is not G-GUI");
+            List<Media> media = new ArrayList<>();
+            for(String alias : List.of("A", "B", "C", "D"))
+            {
+                Path path = Paths.get(props.getProperty(alias + ".path")).toRealPath();
+                String sha = props.getProperty(alias + ".sha256");
+                ensure(hash(path).equals(sha), "Media hash mismatch " + alias);
+                media.add(new Media(alias, UUID.fromString(props.getProperty(alias + ".id")),
+                        props.getProperty(alias + ".server"), props.getProperty(alias + ".title"),
+                        Integer.parseInt(props.getProperty(alias + ".fps")), path, sha));
+            }
+            run(media);
+            event(Map.of("event", "complete", "technical_complete", true,
+                    "manual_human_complete", human, "G_GUI_satisfied", human,
+                    "Test_approval", "pending", "Fillmore_review", "pending", "integration", "pending"));
+            code = 0;
+        }
+        catch(Throwable failure)
+        {
+            if(run != null) event(Map.of("event", "failure", "detail", failure.toString()));
+            failure.printStackTrace(System.out);
+        }
+        System.out.println("GRAPHIC_SCRIPT_EXIT=" + code);
+        System.exit(code);
+    }
+}

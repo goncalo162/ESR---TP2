@@ -184,3 +184,64 @@ TASK-022 DONE; unidade permanece in-progress, dois bolts restantes não concluí
 blocks=false derivado das dependências concluídas, mantendo planned/sem execução.
 Históricos/fontes/JAR/negativos/remoções da demo preservados; sem composição
 App/player/scheduler, push ou novos gates. R17 inicial sem causa estabelecida.
+
+## IMP-022 / 013-video — Plan para revisão (2026-12-01T12:49:07Z)
+
+[Plano](../../../../bolts/013-video/implementation-plan.md) com Q-C-55/56 pendentes, três caminhos e U01–U20/V-023 planeados.
+Biblioteca/portas propostas distinguem prova do player e integração App futura;
+ponte de subscrição/contexto/UDP ausente não é presumida. G-GUI existente exige
+janela real. Sem alteração Java/POM, Maven/testes/GUI ou Implement/commits/push.
+current_stage=plan, stages_completed=[], completed=null; história005 planned,
+TASK-023 IN PROGRESS;23 bolts complete,1 in-progress,11 planned. Unidade/fase
+em progresso; Fillmore/manual/regressão JDK21/integração para fecho, sem novos
+gates externos. IMP-021 e R17 sem causa/evidências/negativos preservados.
+
+## IMP-022 — Implement para revisão (2026-12-01T13:32:43Z)
+
+[Walkthrough](../../../../bolts/013-video/implementation-walkthrough.md), Plan/Q-C-55 A/Q-C-56 aprovados. Três caminhos apenas,
+portas/contexto/retirada confirmada e pipeline limitado; nenhuma composição
+App/UDP/assembler/tick. UNWIRED recusado. U01–U19:31 testes; clean verify JDK21
+final1683/0/0/0,29XML; negativos/inputs de todos os ensaios preservados.
+U20/manual humano gráfico/G-GUI e V-023 consolidado pendentes; headless não é GUI.
+current_stage=implement, stages_completed=[plan], completed=null. Implement por
+aprovar, sem Test/fecho/commits/push/outroIMP/gates novos. Fillmore/integração
+para DONE, unidade/fase em progresso; preservar R17 sem causa e IMP-021.
+
+## IMP-022 — Implement pendente após correção de cleanup (2026-12-01T14:32:45Z)
+
+[Walkthrough](../../../../bolts/013-video/implementation-walkthrough.md), Q-C-56/U12/U17: leitura IOException mais falha inesperada
+de dispose agora produz FAILED com primária/secundária verificáveis e impede
+outro decode. Controlo recuperável preservado; só StreamingClient/Test alterados,
+31 oráculos anteriores intactos,+3 novos. Foco34/34; JDK21 clean verify atual
+1686/0/0/0,29XML. U20/G-GUI/manual gráfico antes da aprovação Test, V-023
+consolidado/Test/Fillmore/integração pendentes. Sem Test/fecho/commits/push/
+outro IMP, App/UDP/assembler/tick integrado ou R17 explicado por inferência.
+
+## IMP-022 — Test técnico consolidado; janela pessoal pendente (2026-12-01T14:53:34Z)
+
+Implement e correção cleanup aprovados; [Test](../../../../bolts/013-video/test-walkthrough.md) e [manual gráfico](../../../../bolts/013-video/manual-grafico.md).
+U01–U19/34 PASS, regressão JDK21 aceite1686/0/0/0 reutilizada por74 hashes
+iguais, JAR fixado e quatro binários completos por SHA. Roteiro automático
+com amostras/recursos PASS, sem G-GUI. U20/manual pessoal/Test pendentes.
+Portas controladas distintas de App/UDP/assembler/tick integrado e UNWIRED
+recusado. current_stage=test, só Plan/Implement em stages_completed,
+completed=null. Unidade/fase em progresso, Fillmore/integração para DONE;
+sem fecho/commits/push/outroIMP/gates novos. R17 inicial sem causa e negativos preservados.
+
+## IMP-022 — Test aprovado e fecho preparado para revisão (2026-12-01T15:08:21Z)
+
+[Test aprovado](../../../../../memory-bank/bolts/013-video/test-walkthrough.md) e
+[preparação de fecho](../../../../../memory-bank/bolts/013-video/closure-review.md).
+[Execução pessoal Luis](../../../../../experiments/construction/013-video/test-manual-runs/20261201T150033Z-fdd64bb7/report.json): sete etapas confirmadas, janela real,
+seleção/Stop A/B/C/D, X pessoal e recursos terminados. [Confirmação posterior separada](../../../../../experiments/construction/013-video/test-acceptance-01/post-run-user-confirmation.json):
+«todas as etapas funcionaram e consegui ver os quatro vídeos». Aprovação explícita
+Test/V-023/U20/G-GUI; originais/capturas/hashes/negativos preservados, sem alterar
+o campo Test_approval=pending do relatório original.34 testes do presenter,
+regressão JDK21 aceite1686/0/0/0,29XML; fontes/JAR inalterados, sem novo build.
+
+Portas controladas; UNWIRED recusa. App/UDP/assembler/tick ficam IMP-023.
+R17 histórico sem causa estabelecida, sem inferência pela regressão verde.
+Fillmore e integração pendentes para DONE; fecho apenas preparado.
+status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
+completed=null. História005 planned, TASK-023/unidade005/PHASE-05 em progresso.
+Sem fecho, commits, push ou outro IMP e sem gates externos adicionais.

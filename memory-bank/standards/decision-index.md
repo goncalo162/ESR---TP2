@@ -1,5 +1,74 @@
 # Índice derivado de decisões
 
+## IMP-022 — Test aprovado e fecho preparado para revisão (2026-12-01T15:08:21Z)
+
+[Test aprovado](../../memory-bank/bolts/013-video/test-walkthrough.md) e
+[preparação de fecho](../../memory-bank/bolts/013-video/closure-review.md).
+[Execução pessoal Luis](../../experiments/construction/013-video/test-manual-runs/20261201T150033Z-fdd64bb7/report.json): sete etapas confirmadas, janela real,
+seleção/Stop A/B/C/D, X pessoal e recursos terminados. [Confirmação posterior separada](../../experiments/construction/013-video/test-acceptance-01/post-run-user-confirmation.json):
+«todas as etapas funcionaram e consegui ver os quatro vídeos». Aprovação explícita
+Test/V-023/U20/G-GUI; originais/capturas/hashes/negativos preservados, sem alterar
+o campo Test_approval=pending do relatório original.34 testes do presenter,
+regressão JDK21 aceite1686/0/0/0,29XML; fontes/JAR inalterados, sem novo build.
+
+Portas controladas; UNWIRED recusa. App/UDP/assembler/tick ficam IMP-023.
+R17 histórico sem causa estabelecida, sem inferência pela regressão verde.
+Fillmore e integração pendentes para DONE; fecho apenas preparado.
+status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
+completed=null. História005 planned, TASK-023/unidade005/PHASE-05 em progresso.
+Sem fecho, commits, push ou outro IMP e sem gates externos adicionais.
+
+**Checkpoint anterior de Test, histórico:**
+
+## IMP-022 — Implement aprovado; Test técnico consolidado e gráfico pendente
+
+Registo 2026-12-01T14:53:34Z. [Relatório Test](../bolts/013-video/test-walkthrough.md) e [manual](../bolts/013-video/manual-grafico.md).
+V-023/U01–U19:34 PASS, U20/G-GUI pessoal pendente. JAR/fontes74 fixados por
+hash, regressão JDK21 aceite1686/0/0/0 reutilizada sem rebuild. Portas de
+intenção/frames controladas explicitadas; assembler apenas builder de fixture,
+sem App/UDP/ingress/tick integrado. UNWIRED recusa. Ensaio automático completo
+não é GUI/manual humano. Test não aprovado, Fillmore/integração para DONE;
+sem fecho/commits/push/outroIMP/gates novos. R17 sem causa e negativos preservados.
+
+**Checkpoint anterior de Implement, histórico:**
+
+## IMP-022 — correção Q-C-56/U12/U17; Implement mantém-se pendente
+
+Registo 2026-12-01T14:32:45Z. [Walkthrough](../bolts/013-video/implementation-walkthrough.md) e [causa sustentada](../../experiments/construction/013-video/implement-cleanup-01/diagnosis-and-fix.json):
+cleanup inesperado após leitura checked não é INVALID_JPEG recuperável.
+Primária/cause e secundária preservadas, FAILED sem novo decode; controlo com
+cleanup bem-sucedido continua recuperável. Dois caminhos alterados, sem nova
+ADR/porta/quota/dependência. Foco34/34, JDK21 atual1686/0/0/0,29XML;31 oráculos
+anteriores e negativos intactos. U20/G-GUI/manual/Test/Fillmore/integração
+pendentes; sem Test/fecho/commits/push/outro IMP/gates novos ou causa de R17 presumida.
+
+**Checkpoint anterior de Implement, histórico:**
+
+## IMP-022 — Plan/Q-C-55 A/Q-C-56 aprovados; Implement para revisão
+
+Registo 2026-12-01T13:32:43Z. [Walkthrough](../bolts/013-video/implementation-walkthrough.md), três caminhos do ADD, sem nova ADR/dependência
+ou composição da aplicação. Portas/retirada confirmada/contexto, JPEG/EDT e
+reservas físicas limitadas; UNWIRED recusado. U01–U19:31 testes; clean verify
+JDK21 final1683/0/0/0,29XML. U20/G-GUI/manual pessoal e V-023 consolidado
+pendentes; headless não é prova de janela. Implement não aprovado, sem avanço
+Test/fecho/commits/push/outroIMP. Fillmore/integração para DONE; sem novos gates.
+Negativos/fontes/JAR/históricos de IMP-021 preservados; R17 inicial sem causa.
+
+**Checkpoint anterior de Plan, histórico:**
+
+## IMP-022 — Plan proposto; Q-C-55/56 pendentes
+
+Registo 2026-12-01T12:49:07Z. [Plano](../bolts/013-video/implementation-plan.md) reutiliza ADR-006/024 aceites; nenhuma ADR nova aceite.
+Q-C-55 propõe fronteira de presenter/decoder/vista por portas explícitas e
+composição futura IMP-023, ou ampliação de âmbito antes de código se necessária
+aplicação real já aqui. Q-C-56 propõe reservas físicas/limites JPEG/EDT/ownership/
+shutdown. Não presumir pontes ausentes; três caminhos mantidos, sem Java/POM,
+Maven/testes/GUI/Implement/commits/push. U01–U20/V-023 por executar, Plan não
+aprovado. G-GUI existente, manual/Fillmore/integração para fecho; preservar R17
+sem causa e evidência IMP-021. Nenhum gate externo adicional.
+
+**Checkpoint anterior de IMP-021, histórico:**
+
 ## IMP-021 — DONE após revisão final Waheed e integração local
 
 Registo 2026-12-01T12:34:39Z. [Fecho](../bolts/027-video/closure-walkthrough.md) autorizado pelo utilizador, Test/V-022 e

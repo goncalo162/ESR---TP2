@@ -1,0 +1,455 @@
+{
+  "recorded_at": "2026-12-01T14:48:03.375355+00:00",
+  "validation": "V-023",
+  "status": "U01-U19 automated proof consolidated; U20/G-GUI/personal manual/Test approval pending",
+  "families": {
+    "U01": {
+      "criterion": "Catálogo, UUID e revisão",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U01_catalogIdentityBoundsAndRevision",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "human_manual_stage": [
+        1,
+        2
+      ],
+      "manual_is_subset": true
+    },
+    "U02": {
+      "criterion": "Seleção idempotente",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U02_duplicatePlayKeepsOneTokenAndOneRequest",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U03": {
+      "criterion": "Admissão/confirmação sem vídeo não são PLAYING",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U03_admissionAndConfirmationAreNotVideo",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U04": {
+      "criterion": "Troca espera retirada, seleção rápida coalescida",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U04_rapidSelectionsCoalesceWithoutParallelControlOperations",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "name": "U04_switchWaitsForActualReleaseAndIgnoresDuplicateOldCallbacks",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U05": {
+      "criterion": "Stop antes/depois de confirmação",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U05_stopBeforeAckStillReleasesLaterAdmission",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U06": {
+      "criterion": "Fecho idempotente e recursos",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U06_closeIsNonblockingIdempotentAndWaitsForReleaseAndUi",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "human_manual_stage": [
+        7
+      ],
+      "manual_is_subset": true
+    },
+    "U07": {
+      "criterion": "Época/revisão/watermark/MAX",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U07_maxSequenceAndSameEpochRebindDoNotWrapOrReplay",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "name": "U07_contextRevisionEpochAndWatermarkRemainCorrelated",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [],
+      "manual_is_subset": true
+    },
+    "U08": {
+      "criterion": "Indisponibilidade e recuperação autoritativa",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U08_catalogLossAndTrustedRecoveryPreserveAdmittedIntention",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [],
+      "manual_is_subset": true
+    },
+    "U09": {
+      "criterion": "Headless recusa GUI",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U09_headlessCannotClaimGuiAndOpeningOffEdtCannotCreateWindow",
+          "status": "PASS",
+          "time_seconds": "0.005"
+        }
+      ],
+      "human_manual_stage": [
+        1,
+        2
+      ],
+      "manual_is_subset": true
+    },
+    "U10": {
+      "criterion": "JPEGs independentes e pixels",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U10_independentJpegTypesDecodeBoundedPixels",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U11": {
+      "criterion": "Limites/formato e recuperação",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U11_badFrameDoesNotPoisonNextValidFrame",
+          "status": "PASS",
+          "time_seconds": "0.005"
+        },
+        {
+          "name": "U11_invalidJpegIsRejectedBeforeReaderOrDestination",
+          "status": "PASS",
+          "time_seconds": "0.005"
+        }
+      ],
+      "human_manual_stage": [],
+      "manual_is_subset": true
+    },
+    "U12": {
+      "criterion": "Reader/cleanup/primária e secundária",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U12_nullAndDistinctReaderResultsCleanResources",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "name": "U12_checkedUncheckedAndSecondaryKeepPrimaryWithoutSelfSuppression",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "name": "U12_U17_presenterReadIOExceptionAndRuntimeCleanupMustFail",
+          "status": "PASS",
+          "time_seconds": "0.002"
+        },
+        {
+          "name": "U12_presenterReadIOExceptionWithSuccessfulCleanupRemainsRecoverable",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "name": "U12_U17_presenterReadIOExceptionAndErrorCleanupMustFail",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        }
+      ],
+      "human_manual_stage": [],
+      "manual_is_subset": true
+    },
+    "U13": {
+      "criterion": "Decode fora do EDT; EDT real",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U13_realSwingDispatchAndDecodeUseDifferentThreads",
+          "status": "PASS",
+          "time_seconds": "0.007"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U14": {
+      "criterion": "Mailboxes e reserva física",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U14_pendingAndReadySlotsCoalesceUnderSlowUi",
+          "status": "PASS",
+          "time_seconds": "0.002"
+        }
+      ],
+      "human_manual_stage": [
+        7
+      ],
+      "manual_is_subset": true
+    },
+    "U15": {
+      "criterion": "Despacho coalescido e wakeup",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U15_oneUiRunnableAndNoLostWakeup",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [
+        7
+      ],
+      "manual_is_subset": true
+    },
+    "U16": {
+      "criterion": "Contexto/resultado antigo inerte",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U16_reentrantViewMutationCannotBeSwallowedIntoSuccess",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "name": "U16_readyImageIsDiscardedWhenStopPrecedesUiDispatch",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "name": "U16_staleDecodeAfterStopNeverReachesView",
+          "status": "PASS",
+          "time_seconds": "0.002"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U17": {
+      "criterion": "UNWIRED/falhas inesperadas e fatalidade",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U17_inlineUiAdapterIsRejectedWithoutRendering",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "name": "U17_throwingControlAdapterCannotReleaseItsPhysicalReservation",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "name": "U17_unwiredAndUiRejectionNeverBecomeAdmission",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "name": "U17_unexpectedDecoderErrorIsFatalAndStable",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [
+        1,
+        2
+      ],
+      "manual_is_subset": true
+    },
+    "U18": {
+      "criterion": "Prazo global e prova física de fecho",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U18_uiMustNotWaitForCleanup",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "name": "U18_viewCloseFailureCannotClaimPhysicalCleanup",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        },
+        {
+          "name": "U18_globalDeadlineCannotFreeStalledDecode",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [
+        7
+      ],
+      "manual_is_subset": true
+    },
+    "U19": {
+      "criterion": "Recusa/correlação/retirada de intenção",
+      "status": "PASS_AUTOMATED",
+      "oracles": [
+        {
+          "name": "U19_refusedAdmissionAndOldCallbackDoNotRestartSelection",
+          "status": "PASS",
+          "time_seconds": "0.0"
+        },
+        {
+          "name": "U19_refusedReleaseAndBadCorrelationRetainPhysicalCredit",
+          "status": "PASS",
+          "time_seconds": "0.001"
+        }
+      ],
+      "human_manual_stage": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "manual_is_subset": true
+    },
+    "U20": {
+      "criterion": "Janela real, quatro conteúdos e manual pessoal",
+      "status": "PENDING_PERSONAL_GRAPHICAL",
+      "oracles": [],
+      "human_manual_stage": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "manual_is_subset": true
+    }
+  },
+  "unique_automated_tests": 34,
+  "shared_U17_cleanup_oracles": [
+    "U12_U17_presenterReadIOExceptionAndRuntimeCleanupMustFail",
+    "U12_U17_presenterReadIOExceptionAndErrorCleanupMustFail"
+  ],
+  "source_matrix": "experiments/construction/013-video/implement-cleanup-01/U01-U20-results.json",
+  "source_matrix_sha256": "0b98fabcdef5d62080c6d2d7f71fc39a2006fd684cf540e4941b95e9dffcd5c8",
+  "XML": "experiments/construction/013-video/implement-cleanup-01/regression-01/surefire-reports/TEST-pt.uminho.esr.ott.client.VideoPlayerTest.xml",
+  "XML_sha256": "d8f8a35426a4d5f9ecaf36c3eab045b98c436eac1409d6eab471ca162c9f3012",
+  "JDK21_full_regression": {
+    "path": "experiments/construction/013-video/implement-cleanup-01/regression-01/result.json",
+    "tests": 1686,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "XML_files": 29,
+    "reused_identical_approved_sources": true,
+    "new_build_in_Test": false
+  },
+  "fixed_jar": {
+    "path": "experiments/construction/013-video/test-01/ott-streaming-1.0-SNAPSHOT.jar",
+    "sha256": "98ec54ef46b11b7237493c8a67c58b0dc8573ca6e2dca240ac803576fe376b85",
+    "bytes": 711038
+  },
+  "primary_sources": {
+    "Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java": "4a4176fdcd2af71cdd6e09462671880965d353dd9f31f0ca7af5903caf418697",
+    "Projeto/src/main/java/pt/uminho/esr/ott/client/VideoPlayer.java": "40da056f50c3eff7961efe06c1652e469228287da6965c9ba927f46876778365",
+    "Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java": "acb61d7a52f8abb605b7de0beef13852d9e39fc5156f20cbd5f89d235b9efc04"
+  },
+  "source_manifest": "experiments/construction/013-video/test-01/fixed-artifact.json",
+  "full_approved_binary_hashes_checked": 4,
+  "automatic_rehearsal": {
+    "report": "experiments/construction/013-video/test-manual-runs/20261201T144536Z-4f2172cc/report.json",
+    "sha256": "93913cec622678b744a2a6e12b960a239903891bfead6968295f893f119f2dff",
+    "stage_count": 7,
+    "manual_human_complete": false,
+    "G_GUI_satisfied": false
+  },
+  "headless_probe": [
+    {
+      "report": "experiments/construction/013-video/test-manual-runs/20261201T144658Z-512fe95f/report.json",
+      "sha256": "625087c3b5653049fbccbc4ebc3f016b08a02e3f40b5aaba265002bf1a3c8802",
+      "exit_code": 1,
+      "expected_rejection": true
+    }
+  ],
+  "personal_human_manual": "pending, seven steps in a real window; content descriptions A/B/C/D and all owned resources terminated",
+  "Test_approved": false,
+  "Fillmore_review": "pending",
+  "integration": "pending",
+  "App_UDP_routing_tick_integrated": false,
+  "assembler_fixture_only": "Public API used solely to construct opaque complete Frame test values; no ingress/tick binding",
+  "UNWIRED_is_admission": false,
+  "R17_initial_cause": "unknown"
+}

@@ -2428,3 +2428,126 @@ Falha inicial Node por dependência ausente preservada; execução com deps
 cache offline temporárias, sem mudar Java/POM/script/validador. R17 histórico
 continua sem causa e nenhuma integração App/player/scheduler é alegada.
 Sem push, outro IMP iniciado ou gates externos novos; unidade/fase em progresso.
+
+## Q-C-55 — IMP-022: fronteira de subscrição/contexto e ligação à aplicação
+
+Registo 2026-12-01T12:49:07Z, estado **PROPOSTA / POR APROVAR**. [Plan](../memory-bank/bolts/013-video/implementation-plan.md)
+e [APIs reais](../experiments/construction/013-video/plan-01/api-inspection.json).
+Três caminhos do ADD são StreamingClient.java, VideoPlayer.java e
+VideoPlayerTest.java. Dois primeiros estão vazios; App play é NOT_IMPLEMENTED,
+LocalDeliveryPort atual devolve false, OverlayNode não delega subscrição local.
+RoutingService.ticket.cancel marca flag/wake, sem ACK de retirada; o assembler
+não tem scheduler e requer contexto confiado. Não inventar ponte nem obter
+acesso por reflexão, owner paralelo ou polling para contornar ausência de contrato.
+
+Proposta A: presenter/decoder/vista autónomos com portas explícitas de intenção,
+retirada confirmada e Frame completo/contexto. Prova visual com JPEG real e
+controlo do ensaio identificado; integração App/UDP/assembler/tick pertence a
+IMP-023 e terá de conferir as pontes/âmbito antes de alterar código. UNWIRED
+recusado, sem simular subscrição real ou streaming integrado. Critério de stop
+não se reduz a cliques: contrato deve provar retirada efetiva/correlacionada.
+
+Alternativa B: para mostrar já play/stop na aplicação real neste IMP, apresentar
+primeiro contrato/diff/allowlist ampliado de App/OverlayNode/routing e testes,
+sem pressupor que só um ficheiro adicional basta. Nenhuma ampliação autorizada
+pela seleção1. Resolver Q-C-55 na aprovação de Plan antes de Implement.
+
+## Q-C-56 — IMP-022: limites de decoder, mailboxes, ownership e shutdown
+
+Registo 2026-12-01T12:49:07Z, estado **PROPOSTA / POR APROVAR**. Um decode físico para todas
+as gerações, um frame comprimido pendente, uma imagem pronta, uma exibida;
+um runnable EDT coalescido, um pedido de controlo físico e uma intenção
+coalescida. Cancelamento lógico não liberta reserva nem inicia segundo worker.
+Revalidar seleção/UUID/época/revisão antes de reter, decode/publicação e pintura;
+mesma época preserva watermark. Troca espera retirada confirmada, sem adivinhar
+sucesso a partir de cancel void. Tempo de fecho é orçamento global único do
+chamador, espera fora do EDT; timeout sem fim físico não anuncia cleanup concluído.
+
+Caps propostos: JPEG<=2097152bytes existente em OTT1, lado<=4096,
+produto exato<=4194304pixels, destino<=16777216bytes por raster. Dimensões
+aprovadas A384×288 e B/C/D640×360 são compatíveis segundo metadados; não foi
+executada descodificação agora. Raster não limita memória total do decoder/JVM.
+Validar antes de alocar/decode, ImageReader/destino explícito; limpar cada
+recurso distinto uma vez, erro primário preservado, sem autosupressão. FIFO de
+frames visual ilimitada/pacing/pause/seek/dependências/configuração novas excluídos.
+
+U01–U20/V-023 não executados; manual gráfico real G-GUI existente, regressão
+JDK21, revisão final Fillmore e integração antes de DONE. Fontes Java/POM,
+IMP-021/históricos/negativos/remoção da demo/R17 sem causa preservados.
+Sem Implement, commits/push, nova ADR aceite ou gate externo adicional.
+
+## Q-C-55 A/Q-C-56 aprovadas; Implement IMP-022 para revisão — 2026-12-01T13:32:43Z
+
+O utilizador aprovou Plan, Q-C-55 alternativa A e Q-C-56; apenas Implement
+nos três caminhos. [Walkthrough](../memory-bank/bolts/013-video/implementation-walkthrough.md). Não se ampliou âmbito ou modificou fundações.
+Portas de controlo/retirada efetiva, contexto opaco e decoder/vista limitados
+implementados; UNWIRED não é admissão. Composição App/UDP/assembler/tick fica
+IMP-023, com conferência própria antes de código. Não substituir cancel void
+por confirmação nem invocar ownerStopped fictício para obter sucesso real.
+
+Dois negativos novos preservados: U10 continha pixel esperado37 incorreto
+(fixture independente e decoder mostram0; corrigido para igualdade exata),
+e U18 demonstrou shutdownComplete indevido quando a vista falhava ao fechar.
+A confirmação bem-sucedida da vista passou a ser condição de cleanup, preservando
+erro primário e recursos/reservas pendentes se falha. Correção nos caminhos
+já autorizados, sem mexer em testes/asserções/prazos históricos.
+
+Foco31/31; regressão JDK21 final1683/0/0/0,29XML, após a correção. Primeira
+regressão verde1682 e todos os ensaios/inputs guardados. U01–U19 automáticos
+aprovados tecnicamente; U20/manual gráfico/G-GUI e V-023 consolidado pendentes.
+Implement não aprovado; sem Test/fecho/commits/push/outro IMP. Fillmore e
+integração para DONE; nenhum gate externo novo. R17 inicial sem causa conhecida.
+
+## Q-C-56/U12/U17 — cleanup inesperado no presenter, correção para revisão (2026-12-01T14:32:45Z)
+
+Utilizador mantém Implement pendente e autoriza reprodução/correção nos caminhos
+existentes. [Negativo](../experiments/construction/013-video/implement-cleanup-01/negative-01/result.json): leitura IOException + dispose RuntimeException/Error
+preservava falha no Throwable, mas o presenter classificava apenas DecodeException
+como INVALID_JPEG recuperável; fase WAITING, failure/secondaryFailure vazios,
+outra oferta e decode aceites. Controlo de cleanup bem-sucedido passou no mesmo
+ensaio. Causa sustentada, sem inferência sobre outras falhas ou fundações.
+
+[Correção](../experiments/construction/013-video/implement-cleanup-01/diagnosis-and-fix.json): indicador explícito e limitado de falha de cleanup por decode,
+primária/cause original preservados, secundária verificável, FAILED e bloqueio
+de novo trabalho. Controlo recuperável mantido. Só StreamingClient.java e
+VideoPlayerTest.java alterados nesta revisão; terceiro caminho e31 oráculos
+anteriores intactos. Negativo/inputs/logs/XML anteriores preservados separadamente.
+Foco34/34; regressão JDK21 atual1686/0/0/0,29XML. Sem Test/fecho/commits/push/
+outroIMP; U20/G-GUI/manual gráfico antes da aprovação Test, V-023 consolidado,
+Fillmore/integração pendentes. App/UDP/assembler/tick continua IMP-023; R17 sem causa.
+
+## IMP-022 — Implement aceite; Test preparado com portas controladas (2026-12-01T14:53:34Z)
+
+[Relatório](../memory-bank/bolts/013-video/test-walkthrough.md) e [manual gráfico](../memory-bank/bolts/013-video/manual-grafico.md) de sete etapas. JAR/fontes74 fixados por hash,
+quatro binários completos aprovados conferidos, sem novo build ou alteração Java.
+O ensaio automático das portas/fonte/sink/cleanup passou, mas não é manual humano
+nem janela; U20/G-GUI/Test continuam pendentes. Headless recusa GUI_UNAVAILABLE.
+
+Fronteira Q-C-55 A preservada: ControlPort de fixture com fila1/intenção única,
+frames completos de fonte local e contexto de ensaio. APIs públicas do assembler
+só constroem valores opacos Frame, como vetores unitários, sem introduzir ingress/
+tick/App/UDP de produção. UNWIRED é recusa; sem árvore/subscrição real de routing
+alegadas. A composição em IMP-023 exige conferência própria. G-GUI requer janela
+real e observação/descrição pessoal dos quatro conteúdos, Stop/X e recursos
+terminados antes de aprovar Test. Fillmore/integração para DONE; nenhum novo
+gate externo, fecho/commits/push/outro IMP. Negativos e R17 sem causa preservados.
+
+## IMP-022 — Test aprovado e fecho preparado para revisão (2026-12-01T15:08:21Z)
+
+[Test aprovado](../memory-bank/bolts/013-video/test-walkthrough.md) e
+[preparação de fecho](../memory-bank/bolts/013-video/closure-review.md).
+[Execução pessoal Luis](../experiments/construction/013-video/test-manual-runs/20261201T150033Z-fdd64bb7/report.json): sete etapas confirmadas, janela real,
+seleção/Stop A/B/C/D, X pessoal e recursos terminados. [Confirmação posterior separada](../experiments/construction/013-video/test-acceptance-01/post-run-user-confirmation.json):
+«todas as etapas funcionaram e consegui ver os quatro vídeos». Aprovação explícita
+Test/V-023/U20/G-GUI; originais/capturas/hashes/negativos preservados, sem alterar
+o campo Test_approval=pending do relatório original.34 testes do presenter,
+regressão JDK21 aceite1686/0/0/0,29XML; fontes/JAR inalterados, sem novo build.
+
+Portas controladas; UNWIRED recusa. App/UDP/assembler/tick ficam IMP-023.
+R17 histórico sem causa estabelecida, sem inferência pela regressão verde.
+Fillmore e integração pendentes para DONE; fecho apenas preparado.
+status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
+completed=null. História005 planned, TASK-023/unidade005/PHASE-05 em progresso.
+Sem fecho, commits, push ou outro IMP e sem gates externos adicionais.
+
+Sem nova questão ou alteração de Q-C-55/56/contratos/âmbito. As descrições originais de conteúdo dizem «sim» e a captura C é preta; a confirmação pessoal posterior fica separada, sem inventar descrições ou modificar a prova.

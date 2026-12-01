@@ -1558,6 +1558,14 @@ sem novo build, push, início de outro IMP ou gates externos adicionais.
   - [ ] Rede e descodificação não bloqueiam EDT.
   - [ ] Validação V-023 executada e evidência ligada no progresso.
 
+Checkpoint 2026-12-01T13:32:43Z: Plan/Q-C-55 alternativa A/Q-C-56 aprovados, apenas Implement
+nos três caminhos. [Walkthrough](memory-bank/bolts/013-video/implementation-walkthrough.md): presenter/decoder/vista por portas explícitas,
+retirada confirmada e contexto/recursos limitados; UNWIRED recusado. Integração
+App/UDP/assembler/tick fica IMP-023, com conferência prévia de contratos/âmbito.
+U01–U19/31 testes e regressão JDK21 final1683/0/0/0; U20/manual gráfico/G-GUI
+não executados e V-023 consolidado/Test pendentes. Implement para revisão, sem
+fecho/commits/push/outro IMP. Fillmore/integração para DONE; sem gate externo novo.
+
 <a id="imp-023"></a>
 ### IMP-023 — Integrar duas origens e quatro streams
 

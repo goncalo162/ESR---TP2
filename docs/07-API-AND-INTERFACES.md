@@ -1165,3 +1165,76 @@ utilizador e versão revista integrada localmente em main. Contratos da bibliote
 inalterados; nenhuma integração App/player/scheduler foi acrescentada. Expiração
 continua a exigir tick/advanceTime do chamador. R17 inicial sem causa estabelecida.
 Cascata specsmd concluiu bolt/história/TASK-022, não a unidade/fase. Sem push/outroIMP.
+
+## IMP-022 — contratos propostos em Plan, não implementação (2026-12-01T12:49:07Z)
+
+[Plano](../memory-bank/bolts/013-video/implementation-plan.md)/Q-C-55/56: StreamingClient e VideoPlayer vazios. Ticket local de
+RoutingService existe mas não é exposto pelo OverlayNode; cancel void não
+confirma retirada. App play NOT_IMPLEMENTED, entrega local UDP false e
+FrameAssembler sem scheduler/contexto integrado. Portas novas propostas não
+são APIs já ligadas. Conferir antes de Implement; só três caminhos autorizados
+pelo ADD, nenhuma alteração Java/POM ou de contratos reais nesta etapa.
+U01–U20/V-023 não executados; GUI real é G-GUI existente, sem sucesso headless.
+
+## IMP-022 — APIs de biblioteca implementadas para revisão (2026-12-01T13:32:43Z)
+
+[Walkthrough](../memory-bank/bolts/013-video/implementation-walkthrough.md). StreamingClient recebe ControlPort/UiPort/View e orçamento;
+publica catálogo versionado, seleção, stop, contexto confiado e ofertas de Frame
+completo. Operações SUBSCRIBE/RELEASE têm UUID e Selection com token/geração;
+ADMITTED/RELEASED são efeitos reais que o futuro adaptador deve confirmar,
+REFUSED/UNWIRED não são sucesso. Context é opaco; nenhuma confirmação por
+inferência a partir de datagramas ou ticket.cancel existente. Estado/contadores/
+erro primário-secundário e prova de recursos são observáveis no snapshot.
+
+View executa exclusivamente no EDT e recebe imagem emprestada. Retorno normal
+para closeRequested confirma que a vista limpou imagem/dispose; se lança erro,
+viewClosed permanece falso e shutdownComplete não pode ser anunciado. Um worker
+partilhado e mailboxes limitados; orçamento global de shutdown, espera fora
+EDT, sem libertar reserva física por timeout lógico. VideoPlayer abre no EDT,
+recusa headless e não cria control-plane/UDP/scheduler.
+
+Contratos externos/construtores anteriores inalterados. Ponte App/UDP/assembler/
+tick fica IMP-023, sujeita à conferência prévia de contratos/âmbito. U01–U19/
+31 testes e regressão1683/0/0/0 não provam U20/G-GUI nem integração operacional.
+Implement por aprovar, sem Test/fecho/commits/push/outro IMP.
+
+## IMP-022 — classificação de cleanup corrigida, sem alterar portas (2026-12-01T14:32:45Z)
+
+[Correção](../experiments/construction/013-video/implement-cleanup-01/diagnosis-and-fix.json) em StreamingClient conserva contratos públicos e recursos limitados.
+Uma falha de leitura/formato checked só é recuperável se cleanup terminou sem
+falha. Quando há cleanup inesperado, failure conserva a primária tipada/cause
+IOException, secondaryFailure expõe a exceção original de cleanup e a fase é
+FAILED; novas ofertas/decodes são recusadas. Canal privado limitado por decode,
+sem inferir fatalidade apenas por supressões preexistentes. JPEG inválido com
+cleanup bem-sucedido mantém recuperação. RuntimeException/Error cobertos no
+presenter,34 testes e regressão JDK21 atual1686/0/0/0. Sem composição App/UDP/
+assembler/tick, mudança de API externa ou aprovação Implement/Test/G-GUI.
+
+## IMP-022 — Test fixado e fronteiras do manual gráfico (2026-12-01T14:53:34Z)
+
+[Manual](../memory-bank/bolts/013-video/manual-grafico.md) usa VideoPlayer/StreamingClient reais do JAR fixado, sem alterar APIs
+ou fontes aprovadas. ControlPort de ensaio admite uma intenção e só confirma
+RELEASED depois de fechar a fonte/remover a intenção controlada. Frame/contexto
+são fornecidos localmente; FrameAssembler apenas constrói o valor opaco de
+fixture, sem ingress/UDP/tick da aplicação. UI é real apenas na repetição humana;
+headless testa o presenter/decoder e recusa abrir janela. UNWIRED permanece recusa.
+U01–U19/34 PASS, regressão1686 preservada; U20/G-GUI e aprovação Test pendentes.
+Sem alegar integração App/UDP/assembler/tick; composição reservada a IMP-023.
+
+## IMP-022 — Test aprovado e fecho preparado para revisão (2026-12-01T15:08:21Z)
+
+[Test aprovado](../memory-bank/bolts/013-video/test-walkthrough.md) e
+[preparação de fecho](../memory-bank/bolts/013-video/closure-review.md).
+[Execução pessoal Luis](../experiments/construction/013-video/test-manual-runs/20261201T150033Z-fdd64bb7/report.json): sete etapas confirmadas, janela real,
+seleção/Stop A/B/C/D, X pessoal e recursos terminados. [Confirmação posterior separada](../experiments/construction/013-video/test-acceptance-01/post-run-user-confirmation.json):
+«todas as etapas funcionaram e consegui ver os quatro vídeos». Aprovação explícita
+Test/V-023/U20/G-GUI; originais/capturas/hashes/negativos preservados, sem alterar
+o campo Test_approval=pending do relatório original.34 testes do presenter,
+regressão JDK21 aceite1686/0/0/0,29XML; fontes/JAR inalterados, sem novo build.
+
+Portas controladas; UNWIRED recusa. App/UDP/assembler/tick ficam IMP-023.
+R17 histórico sem causa estabelecida, sem inferência pela regressão verde.
+Fillmore e integração pendentes para DONE; fecho apenas preparado.
+status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
+completed=null. História005 planned, TASK-023/unidade005/PHASE-05 em progresso.
+Sem fecho, commits, push ou outro IMP e sem gates externos adicionais.

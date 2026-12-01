@@ -520,3 +520,23 @@ em main `09e72f3d23b168c934ad6c9359eb612e435b9ee5`. Bolt/história004 complete/i
 TASK-022 DONE. Esta biblioteca autónoma não demonstra reprodução de vídeo ou
 composição App/player/scheduler, nem conclui RF-015/PHASE-05/requisitos globais.
 Originais/negativos preservados, R17 inicial sem causa estabelecida; sem push/outroIMP.
+
+## IMP-022 — Test aprovado e fecho preparado para revisão (2026-12-01T15:08:21Z)
+
+[Test aprovado](../memory-bank/bolts/013-video/test-walkthrough.md) e
+[preparação de fecho](../memory-bank/bolts/013-video/closure-review.md).
+[Execução pessoal Luis](../experiments/construction/013-video/test-manual-runs/20261201T150033Z-fdd64bb7/report.json): sete etapas confirmadas, janela real,
+seleção/Stop A/B/C/D, X pessoal e recursos terminados. [Confirmação posterior separada](../experiments/construction/013-video/test-acceptance-01/post-run-user-confirmation.json):
+«todas as etapas funcionaram e consegui ver os quatro vídeos». Aprovação explícita
+Test/V-023/U20/G-GUI; originais/capturas/hashes/negativos preservados, sem alterar
+o campo Test_approval=pending do relatório original.34 testes do presenter,
+regressão JDK21 aceite1686/0/0/0,29XML; fontes/JAR inalterados, sem novo build.
+
+Portas controladas; UNWIRED recusa. App/UDP/assembler/tick ficam IMP-023.
+R17 histórico sem causa estabelecida, sem inferência pela regressão verde.
+Fillmore e integração pendentes para DONE; fecho apenas preparado.
+status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
+completed=null. História005 planned, TASK-023/unidade005/PHASE-05 em progresso.
+Sem fecho, commits, push ou outro IMP e sem gates externos adicionais.
+
+Prova local do presenter/Swing: não promove requisitos globais a DONE nem comprova integração OTT ponta a ponta.
