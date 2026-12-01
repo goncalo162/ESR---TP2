@@ -5,7 +5,7 @@
 - ID: TASK-022
 - Fase: [PHASE-05 — Vídeo, replicação e reprodução](../../phases/PHASE-05-STREAMING.md)
 - Prioridade: P0
-- Estado: IN PROGRESS
+- Estado: DONE
 - Responsável: [Denji](../../team/DENJI.md).
 - Revisor: [Waheed](../../team/WAHEED.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-019](../PHASE-05/TASK-019.md), [TASK-021](../PHASE-05/TASK-021.md).
@@ -144,3 +144,15 @@ TASK-022 mantém IN PROGRESS até revisão final Waheed e integração da versã
 revista. Sem integração App/player/scheduler alegada; R17 inicial sem causa
 estabelecida. Não há gates externos adicionais, fecho, commits, push ou outroIMP.
 TASK-020 e fases restantes não são concluídas por esta aceitação.
+
+## 20. DONE após revisão e integração — 2026-12-01T12:34:39Z
+
+Fecho e commits autorizados; revisão final de Waheed desta versão explicitamente
+confirmada pelo utilizador. [Integração local](../../../experiments/construction/027-video/integration-01/integration-proof.json)
+em main `09e72f3d23b168c934ad6c9359eb612e435b9ee5`. [Fecho](../../../memory-bank/bolts/027-video/closure-walkthrough.md)
+e cascata specsmd: bolt/história complete, implemented=true; TASK-022 DONE.
+Test/V-022/F01–F20/40 testes e manual pessoal Luis7/7 aceites; regressão JDK21
+preservada1652/0/0/0. Unidade005/PHASE-05 mantêm IN PROGRESS.
+
+Código/JAR/negativos/originais preservados; sem App/player/scheduler integrado,
+R17 inicial sem causa estabelecida. Sem novo build, push, outroIMP ou gate externo.

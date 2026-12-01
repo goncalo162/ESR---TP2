@@ -1157,3 +1157,11 @@ a exigir advanceTime do chamador; não se ligou App/player/scheduler nem se
 presume composição funcional. [Preparação de fecho](../memory-bank/bolts/027-video/closure-review.md) para revisão final Waheed e
 integração da versão revista no repositório, ambas pendentes para DONE. Sem
 fecho/commits/push/outroIMP; R17 inicial continua sem causa estabelecida.
+
+## IMP-021 — entrega concluída sem composição funcional (2026-12-01T12:34:39Z)
+
+[Fecho](../memory-bank/bolts/027-video/closure-walkthrough.md): Test/manual aprovados, Waheed confirmou aprovação pelo
+utilizador e versão revista integrada localmente em main. Contratos da biblioteca
+inalterados; nenhuma integração App/player/scheduler foi acrescentada. Expiração
+continua a exigir tick/advanceTime do chamador. R17 inicial sem causa estabelecida.
+Cascata specsmd concluiu bolt/história/TASK-022, não a unidade/fase. Sem push/outroIMP.

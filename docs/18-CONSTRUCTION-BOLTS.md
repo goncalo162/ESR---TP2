@@ -1,5 +1,21 @@
 # Bolts Construction alinhados com o ADD
 
+**IMP-021 / 027-video — DONE (2026-12-01T12:34:39Z):**
+Fecho/commits autorizados pelo utilizador. Test/V-022 e manual pessoal de Luis
+sete etapas aprovados; revisão final de Waheed desta versão confirmada pelo
+utilizador. [Integração local comprovada](../experiments/construction/027-video/integration-01/integration-proof.json)
+em main `09e72f3d23b168c934ad6c9359eb612e435b9ee5`. [Fecho](../memory-bank/bolts/027-video/closure-walkthrough.md):
+bolt/história complete, implemented=true, TASK-022 DONE; cascata specsmd executada.
+
+V-022/F01–F20:40/40; regressão JDK21 preservada1652/0/0/0,28XML. Fontes/POM73,
+JAR fixado e originais/negativos intactos; sem rebuild após aprovação. R17 inicial
+continua sem causa estabelecida; nenhuma integração App/player/scheduler ou
+reprodução de vídeo é alegada.23 bolts complete,0 in-progress,12 planned.
+Unidade005/PHASE-05 IN PROGRESS, PHASE-06/07 TODO; TASK-020 e remoções da demo
+preservadas. Sem push, outro IMP iniciado ou gates externos adicionais.
+
+**Checkpoint anterior de preparação de fecho, histórico:**
+
 **IMP-021 / 027-video — Test aprovado; fecho preparado para revisão (2026-12-01T12:24:07Z):**
 O utilizador aprovou Test, V-022 e o [manual pessoal de Luis](../experiments/construction/027-video/test-manual-runs/20261201T122137Z-7f66fd5f/report.json):
 sete etapas confirmadas, exit0, no JAR fixado76c61122…620b96. [Aceitação](../experiments/construction/027-video/test-acceptance-01/acceptance.json)

@@ -95,7 +95,7 @@ manual humano, revisão Denji ou integração.
 - [x] [007-ler-o-perfil-mjpeg-confirmado](stories/007-ler-o-perfil-mjpeg-confirmado.md) → [025-video](../../../../bolts/025-video/bolt.md); IMP-018 (M).
 - [x] [008-emitir-fontes-com-pacing-e-procura](stories/008-emitir-fontes-com-pacing-e-procura.md) → [026-video](../../../../bolts/026-video/bolt.md); IMP-019 (M).
 - [x] [003-reencaminhar-e-replicar-datagramas-pela-arvore-ativa](stories/003-reencaminhar-e-replicar-datagramas-pela-arvore-ativa.md) → [012-video](../../../../bolts/012-video/bolt.md); IMP-020 (M).
-- [ ] [004-reconstituir-frames-com-buffers-e-prazo-limitados](stories/004-reconstituir-frames-com-buffers-e-prazo-limitados.md) → [027-video](../../../../bolts/027-video/bolt.md); IMP-021 (M).
+- [x] [004-reconstituir-frames-com-buffers-e-prazo-limitados](stories/004-reconstituir-frames-com-buffers-e-prazo-limitados.md) → [027-video](../../../../bolts/027-video/bolt.md); IMP-021 (M).
 - [ ] [005-apresentar-catalogo-e-video-numa-janela-swing](stories/005-apresentar-catalogo-e-video-numa-janela-swing.md) → [013-video](../../../../bolts/013-video/bolt.md); IMP-022 (M).
 - [ ] [006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta](stories/006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta.md) → [028-video](../../../../bolts/028-video/bolt.md); IMP-023 (M).
 
@@ -173,3 +173,14 @@ completed=null. Waheed e integração da versão revista pendentes para DONE.
 Sem integração App/player/scheduler alegada; R17 sem causa estabelecida.
 Reports originais, fontes/JAR/negativos/LOCAL-01/remoções da demo preservados.
 Sem fecho/commits/push/outroIMP/gates externos novos; TASK-020 não concluída.
+
+## IMP-021 — concluído, unidade mantém-se em progresso (2026-12-01T12:34:39Z)
+
+[Fecho](../../../../bolts/027-video/closure-walkthrough.md) autorizado após Test/V-022/manual Luis7/7 aprovados,
+revisão final Waheed confirmada e [integração local](../../../../../experiments/construction/027-video/integration-01/integration-proof.json)
+em main `09e72f3d23b168c934ad6c9359eb612e435b9ee5`. Cascata specsmd concluiu bolt/história004, implemented=true,
+TASK-022 DONE; unidade permanece in-progress, dois bolts restantes não concluídos.
+23 bolts complete,0 in-progress,12 planned. Sem outroIMP iniciado;013 apenas
+blocks=false derivado das dependências concluídas, mantendo planned/sem execução.
+Históricos/fontes/JAR/negativos/remoções da demo preservados; sem composição
+App/player/scheduler, push ou novos gates. R17 inicial sem causa estabelecida.

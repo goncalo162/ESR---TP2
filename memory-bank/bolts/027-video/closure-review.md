@@ -1,5 +1,10 @@
 # IMP-021 / 027-video — preparação de fecho para revisão
 
+**Preparação aprovada; fecho posteriormente autorizado e executado.**
+Waheed reviu e aprovou esta versão, confirmado pelo utilizador; integração
+local comprovada. Estado atual em [closure-walkthrough.md](closure-walkthrough.md).
+O texto abaixo conserva a preparação histórica anterior a estas confirmações.
+
 Test foi aprovado explicitamente pelo utilizador, incluindo V-022 e o manual
 pessoal de Luis. Este documento prepara o fecho; o bolt permanece
 `status=in-progress`, `current_stage=test`, `completed=null`. Não foi executada

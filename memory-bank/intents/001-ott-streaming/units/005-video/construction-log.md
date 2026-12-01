@@ -742,3 +742,15 @@ status=in-progress, completed=null; não executar cascata de conclusão.
 Waheed/integração da versão revista pendentes para DONE. Sem novo build/teste,
 Java alterado, fecho/commits/push/outroIMP/gates novos. Não alegar composição
 App/player/scheduler; R17 inicial sem causa estabelecida e negativos preservados.
+
+## 2026-12-01T12:34:39Z — 027-video/IMP-021 concluído após revisão e integração
+
+User autorizou DONE/commits e confirmou revisão final de Waheed desta versão.
+[Prova](../../../../../experiments/construction/027-video/integration-01/integration-proof.json): versão revista `09e72f3d23b168c934ad6c9359eb612e435b9ee5`
+integrada localmente em main. [Fecho](../../../../bolts/027-video/closure-walkthrough.md) e cascata specsmd: bolt/história complete,
+implemented=true, TASK-022 DONE. Unidade005/PHASE-05 in-progress; nenhum outro
+IMP iniciado. 40 testes F01–F20/1652 totais JDK21 e manual pessoal Luis7/7
+aprovados, sem rebuild após igualdade de hashes. Originais/negativos e falha
+inicial Node preservados; dependências da ferramenta só em temp/cache offline,
+sem mudar produção/validador/script. R17 inicial sem causa; não se alega
+integração App/player/scheduler. Sem push ou gates externos adicionais.

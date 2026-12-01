@@ -2,7 +2,7 @@
 id: "004-reconstituir-frames-com-buffers-e-prazo-limitados"
 unit: "005-video"
 intent: "001-ott-streaming"
-status: "planned"
+status: "complete"
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-022"]
@@ -11,6 +11,7 @@ requirements: ["INT-001", "INT-002", "NFR-001", "NFR-003", "REQ-015", "REQ-018",
 adr_ids: ["ADR-002", "ADR-006", "ADR-016", "ADR-018", "ADR-024"]
 bolt: "027-video"
 size: "M"
+implemented: true
 ---
 # História — Reconstituir frames com prazo
 

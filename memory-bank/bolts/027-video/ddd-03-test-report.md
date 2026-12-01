@@ -13,9 +13,10 @@ etapas pessoais foram conferidas no relatório indicado, com exit0 e hashes
 correspondentes ao JAR fixado. [Registo de aceitação](../../../experiments/construction/027-video/test-acceptance-01/acceptance.json).
 O relatório anterior foi [preservado integralmente](../../../experiments/construction/027-video/test-acceptance-01/original-documents/ddd-03-test-report.md).
 
-Esta conclusão da etapa não fecha o bolt: status=in-progress, current_stage=test,
-completed=null. [Preparação de fecho](closure-review.md) para revisão. Waheed e
-integração da versão revista continuam pendentes para DONE, sem gates externos
+O fecho foi depois autorizado e executado: [closure-walkthrough.md](closure-walkthrough.md).
+Waheed reviu e aprovou esta versão, confirmado pelo utilizador; versão revista
+integrada localmente em main antes da cascata. Bolt/história complete,
+implemented=true, TASK-022 DONE; unidade/fase em progresso, sem gates externos
 adicionais. A integração da biblioteca com App/player/scheduler não é alegada.
 
 ## Resultados e proveniência
@@ -112,11 +113,12 @@ asserção ou prazo foi apagado/enfraquecido, nem houve nova correção de produ
 
 - [x] Repetição pessoal de Luis, sete etapas e relatório conferidos.
 - [x] V-022 e Test explicitamente aprovados pelo utilizador.
-- [ ] Revisão final de Waheed da versão apresentada.
-- [ ] Integração da versão revista, com evidência, para DONE.
+- [x] Revisão final de Waheed desta versão, confirmada pelo utilizador.
+- [x] Integração local da versão revista, comprovada antes de DONE.
 
 A [verificação desta atualização](../../../experiments/construction/027-video/test-acceptance-01/verification.json)
 confere preservação de fontes, JAR, originais e estado pendente do bolt.
 
-Sem fecho, commits, push ou outro IMP nesta autorização. TASK-022, unidade005 e
-PHASE-05 mantêm-se em progresso; PHASE-06/07 e pendências TASK-020 não mudam.
+A autorização posterior permitiu DONE/commits; [fecho](closure-walkthrough.md) executado.
+TASK-022 DONE, unidade005/PHASE-05 em progresso. Sem push/outro IMP; PHASE-06/07
+e pendências anteriores TASK-020 não mudam.

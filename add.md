@@ -1513,10 +1513,10 @@ validar `implement`.
 - **Gates:** nenhum externo adicional.
 - **Critérios de aceitação:**
 
-  - [ ] Reordenação não corrompe frames completos.
-  - [ ] Perda e overflow têm fim e razão observáveis.
-  - [ ] Não existe espera ilimitada por um fragmento.
-  - [ ] Validação V-022 executada e evidência ligada no progresso.
+  - [x] Reordenação não corrompe frames completos.
+  - [x] Perda e overflow têm fim e razão observáveis.
+  - [x] Não existe espera ilimitada por um fragmento.
+  - [x] Validação V-022 executada e evidência ligada no progresso.
 
 Checkpoint documental 2026-11-30T16:24:02Z: 027-video iniciado apenas em Model por seleção1.
 [Modelo proposto](memory-bank/bolts/027-video/ddd-01-domain-model.md), Q-C-53/54 por aprovar;
@@ -1531,6 +1531,13 @@ emADR, sem scheduler/integração presumidos. Dois caminhos preservados, sem
 fontes Java/Implement/Maven/commits/push. F01–F20/V-022 continuam por executar;
 LOCAL-01 e negativos preservados, correção documental proposta sem aplicação;
 V-ADD real não aprovado, sem gates externos adicionais.
+
+Fecho aprovado e executado: [027-video/IMP-021](memory-bank/bolts/027-video/closure-walkthrough.md), TASK-022 DONE.
+V-022/F01–F20:40/40, regressão JDK21 preservada1652/0/0/0, manual pessoal Luis7/7;
+revisão final Waheed confirmada e versão revista integrada localmente em main.
+Biblioteca autónoma: sem integração App/player/scheduler ou vídeo alegados;
+R17 inicial sem causa estabelecida. Históricos/negativos/originais preservados,
+sem novo build, push, início de outro IMP ou gates externos adicionais.
 
 <a id="imp-022"></a>
 ### IMP-022 — Apresentar catálogo e vídeo Swing

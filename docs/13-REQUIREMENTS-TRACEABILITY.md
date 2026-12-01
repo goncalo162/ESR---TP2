@@ -511,3 +511,12 @@ reprodução de vídeo e não promove requisitos globais a DONE.
 [Fecho preparado para revisão](../memory-bank/bolts/027-video/closure-review.md); revisão final Waheed e integração da versão revista
 pendentes. Bolt/TASK-022/unidade005/PHASE-05 continuam em progresso; sem
 fecho/commits/push/outroIMP/gates novos. R17 inicial mantém causa desconhecida.
+
+## IMP-021/TASK-022 DONE — requisitos globais continuam parciais (2026-12-01T12:34:39Z)
+
+[Fecho](../memory-bank/bolts/027-video/closure-walkthrough.md), Test/V-022/40 testes, regressão JDK21 preservada1652/0/0/0,
+manual Luis7/7, revisão final Waheed confirmada e [integração local](../experiments/construction/027-video/integration-01/integration-proof.json)
+em main `09e72f3d23b168c934ad6c9359eb612e435b9ee5`. Bolt/história004 complete/implemented=true,
+TASK-022 DONE. Esta biblioteca autónoma não demonstra reprodução de vídeo ou
+composição App/player/scheduler, nem conclui RF-015/PHASE-05/requisitos globais.
+Originais/negativos preservados, R17 inicial sem causa estabelecida; sem push/outroIMP.

@@ -5,7 +5,7 @@ Luis concluiu pessoalmente as sete etapas e o utilizador aprovou Test.
 [aceitação posterior](../../../experiments/construction/027-video/test-acceptance-01/acceptance.json).
 SHA-256 do relatório: `d1c14fd527a070f5e23cddcf741fe9ad25582e4fdd4a2c3dfd46ce66397a7103`.
 Todas as respostas foram `sim`, exit0; nenhum original foi reescrito.
-Revisão final de Waheed e integração continuam pendentes para DONE.
+Revisão final de Waheed confirmada e integração local comprovada no [fecho](closure-walkthrough.md).
 
 O roteiro abaixo continua disponível para repetição com o mesmo JAR, sem
 recompilar o projeto. O ensaio automático de Codex é evidência separada da
@@ -76,4 +76,4 @@ a aprovação é uma decisão posterior do utilizador.
 
 Comunicar o operador e o caminho do relatório após a repetição. Preservar
 qualquer execução parcial; não a apagar nem editar confirmações. A revisão
-final de Waheed e a integração continuam pendentes para DONE.
+final de Waheed e a integração foram entretanto cumpridas no [fecho](closure-walkthrough.md).

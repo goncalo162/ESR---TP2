@@ -3,23 +3,19 @@ id: "027-video"
 unit: "005-video"
 intent: "001-ott-streaming"
 type: "ddd-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["004-reconstituir-frames-com-buffers-e-prazo-limitados"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-12-01T12:24:07Z"
+updated: "2026-12-01T12:34:39Z"
 started: "2026-11-30T16:16:23Z"
-completed: null
-current_stage: "test"
+completed: "2026-12-01T12:34:39Z"
+current_stage: null
 stages_completed: [{"name": "model", "completed": "2026-11-30T16:32:38Z", "artifact": "ddd-01-domain-model.md"}, {"name": "design", "completed": "2026-11-30T18:22:54Z", "artifact": "ddd-02-technical-design.md"}, {"name": "adr", "completed": "2026-11-30T18:33:23Z", "artifact": "adr-review.md"}, {"name": "implement", "completed": "2026-11-30T19:23:43Z", "artifact": "implementation-walkthrough.md"}, {"name": "test", "completed": "2026-12-01T12:24:07Z", "artifact": "ddd-03-test-report.md"}]
 requires_bolts: ["009-arvores", "012-video"]
 enables_bolts: ["013-video"]
 requires_units: ["004-arvores"]
 blocks: false
-complexity:
-  avg_complexity: 3
-  avg_uncertainty: 1
-  max_dependencies: 2
-  testing_scope: 2
+complexity: {"avg_complexity": 3, "avg_uncertainty": 1, "max_dependencies": 2, "testing_scope": 2}
 execution_agent: "construction"
 source_phase: "PHASE-05"
 source_tasks: ["TASK-022"]
@@ -41,7 +37,7 @@ Ler [IMP-021](../../../add.md#imp-021) e as ADR aí indicadas antes de qualquer 
 
 ## História, dependências e gates
 
-- [ ] [004-reconstituir-frames-com-buffers-e-prazo-limitados](../../intents/001-ott-streaming/units/005-video/stories/004-reconstituir-frames-com-buffers-e-prazo-limitados.md).
+- [x] [004-reconstituir-frames-com-buffers-e-prazo-limitados](../../intents/001-ott-streaming/units/005-video/stories/004-reconstituir-frames-com-buffers-e-prazo-limitados.md).
 - Dependências: [009-arvores](../009-arvores/bolt.md), [012-video](../012-video/bolt.md).
 - Unidade: [005-video](../../intents/001-ott-streaming/units/005-video/unit-brief.md).
 - Gates: nenhum adicional.
@@ -149,3 +145,13 @@ DONE depende da revisão final de Waheed e da integração da versão revista,
 ambas pendentes; external_gates=[] sem novos gates. Não se alega integração
 App/player/scheduler; R17 inicial continua sem causa estabelecida. Sem fecho,
 commits, push ou início de outro IMP nesta autorização.
+
+## Fecho autorizado e executado — 2026-12-01T12:34:39Z
+
+[Fecho](closure-walkthrough.md): cinco etapas aprovadas, manual de Luis sete etapas,
+revisão final de Waheed explicitamente confirmada pelo utilizador e integração
+local efetiva da versão revista em main: `09e72f3d23b168c934ad6c9359eb612e435b9ee5`.
+Cascata specsmd executada com sucesso: bolt/história complete, implemented=true;
+TASK-022 DONE. Unidade005 e PHASE-05 mantêm-se em progresso, sem outro IMP iniciado.
+Sem push; R17 inicial sem causa e ausência de integração App/player/scheduler
+mantidos. Negativos/originais preservados; nenhum novo gate externo.

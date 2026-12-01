@@ -1,5 +1,17 @@
 # Índice derivado de decisões
 
+## IMP-021 — DONE após revisão final Waheed e integração local
+
+Registo 2026-12-01T12:34:39Z. [Fecho](../bolts/027-video/closure-walkthrough.md) autorizado pelo utilizador, Test/V-022 e
+manual Luis7/7 aprovados. Waheed reviu e aprovou esta versão, confirmação explícita
+do utilizador; [integração local comprovada](../../experiments/construction/027-video/integration-01/integration-proof.json) em main `09e72f3d23b168c934ad6c9359eb612e435b9ee5`.
+Cascata specsmd: bolt/história complete/implemented=true, TASK-022 DONE;
+unidade005/PHASE-05 em progresso. Sem contrato/Java novo no fecho; código/JAR/
+negativos/originais preservados. R17 sem causa e ausência de integração
+App/player/scheduler mantidos. Sem push/outroIMP/gates novos.
+
+**Checkpoint anterior, histórico:**
+
 ## IMP-021 — Test e manual de Luis aprovados; fecho preparado
 
 Registo 2026-12-01T12:24:07Z. [Test](../bolts/027-video/ddd-03-test-report.md) aprovado explicitamente, incluindo V-022/F01–F20

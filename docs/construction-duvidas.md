@@ -2417,3 +2417,14 @@ revista permanecem como obrigações de DONE, sem gates externos adicionais.
 A autorização atual não permite fecho/commits/push/outroIMP. Não se alega
 integração funcional App/player/scheduler; R17 histórico continua sem causa
 estabelecida. Relatórios/negativos/LOCAL-01/remoções da demo preservados.
+
+## IMP-021 — fecho autorizado e condições cumpridas (2026-12-01T12:34:39Z)
+
+User autorizou DONE/commits e confirmou: «Waheed reviu e aprovou esta versão».
+[Revisão registada](../experiments/construction/027-video/closure-01/review-confirmation.json) e [integração local real](../experiments/construction/027-video/integration-01/integration-proof.json)
+em main `09e72f3d23b168c934ad6c9359eb612e435b9ee5`. [Fecho](../memory-bank/bolts/027-video/closure-walkthrough.md) por cascata specsmd, sem alterar políticas/âmbito.
+Test/V-022/manual Luis7/7 mantidos; não se presumiu revisão sem confirmação.
+Falha inicial Node por dependência ausente preservada; execução com deps
+cache offline temporárias, sem mudar Java/POM/script/validador. R17 histórico
+continua sem causa e nenhuma integração App/player/scheduler é alegada.
+Sem push, outro IMP iniciado ou gates externos novos; unidade/fase em progresso.
