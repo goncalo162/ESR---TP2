@@ -26,7 +26,9 @@ A tarefa normativa é [IMP-020](../../../../../../add.md#imp-020); o bolt só or
 - [x] Envios correspondem apenas ao snapshot ativo.
 - [x] Replicação é única por destino em estado estável.
 - [x] Counters distinguem descarte, envio e entrega local.
-- [x] Validação V-021 executada e evidência ligada no progresso; aceite pelo utilizador.
+- [x] Validação V-021 executada e evidência ligada no progresso.
+
+A validação V-021 foi aceite pelo utilizador, conforme o fecho registado.
 
 ## Testes
 

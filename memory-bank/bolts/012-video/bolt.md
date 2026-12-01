@@ -10,31 +10,12 @@ updated: "2026-11-28T23:40:53Z"
 started: "2026-11-28T20:02:45Z"
 completed: "2026-11-28T23:40:53Z"
 current_stage: null
-stages_completed:
-  - name: model
-    completed: "2026-11-28T20:12:16Z"
-    artifact: ddd-01-domain-model.md
-  - name: design
-    completed: "2026-11-28T20:16:14Z"
-    artifact: ddd-02-technical-design.md
-  - name: adr
-    completed: "2026-11-28T20:34:05Z"
-    artifact: adr-review.md
-  - name: implement
-    completed: "2026-11-28T22:45:21Z"
-    artifact: implementation-walkthrough.md
-  - name: test
-    completed: "2026-11-28T23:40:53Z"
-    artifact: ddd-03-test-report.md
+stages_completed: [{"name": "model", "completed": "2026-11-28T20:12:16Z", "artifact": "ddd-01-domain-model.md"}, {"name": "design", "completed": "2026-11-28T20:16:14Z", "artifact": "ddd-02-technical-design.md"}, {"name": "adr", "completed": "2026-11-28T20:34:05Z", "artifact": "adr-review.md"}, {"name": "implement", "completed": "2026-11-28T22:45:21Z", "artifact": "implementation-walkthrough.md"}, {"name": "test", "completed": "2026-11-28T23:40:53Z", "artifact": "ddd-03-test-report.md"}]
 requires_bolts: ["009-arvores", "010-video"]
 enables_bolts: ["027-video"]
 requires_units: ["004-arvores"]
 blocks: false
-complexity:
-  avg_complexity: 3
-  avg_uncertainty: 1
-  max_dependencies: 2
-  testing_scope: 2
+complexity: {"avg_complexity": 3, "avg_uncertainty": 1, "max_dependencies": 2, "testing_scope": 2}
 execution_agent: "construction"
 source_phase: "PHASE-05"
 source_tasks: ["TASK-021"]
@@ -120,10 +101,10 @@ pela instrução expressa do utilizador.
 
 ## Etapas e validação
 
-1. ✅ **model** → `ddd-01-domain-model.md`; modelo original aprovado em 2026-11-28T20:12:16Z e âmbito documental atualizado aprovado em 2026-11-28T20:34:05Z.
-2. ✅ **design** → `ddd-02-technical-design.md`; proposta inicial aprovada para ADR em 2026-11-28T20:16:14Z e documentação revista aprovada em 2026-11-28T20:34:05Z.
-3. ✅ **adr** → `adr-review.md`; ADR, Q-C-51 opção 1 e allowlist aprovados em 2026-11-28T20:34:05Z.
-4. ✅ **implement** → `implementation-walkthrough.md`; checkpoint aprovado pelo utilizador em 2026-11-28T22:45:21Z.
+1. [x] **model** → `ddd-01-domain-model.md`; modelo original aprovado em 2026-11-28T20:12:16Z e âmbito documental atualizado aprovado em 2026-11-28T20:34:05Z.
+2. [x] **design** → `ddd-02-technical-design.md`; proposta inicial aprovada para ADR em 2026-11-28T20:16:14Z e documentação revista aprovada em 2026-11-28T20:34:05Z.
+3. [x] **adr** → `adr-review.md`; ADR, Q-C-51 opção 1 e allowlist aprovados em 2026-11-28T20:34:05Z.
+4. [x] **implement** → `implementation-walkthrough.md`; checkpoint aprovado pelo utilizador em 2026-11-28T22:45:21Z.
 5. [x] **test** → `ddd-03-test-report.md`; iniciado/autorizado em 2026-11-28T22:47:24Z e aceite pelo utilizador em 2026-11-28T23:36:35Z; seleção IMP-020 66/66, `RouteTraceTest` 41/41, suíte completa 1612/1612 e JaCoCo 89,69%; fecho explícito sem alegar reprodução manual, revisão Fillmore ou merge.
 
 Tipo: [ddd-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/ddd-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.

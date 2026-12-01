@@ -1,29 +1,16 @@
 ---
-id: 008-emitir-fontes-com-pacing-e-procura
-unit: 005-video
-intent: 001-ott-streaming
-status: complete
-priority: Must
+id: "008-emitir-fontes-com-pacing-e-procura"
+unit: "005-video"
+intent: "001-ott-streaming"
+status: "complete"
+priority: "Must"
 created: "2026-11-02T15:36:48Z"
-source_tasks:
-  - TASK-020
-implementation_tasks:
-  - IMP-019
-requirements:
-  - INT-001
-  - INT-002
-  - NFR-001
-  - REQ-012
-  - REQ-013
-  - REQ-015
-  - REQ-018
-adr_ids:
-  - ADR-006
-  - ADR-009
-  - ADR-021
-  - ADR-024
-bolt: 026-video
-size: M
+source_tasks: ["TASK-020"]
+implementation_tasks: ["IMP-019"]
+requirements: ["INT-001", "INT-002", "NFR-001", "REQ-012", "REQ-013", "REQ-015", "REQ-018"]
+adr_ids: ["ADR-006", "ADR-009", "ADR-021", "ADR-024"]
+bolt: "026-video"
+size: "M"
 implemented: true
 ---
 # História — Emitir fontes com pacing e procura

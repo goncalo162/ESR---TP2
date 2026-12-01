@@ -1,73 +1,33 @@
 ---
-id: 026-video
-unit: 005-video
-intent: 001-ott-streaming
-type: ddd-construction-bolt
-status: complete
-stories:
-  - 008-emitir-fontes-com-pacing-e-procura
+id: "026-video"
+unit: "005-video"
+intent: "001-ott-streaming"
+type: "ddd-construction-bolt"
+status: "complete"
+stories: ["008-emitir-fontes-com-pacing-e-procura"]
 created: "2026-11-02T15:36:48Z"
 updated: "2026-11-28T19:55:07Z"
 started: "2026-11-28T14:47:06Z"
 completed: "2026-11-28T19:55:07Z"
 current_stage: null
-stages_completed:
-  - name: model
-    completed: "2026-11-28T15:06:27Z"
-    artifact: ddd-01-domain-model.md
-  - name: design
-    completed: "2026-11-28T15:28:10Z"
-    artifact: ddd-02-technical-design.md
-  - name: adr
-    completed: "2026-11-28T15:48:00Z"
-    artifact: adr-review.md
-  - name: implement
-    completed: "2026-11-28T19:11:45Z"
-    artifact: implementation-walkthrough.md
-  - name: test
-    completed: "2026-11-28T19:54:45Z"
-    artifact: ddd-03-test-report.md
-requires_bolts:
-  - 009-arvores
-  - 025-video
-enables_bolts:
-  - 028-video
-requires_units:
-  - 004-arvores
+stages_completed: [{"name": "model", "completed": "2026-11-28T15:06:27Z", "artifact": "ddd-01-domain-model.md"}, {"name": "design", "completed": "2026-11-28T15:28:10Z", "artifact": "ddd-02-technical-design.md"}, {"name": "adr", "completed": "2026-11-28T15:48:00Z", "artifact": "adr-review.md"}, {"name": "implement", "completed": "2026-11-28T19:11:45Z", "artifact": "implementation-walkthrough.md"}, {"name": "test", "completed": "2026-11-28T19:54:45Z", "artifact": "ddd-03-test-report.md"}]
+requires_bolts: ["009-arvores", "025-video"]
+enables_bolts: ["028-video"]
+requires_units: ["004-arvores"]
 blocks: false
-complexity:
-  avg_complexity: 3
-  avg_uncertainty: 1
-  max_dependencies: 2
-  testing_scope: 2
-execution_agent: construction
-source_phase: PHASE-05
-source_tasks:
-  - TASK-020
-source_task_order:
-  - TASK-020
-implementation_tasks:
-  - IMP-019
-size: M
-validation_ids:
-  - V-020
-test_ids:
-  - V-020-C
+complexity: {"avg_complexity": 3, "avg_uncertainty": 1, "max_dependencies": 2, "testing_scope": 2}
+execution_agent: "construction"
+source_phase: "PHASE-05"
+source_tasks: ["TASK-020"]
+source_task_order: ["TASK-020"]
+implementation_tasks: ["IMP-019"]
+size: "M"
+validation_ids: ["V-020"]
+test_ids: ["V-020-C"]
 external_gates: []
-adr_ids:
-  - ADR-006
-  - ADR-009
-  - ADR-021
-  - ADR-024
-requirements:
-  - INT-001
-  - INT-002
-  - NFR-001
-  - REQ-012
-  - REQ-013
-  - REQ-015
-  - REQ-018
-architecture_source: add.md
+adr_ids: ["ADR-006", "ADR-009", "ADR-021", "ADR-024"]
+requirements: ["INT-001", "INT-002", "NFR-001", "REQ-012", "REQ-013", "REQ-015", "REQ-018"]
+architecture_source: "add.md"
 ---
 # Bolt 026-video — Emitir fontes com pacing e procura
 

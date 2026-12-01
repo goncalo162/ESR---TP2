@@ -1492,6 +1492,11 @@ validar `implement`.
   - [x] DNS de peers não bloqueia ingress/envio UDP; falhas e retries são por host e hosts fora de rotas visíveis são removidos do cache.
   - [x] Encerramento termina sockets/workers UDP dentro do orçamento configurado.
   - [x] V-021 executada e evidência ligada no progresso; aceite explicitamente pelo utilizador.
+- **Critérios legados rastreáveis, cumpridos e detalhados acima:**
+  - [x] Envios correspondem apenas ao snapshot ativo.
+  - [x] Replicação é única por destino em estado estável.
+  - [x] Counters distinguem descarte, envio e entrega local.
+  - [x] Validação V-021 executada e evidência ligada no progresso.
 - **Resultado Test:** IMP-020 66/66, `RouteTraceTest` 41/41, suíte completa 1612/1612 sem falhas/erros/skips; JaCoCo 0.8.12 bundle 8105/9037 linhas (89,69%, gate >80%). Evidência: [relatório](memory-bank/bolts/012-video/ddd-03-test-report.md).
 
 <a id="imp-021"></a>
