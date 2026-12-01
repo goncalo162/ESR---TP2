@@ -124,3 +124,11 @@ não editar as confirmações nem os hashes para o converter em sucesso.
 
 App/UDP/assembler/tick de produção permanecem em IMP-023. O R17 histórico
 continua sem causa estabelecida; esta prova não demonstra essa causa.
+
+## Fecho posterior — 2026-12-01T15:16:14Z
+
+[IMP-022 DONE](closure-walkthrough.md) após autorização de fecho, confirmação da
+revisão Fillmore e integração local da versão. O manual original de Luis,
+confirmação posterior separada e capturas/hashes permanecem intactos. As
+instruções acima ficam como roteiro de repetição com portas controladas;
+App/UDP/assembler/tick continuam para IMP-023.

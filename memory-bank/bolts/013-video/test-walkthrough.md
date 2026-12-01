@@ -125,3 +125,10 @@ sem reescrever as respostas ou inventar descrições de cenas.
 current_stage=test, stages_completed=[plan,implement,test], completed=null.
 Sem fecho, commits, push ou início de outro IMP nesta autorização; não há
 novo gate externo. TASK-023/unidade005/PHASE-05 mantêm-se em progresso.
+
+## Fecho posterior autorizado — 2026-12-01T15:16:14Z
+
+Fillmore aprovado por confirmação do utilizador, versão integrada na main local,
+bolt concluído pela cascata oficial. [Fecho](closure-walkthrough.md).
+A aprovação de Test e os originais mantêm-se; pendências acima eram do checkpoint
+anterior. App/UDP/assembler/tick ficam IMP-023, R17 sem causa conhecida. Sem push.

@@ -3,13 +3,13 @@ id: "013-video"
 unit: "005-video"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["005-apresentar-catalogo-e-video-numa-janela-swing"]
 created: "2026-11-02T15:02:08Z"
-updated: "2026-12-01T15:08:21Z"
+updated: "2026-12-01T15:16:14Z"
 started: "2026-12-01T12:42:55Z"
-completed: null
-current_stage: "test"
+completed: "2026-12-01T15:16:14Z"
+current_stage: null
 stages_completed: [{"name": "plan", "completed": "2026-12-01T12:55:27Z", "artifact": "implementation-plan.md"}, {"name": "implement", "completed": "2026-12-01T14:39:29Z", "artifact": "implementation-walkthrough.md"}, {"name": "test", "completed": "2026-12-01T15:08:21Z", "artifact": "test-walkthrough.md"}]
 requires_bolts: ["009-arvores", "027-video"]
 enables_bolts: ["028-video"]
@@ -41,7 +41,7 @@ Ler [IMP-022](../../../add.md#imp-022) e as ADR aí indicadas antes de qualquer 
 
 ## História, dependências e gates
 
-- [ ] [005-apresentar-catalogo-e-video-numa-janela-swing](../../intents/001-ott-streaming/units/005-video/stories/005-apresentar-catalogo-e-video-numa-janela-swing.md).
+- [x] [005-apresentar-catalogo-e-video-numa-janela-swing](../../intents/001-ott-streaming/units/005-video/stories/005-apresentar-catalogo-e-video-numa-janela-swing.md).
 - Dependências: [009-arvores](../009-arvores/bolt.md), [027-video](../027-video/bolt.md).
 - Unidade: [005-video](../../intents/001-ott-streaming/units/005-video/unit-brief.md).
 - Gates: G-GUI.
@@ -143,3 +143,20 @@ status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
 completed=null; história005 planned e TASK-023/unidade/fase em progresso.
 Fillmore e integração pendentes para DONE. Sem fecho/commits/push/outro IMP;
 nenhum gate externo adicional. Secções anteriores são checkpoints históricos.
+
+## IMP-022 — DONE após revisão e integração local (2026-12-01T15:16:14Z)
+
+[Fecho](../../../memory-bank/bolts/013-video/closure-walkthrough.md), [Fillmore confirmado pelo utilizador](../../../experiments/construction/013-video/closure-01/review-confirmation.json)
+e [integração local da versão](../../../experiments/construction/013-video/integration-01/integration-proof.json),commit `a193014eb70c191dd8e2929ac33f68d7c0029062`.
+Test/V-023/U20/G-GUI e manual gráfico pessoal Luis de sete etapas aprovados;
+confirmação posterior dos quatro vídeos separada, originais/capturas/hashes e
+negativos preservados.34 testes do presenter,regressão JDK21 aceite1686/0/0/0,
+29XML,sem novo build após a aceitação;74 fontes/POM e JAR iguais por hash.
+
+Cascata oficial exit0:013-video/história005 complete,implemented=true,
+current_stage=null; TASK-023 DONE.24 bolts complete,0 in-progress,11 planned.
+Unidade005/PHASE-05 em progresso,PHASE-06/07 TODO;028-video/IMP-023 apenas
+planned e desbloqueado pelas dependências,sem iniciar outro IMP.
+Integração funcional App/UDP/assembler/tick fica IMP-023;prova com portas
+controladas,UNWIRED recusa. R17 inicial sem causa conhecida. Sem push nem
+novos gates externos; remoções da demo e históricos mantidos.

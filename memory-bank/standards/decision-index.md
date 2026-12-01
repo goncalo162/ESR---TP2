@@ -1,5 +1,24 @@
 # Índice derivado de decisões
 
+## IMP-022 — DONE após revisão e integração local (2026-12-01T15:16:14Z)
+
+[Fecho](../../memory-bank/bolts/013-video/closure-walkthrough.md), [Fillmore confirmado pelo utilizador](../../experiments/construction/013-video/closure-01/review-confirmation.json)
+e [integração local da versão](../../experiments/construction/013-video/integration-01/integration-proof.json),commit `a193014eb70c191dd8e2929ac33f68d7c0029062`.
+Test/V-023/U20/G-GUI e manual gráfico pessoal Luis de sete etapas aprovados;
+confirmação posterior dos quatro vídeos separada, originais/capturas/hashes e
+negativos preservados.34 testes do presenter,regressão JDK21 aceite1686/0/0/0,
+29XML,sem novo build após a aceitação;74 fontes/POM e JAR iguais por hash.
+
+Cascata oficial exit0:013-video/história005 complete,implemented=true,
+current_stage=null; TASK-023 DONE.24 bolts complete,0 in-progress,11 planned.
+Unidade005/PHASE-05 em progresso,PHASE-06/07 TODO;028-video/IMP-023 apenas
+planned e desbloqueado pelas dependências,sem iniciar outro IMP.
+Integração funcional App/UDP/assembler/tick fica IMP-023;prova com portas
+controladas,UNWIRED recusa. R17 inicial sem causa conhecida. Sem push nem
+novos gates externos; remoções da demo e históricos mantidos.
+
+**Preparação anterior, histórica:**
+
 ## IMP-022 — Test aprovado e fecho preparado para revisão (2026-12-01T15:08:21Z)
 
 [Test aprovado](../../memory-bank/bolts/013-video/test-walkthrough.md) e

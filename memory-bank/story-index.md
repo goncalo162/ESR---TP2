@@ -160,7 +160,7 @@ Sem Java/media/demo alterados no fecho,uploads,push ou novo IMP.
 
 ## 005-video/005-apresentar-catalogo-e-video-numa-janela-swing.md ✅ GENERATED
 
-**Tarefa:** IMP-022. **Estado:** planned no metadado da história, sem implemented=true. **Bolt:** 013-video in-progress, current_stage=test, Plan/Implement/Test aprovados. [Test](bolts/013-video/test-walkthrough.md): U01–U19/34 testes, regressão JDK21 aceite1686/1686 preservada, JAR/fontes iguais por hash. Manual gráfico pessoal Luis de sete etapas e confirmação posterior dos quatro vídeos registados; V-023/U20/G-GUI aprovados. [Fecho preparado para revisão](bolts/013-video/closure-review.md); Fillmore e integração pendentes. Portas controladas, sem composição App/UDP/assembler/tick; UNWIRED recusado. R17 sem causa conhecida. Sem fecho/commits/push/outro IMP.
+**Tarefa:** IMP-022. **Estado:** complete, implemented=true pela cascata oficial. **Bolt:** 013-video complete, current_stage=null, TASK-023 DONE. Plan/Implement/Test/V-023/U20/G-GUI aprovados; manual gráfico Luis de sete etapas e confirmação posterior dos quatro vídeos preservados. Revisão final Fillmore confirmada pelo utilizador e versão integrada na main local. [Fecho](bolts/013-video/closure-walkthrough.md).34 testes do presenter/1686 totais JDK21 sem falhas; JAR/fontes e negativos intactos. Portas controladas; App/UDP/assembler/tick ficam IMP-023. R17 inicial sem causa. Sem push ou início de outro IMP.
 **Ficheiro:** [005-apresentar-catalogo-e-video-numa-janela-swing](intents/001-ott-streaming/units/005-video/stories/005-apresentar-catalogo-e-video-numa-janela-swing.md).
 
 ## 005-video/006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta.md ✅ GENERATED

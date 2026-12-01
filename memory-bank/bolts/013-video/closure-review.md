@@ -1,5 +1,7 @@
 # IMP-022 / 013-video — fecho preparado para revisão
 
+**Resolução posterior — 2026-12-01T15:16:14Z:** o utilizador autorizou DONE/commits e confirmou a revisão final Fillmore. Versão integrada na main local; cascata concluída com exit0. [Fecho executado](closure-walkthrough.md). A preparação abaixo é histórica e conserva as pendências existentes à sua data.
+
 Preparado em 2026-12-01T15:08:21Z. **Test/V-023/U20/G-GUI aprovados; bolt ainda in-progress,
 completed=null.** Esta preparação não executa fecho, integração, commits ou push.
 

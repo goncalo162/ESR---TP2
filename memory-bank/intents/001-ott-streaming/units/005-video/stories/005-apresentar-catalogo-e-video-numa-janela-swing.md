@@ -2,7 +2,7 @@
 id: "005-apresentar-catalogo-e-video-numa-janela-swing"
 unit: "005-video"
 intent: "001-ott-streaming"
-status: "planned"
+status: "complete"
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-023"]
@@ -11,6 +11,7 @@ requirements: ["INT-001", "INT-002", "REQ-015", "REQ-016", "REQ-018"]
 adr_ids: ["ADR-006", "ADR-024"]
 bolt: "013-video"
 size: "M"
+implemented: true
 ---
 # História — Apresentar catálogo e vídeo Swing
 

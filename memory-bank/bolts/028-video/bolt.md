@@ -14,7 +14,7 @@ stages_completed: []
 requires_bolts: ["009-arvores", "013-video", "026-video"]
 enables_bolts: ["014-core", "015-core", "016-core", "029-core", "030-core", "031-core"]
 requires_units: ["004-arvores"]
-blocks: true
+blocks: false
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2

@@ -5,7 +5,7 @@
 - ID: TASK-023
 - Fase: [PHASE-05 — Vídeo, replicação e reprodução](../../phases/PHASE-05-STREAMING.md)
 - Prioridade: P0
-- Estado: IN PROGRESS
+- Estado: DONE
 - Responsável: [Denji](../../team/DENJI.md).
 - Revisor: [Fillmore](../../team/FILLMORE.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-012](../PHASE-03/TASK-012.md), [TASK-022](../PHASE-05/TASK-022.md).
@@ -58,10 +58,10 @@ Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). Estado inicial da valida�
 
 ## 11. Critérios de aceitação
 
-- [ ] Janela reproduz frames de conteúdo identificável.
-- [ ] Seleção e stop respeitam uma subscrição local.
-- [ ] Rede e descodificação não bloqueiam EDT.
-- [ ] Validação V-023 executada e evidência ligada no progresso.
+- [x] Janela reproduz frames de conteúdo identificável.
+- [x] Seleção e stop respeitam uma subscrição local.
+- [x] Rede e descodificação não bloqueiam EDT.
+- [x] Validação V-023 executada e evidência ligada no progresso.
 
 ## 12. Definition of Done
 
@@ -141,3 +141,20 @@ Fillmore e integração pendentes para DONE; fecho apenas preparado.
 status=in-progress, current_stage=test, stages_completed=[plan,implement,test],
 completed=null. História005 planned, TASK-023/unidade005/PHASE-05 em progresso.
 Sem fecho, commits, push ou outro IMP e sem gates externos adicionais.
+
+## 19. IMP-022 — DONE após revisão e integração local (2026-12-01T15:16:14Z)
+
+[Fecho](../../../memory-bank/bolts/013-video/closure-walkthrough.md), [Fillmore confirmado pelo utilizador](../../../experiments/construction/013-video/closure-01/review-confirmation.json)
+e [integração local da versão](../../../experiments/construction/013-video/integration-01/integration-proof.json),commit `a193014eb70c191dd8e2929ac33f68d7c0029062`.
+Test/V-023/U20/G-GUI e manual gráfico pessoal Luis de sete etapas aprovados;
+confirmação posterior dos quatro vídeos separada, originais/capturas/hashes e
+negativos preservados.34 testes do presenter,regressão JDK21 aceite1686/0/0/0,
+29XML,sem novo build após a aceitação;74 fontes/POM e JAR iguais por hash.
+
+Cascata oficial exit0:013-video/história005 complete,implemented=true,
+current_stage=null; TASK-023 DONE.24 bolts complete,0 in-progress,11 planned.
+Unidade005/PHASE-05 em progresso,PHASE-06/07 TODO;028-video/IMP-023 apenas
+planned e desbloqueado pelas dependências,sem iniciar outro IMP.
+Integração funcional App/UDP/assembler/tick fica IMP-023;prova com portas
+controladas,UNWIRED recusa. R17 inicial sem causa conhecida. Sem push nem
+novos gates externos; remoções da demo e históricos mantidos.
