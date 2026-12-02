@@ -37,10 +37,10 @@ Os caminhos de pacotes Java acima são relativos a Projeto/src/main/java/pt/umin
 
 ## 7. Passos de implementação
 
-- [ ] Criar janela e seleção a partir do catálogo válido.
-- [ ] Ligar play/stop aos contratos de subscrição sem lógica de roteamento na GUI.
-- [ ] Descodificar JPEG e apresentar com EDT respeitado.
-- [ ] Mostrar estado esperando/ativo/indisponível e limpar recursos ao fechar.
+- [x] Criar janela e seleção a partir do catálogo válido.
+- [x] Ligar play/stop aos contratos de subscrição sem lógica de roteamento na GUI.
+- [x] Descodificar JPEG e apresentar com EDT respeitado.
+- [x] Mostrar estado esperando/ativo/indisponível e limpar recursos ao fechar.
 
 ## 8. Regras e restrições
 
@@ -54,7 +54,9 @@ DISPLAY ausente, runtime sem java.desktop, JPEG corrompido, stream retirada dura
 
 V-023: testar presenter e frame sink sem GUI; na bancada gráfica verificar vídeo, seleção e fecho manualmente, registando imagem/roteiro. Ausência de display é erro explicativo, não sucesso GUI.
 
-Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). Estado inicial da validação: NÃO EXECUTADO. Guardar comandos, ambiente e resultado; verificações manuais devem identificar operador e evidência.
+Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). O V-023 foi executado,
+incluindo validação do presenter e roteiro gráfico humano; ver o [fecho IMP-022](../../../memory-bank/bolts/013-video/closure-walkthrough.md)
+e a confirmação de revisão Fillmore nele referenciada.
 
 ## 11. Critérios de aceitação
 

@@ -431,5 +431,7 @@ IN PROGRESS; PHASE-06/07 inalteradas. A aprovação parcial não conclui Test.
   `bolt-complete.cjs`; a saída está preservada em
   [bolt-complete.log](../../../experiments/construction/028-video/closure-01/bolt-complete.log).
 
-PHASE-05 continua IN PROGRESS devido a TASK-022/023 e outros trabalhos pendentes;
-este fecho não declara a fase inteira concluída.
+Na data deste fecho, o estado agregado da fase ainda não tinha sido reconciliado.
+PHASE-05 foi posteriormente fechada em 2026-12-02 após atualização da tabela,
+dos critérios da fase e da rastreabilidade; ver
+[PHASE-05](../../phases/PHASE-05-STREAMING.md).

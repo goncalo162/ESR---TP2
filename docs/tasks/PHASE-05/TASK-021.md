@@ -7,7 +7,7 @@
 - Prioridade: P0
 - Estado: DONE — V-021 automatizada aceite pelo utilizador em 2026-11-28; fecho local autorizado explicitamente.
 - Responsável: [Waheed](../../team/WAHEED.md).
-- Revisor: [Fillmore](../../team/FILLMORE.md); revisão independente não ocorreu nesta retoma. Fecho local autorizado explicitamente pelo utilizador, sem merge em `main`.
+- Revisor: [Fillmore](../../team/FILLMORE.md); revisão independente não ocorreu no fecho local de V-021, autorizado explicitamente pelo utilizador. Essa limitação é preservada abaixo; não se afirma uma revisão retroativa.
 - Dependências: [TASK-014](../PHASE-04/TASK-014.md), [TASK-015](../PHASE-04/TASK-015.md), [TASK-016](../PHASE-04/TASK-016.md), [TASK-017](../PHASE-04/TASK-017.md), [TASK-019](../PHASE-05/TASK-019.md).
 - Requisitos relacionados: [RF-007](../../02-REQUIREMENTS.md#rf-007), [RF-010](../../02-REQUIREMENTS.md#rf-010), [RF-011](../../02-REQUIREMENTS.md#rf-011), [RF-015](../../02-REQUIREMENTS.md#rf-015), [RNF-001](../../02-REQUIREMENTS.md#rnf-001), [RNF-002](../../02-REQUIREMENTS.md#rnf-002), [RP-006](../../02-REQUIREMENTS.md#rp-006).
 
@@ -48,32 +48,32 @@ Contrato normativo e limites: [07 — Interfaces](../../07-API-AND-INTERFACES.md
 
 ## 6. Ficheiros e componentes envolvidos
 
-Ficheiros de produção no âmbito formalizado e aprovado como documentação;
-Implement continua pendente de autorização explícita separada:
+Ficheiros de produção abrangidos pelo âmbito original de V-021, posteriormente
+implementado e validado conforme a evidência indicada na secção 10:
 
-1. `Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java` (existe vazio): autorização, deduplicação, entrega local, fan-out, FIFO partilhada por sessão downstream e counters.
-2. `Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java` (novo): bind `advertised.host:data.port`, ingresso/egresso UDP OTT1 não bloqueante, limites e fecho; exclusivamente dados de vídeo.
-3. `Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java` (existe): ligar transporte e forwarder aos papéis overlay, `routingSnapshot`, `FramePort` da origem e ciclo de vida.
+1. `Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java`: autorização, deduplicação, entrega local, fan-out, FIFO partilhada por sessão downstream e counters.
+2. `Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java`: bind `advertised.host:data.port`, ingresso/egresso UDP OTT1 não bloqueante, limites e fecho; exclusivamente dados de vídeo.
+3. `Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java`: ligar transporte e forwarder aos papéis overlay, `routingSnapshot`, `FramePort` da origem e ciclo de vida.
 
-Ficheiros de teste no âmbito futuro (alteração/execução ainda não autorizadas):
+Ficheiros de teste usados no âmbito V-021:
 
 1. `Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java` (existe): domínio, autorização, dedup/fan-out, counters, injeção local e política drop-oldest cruzada.
 2. `Projeto/src/test/java/pt/uminho/esr/ott/transport/UdpTransportTest.java` (novo): socket UDP loopback, limites, callbacks e fecho.
 3. `Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java` (existe): wiring de portas e lifecycle.
 4. `Projeto/src/test/java/pt/uminho/esr/ott/integration/VideoForwardingIntegrationTest.java` (novo): V-021 com composição de produção e UDP loopback origem→relay→dois sinks.
 
-Não alterar `Projeto/src/main/java/pt/uminho/esr/ott/transport/Transport.java`
-nem outros ficheiros Java/configuração. Estes caminhos definem o âmbito
-documental, não indicam que código novo exista ou que Implement esteja
-autorizado.
+`Projeto/src/main/java/pt/uminho/esr/ott/transport/Transport.java` ficou
+inalterado. Os limites de âmbito acima são os do V-021; os resultados reais e
+a exceção de revisão/integração na aceitação original estão registados na
+[evidência V-021](../../../memory-bank/bolts/012-video/ddd-03-test-report.md).
 
 ## 7. Passos de implementação
 
-- [ ] Criar UDP ingress/egress OTT1 e compor na aplicação, com encerramento e limites.
-- [ ] Aplicar filtragem de upstream/sessão/epoch e deduplicação por stream.
-- [ ] Replicar bytes para cada downstream uma única vez.
-- [ ] Aplicar FIFO agregada por sessão downstream; drop-oldest global entre streams quando saturada.
-- [ ] Instrumentar admissão/envio/entrega/descarte e provar saturação/isolamento de saídas.
+- [x] Criar UDP ingress/egress OTT1 e compor na aplicação, com encerramento e limites.
+- [x] Aplicar filtragem de upstream/sessão/epoch e deduplicação por stream.
+- [x] Replicar bytes para cada downstream uma única vez.
+- [x] Aplicar FIFO agregada por sessão downstream; drop-oldest global entre streams quando saturada.
+- [x] Instrumentar admissão/envio/entrega/descarte e provar saturação/isolamento de saídas.
 
 ## 8. Regras e restrições
 

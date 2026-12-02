@@ -199,13 +199,13 @@ Reconciliação de fecho: Waheed e integração em main 1ee8db6 confirmados; PHA
 
 V-019: fixtures de bytes confirmam offsets 0–64; recombinação manual dos payloads recupera exatamente o frame; nenhum datagrama excede 1200 bytes; inputs inválidos são rejeitados.
 
-Responsável: [TASK-019](tasks/PHASE-05/TASK-019.md). Requisitos: RF-010, RF-015, RNF-001, RP-003, RP-006. Estado: NÃO EXECUTADO.
+Responsável: [TASK-019](tasks/PHASE-05/TASK-019.md). Requisitos: RF-010, RF-015, RNF-001, RP-003, RP-006. Estado: EXECUTADO E ACEITE — 78 casos U01–U08, clean verify JDK 21 `1537/0/0/0`, 22 XML, manual Francisco `24/24`, revisão Denji e integração local. [Fecho](../memory-bank/bolts/010-video/closure-walkthrough.md).
 
 ### V-020 — Ler fontes MJPEG e controlar ritmo de publicação
 
 V-020: fixture confirmada com dois frames produz bytes esperados; ficheiro truncado falha de forma localizada; relógio falso confirma pacing/ausência de envio sem procura; quatro conteúdos são identificáveis.
 
-Responsável: [TASK-020](tasks/PHASE-05/TASK-020.md). Requisitos: RF-012, RF-013, RF-015, RNF-001, RP-003. Estado: PARCIAL — V-020-A/B executados e aceites; V-020-C pendente. [V-020-B/fecho](../memory-bank/bolts/025-video/closure-walkthrough.md).
+Responsável: [TASK-020](tasks/PHASE-05/TASK-020.md). Requisitos: RF-012, RF-013, RF-015, RNF-001, RP-003. Estado: EXECUTADO E ACEITE — partes A/B/C concluídas; complemento humano do produtor C `6/6`, aprovação explícita Denji e fecho de `TASK-020`/`IMP-023-LOCAL-01`. [Registo final](tasks/PHASE-05/TASK-020.md).
 
 ### V-021 — Reencaminhar e replicar datagramas pela árvore ativa
 
@@ -224,7 +224,7 @@ dentro do timeout configurado; streams na mesma fila podem perder pacotes por
 drop-oldest cruzado, mas não ficam à espera do envio. Fecho encerra sockets e
 workers dentro do orçamento de shutdown.
 
-Responsável: [TASK-021](tasks/PHASE-05/TASK-021.md). Requisitos: RF-007, RF-010, RF-011, RF-015, RNF-001, RNF-002, RP-006. Testes: `StreamForwarderTest`, `UdpTransportTest`, `OttApplicationTest`, `VideoForwardingIntegrationTest` e `RouteTraceTest`. Estado: EXECUTADA e aceite pelo utilizador em 2026-11-28 — em JDK 21, a integração loopback mediu três datagramas no ingresso do relay e em cada sink, bytes/key iguais, duplicado rejeitado, origem não autorizada e epoch antiga sem fan-out; o C+1 mediu drop-oldest cross-stream, progresso de outra saída e resposta TCP dentro de 1 s; Q-C-52 mediu retries/cooldown e descarte de resultado DNS obsoleto. A seleção IMP-020 passou 66/66. A classe `RouteTraceTest` passou 41/41 após substituir a reserva conflitante das portas de dados por observação `strace 5.16` dos syscalls de envio UDP; os três cenários antes falhados passaram. A suíte completa passou 1612/1612, sem falhas, erros ou skips, em JDK 21.0.13.1/Maven 3.6.3; JaCoCo 0.8.12 mediu cobertura de linhas do bundle de 89,69%, superior ao gate >80%. Não foram executados teste manual, revisão independente por Fillmore ou merge em `main`; o utilizador instruiu explicitamente o fecho local sem alegar esses gates como realizados.
+Responsável: [TASK-021](tasks/PHASE-05/TASK-021.md). Requisitos: RF-007, RF-010, RF-011, RF-015, RNF-001, RNF-002, RP-006. Testes: `StreamForwarderTest`, `UdpTransportTest`, `OttApplicationTest`, `VideoForwardingIntegrationTest` e `RouteTraceTest`. Estado: EXECUTADA e aceite pelo utilizador em 2026-11-28 — em JDK 21, a integração loopback mediu três datagramas no ingresso do relay e em cada sink, bytes/key iguais, duplicado rejeitado, origem não autorizada e epoch antiga sem fan-out; o C+1 mediu drop-oldest cross-stream, progresso de outra saída e resposta TCP dentro de 1 s; Q-C-52 mediu retries/cooldown e descarte de resultado DNS obsoleto. A seleção IMP-020 passou 66/66. A classe `RouteTraceTest` passou 41/41 após substituir a reserva conflitante das portas de dados por observação `strace 5.16` dos syscalls de envio UDP; os três cenários antes falhados passaram. A suíte completa passou 1612/1612, sem falhas, erros ou skips, em JDK 21.0.13.1/Maven 3.6.3; JaCoCo 0.8.12 mediu cobertura de linhas do bundle de 89,69%, superior ao gate >80%. O fecho original de V-021 não incluiu teste manual, revisão independente por Fillmore ou integração em `main`; foi explicitamente autorizado pelo utilizador. A integração e revisão posteriores da versão V-024 estão registadas na [TASK-024](tasks/PHASE-05/TASK-024.md), sem alterar retroativamente esses factos.
 
 Os endpoints dos sinks/origens devem estar resolvidos antes do início do intervalo
 contabilizado. Drops durante o warmup DNS são esperados fail-closed e não contam
@@ -236,19 +236,19 @@ os hosts das rotas visíveis estarem resolvidos.
 
 V-022: permutações determinísticas recuperam frame; perda expira; duplicado não aumenta memória nem deadline; flood não supera oito montagens; epoch novo limpa buffers. O teste de JPEG corrompido pertence ao decoder/player em V-023.
 
-Responsável: [TASK-022](tasks/PHASE-05/TASK-022.md). Requisitos: RF-015, RNF-001, RNF-003, RP-003, RP-006. Estado: NÃO EXECUTADO.
+Responsável: [TASK-022](tasks/PHASE-05/TASK-022.md). Requisitos: RF-015, RNF-001, RNF-003, RP-003, RP-006. Estado: EXECUTADO E ACEITE — V-022/F01–F20, 40/40; regressão JDK 21 `1652/0/0/0`; manual Luis `7/7`, revisão Waheed e integração local. [Fecho](../memory-bank/bolts/027-video/closure-walkthrough.md).
 
 ### V-023 — Apresentar catálogo e vídeo numa janela Swing
 
 V-023: testar presenter e frame sink sem GUI; na bancada gráfica verificar vídeo, seleção e fecho manualmente, registando imagem/roteiro. Ausência de display é erro explicativo, não sucesso GUI.
 
-Responsável: [TASK-023](tasks/PHASE-05/TASK-023.md). Requisitos: RF-015, RP-001, RP-003. Estado: NÃO EXECUTADO.
+Responsável: [TASK-023](tasks/PHASE-05/TASK-023.md). Requisitos: RF-015, RP-001, RP-003. Estado: EXECUTADO E ACEITE — testes do presenter e manual gráfico humano concluídos; revisão Fillmore e integração local. [Fecho](../memory-bank/bolts/013-video/closure-walkthrough.md).
 
 ### V-024 — Integrar duas origens e quatro streams ponta a ponta
 
 V-024: duas origens anunciam e fornecem quatro vídeos; sinks confirmam stream/session/conteúdo; partilha e isolamento são medidos; GUI reproduz pelo menos uma amostra de cada UUID com evidência.
 
-Responsável: [TASK-024](tasks/PHASE-05/TASK-024.md). Requisitos: RF-007, RF-012, RF-013, RF-015, RP-001, RP-008. Estado: NÃO EXECUTADO.
+Responsável: [TASK-024](tasks/PHASE-05/TASK-024.md). Requisitos: RF-007, RF-012, RF-013, RF-015, RP-001, RP-008. Estado: EXECUTADO E ACEITE — I23/G-GUI `9/9`, complemento humano do produtor `6/6`, clean verify JDK 21 `1721/0/0/0` (33 XML), 79 hashes fonte/POM, revisão Waheed e integração local. [Fecho e evidência](tasks/PHASE-05/TASK-024.md).
 
 ### V-025 — Preparar CORE e comprovar replicação no cenário de quatro nós
 

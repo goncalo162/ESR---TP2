@@ -8,15 +8,12 @@ Entregar vídeo MJPEG fragmentado a clientes, com quatro streams distintas em du
 
 Incremento 5 de sete, segundo [o roadmap](../08-IMPLEMENTATION-ROADMAP.md). O resultado é verificável antes da fase seguinte. Estado inicial: TODO. A fase descreve trabalho futuro; não atesta execução.
 
-Estado atual: **IN PROGRESS**; TASK-019/IMP-016/010-video DONE/complete após
-integração72c9f92,Test1537/0/0/0,22 XML,manual Francisco24 e revisão Denji.
-[Fecho](../../memory-bank/bolts/010-video/closure-walkthrough.md).
-TASK-020 parte A/IMP-017/011-video concluída e integrada localmente em main8a91d9f,
-Test/V-020-A,manual Francisco13 e revisão final Denji cumpridos.
-[Fecho](../../memory-bank/bolts/011-video/closure-walkthrough.md).
-TASK-020 inteira IN PROGRESS; partesA/B concluídas, C pendente;TASK-021–024 TODO.
-LOCAL-03 sem cópia runtime;LOCAL-04/distribuição abertos,B ilegível;streaming futuro.
-PHASE-04 DONE/unidade004 complete; DEMO-001 separado,não um gate.
+Estado atual: **DONE** (2026-12-02). TASK-019–024 estão DONE e V-019–V-024
+foram executadas e aceites. A integração ponta a ponta e a revisão final da
+versão estão registadas em [TASK-024](../tasks/PHASE-05/TASK-024.md) e no
+[progresso do projeto](../15-PROJECT-PROGRESS.md). LOCAL-04/distribuição
+permanecem no âmbito de TASK-030; a causa histórica de R17 continua
+desconhecida e não foi inferida como resolvida.
 
 ## 3. Pré-requisitos
 
@@ -30,12 +27,12 @@ RF-007, RF-010, RF-011, RF-012, RF-013, RF-015, RNF-001, RNF-002, RNF-003, RP-00
 
 | Tarefa | Objetivo concreto | Dependências | Validação | Estado |
 |---|---|---|---|---|
-| [TASK-019](../tasks/PHASE-05/TASK-019.md) | Definir codec UDP e fragmentação de frames | TASK-002, TASK-004, TASK-011, TASK-018 | V-019 | DONE — V-019/Test/Francisco24/Denji/integração72c9f92 |
-| [TASK-020](../tasks/PHASE-05/TASK-020.md) | Ler fontes MJPEG e controlar ritmo de publicação | TASK-002, TASK-003, TASK-019 | V-020 | IN PROGRESS — partes A/B concluídas, IMP-017/018 complete;C pendente;LOCAL-04/distribuição abertos |
-| [TASK-021](../tasks/PHASE-05/TASK-021.md) | Reencaminhar e replicar datagramas pela árvore ativa | TASK-014, TASK-015, TASK-016, TASK-017, TASK-019 | V-021 | TODO |
-| [TASK-022](../tasks/PHASE-05/TASK-022.md) | Reconstituir frames com buffers e prazo limitados | TASK-019, TASK-021 | V-022 | TODO |
-| [TASK-023](../tasks/PHASE-05/TASK-023.md) | Apresentar catálogo e vídeo numa janela Swing | TASK-012, TASK-022 | V-023 | TODO |
-| [TASK-024](../tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | V-024 | TODO |
+| [TASK-019](../tasks/PHASE-05/TASK-019.md) | Definir codec UDP e fragmentação de frames | TASK-002, TASK-004, TASK-011, TASK-018 | V-019 | DONE — 78 casos, clean verify 1537/0/0/0, manual Francisco 24/24, revisão Denji e integração `72c9f92` |
+| [TASK-020](../tasks/PHASE-05/TASK-020.md) | Ler fontes MJPEG e controlar ritmo de publicação | TASK-002, TASK-003, TASK-019 | V-020 | DONE — partes A/B/C aceites; complemento humano C 6/6 e aprovação explícita Denji |
+| [TASK-021](../tasks/PHASE-05/TASK-021.md) | Reencaminhar e replicar datagramas pela árvore ativa | TASK-014, TASK-015, TASK-016, TASK-017, TASK-019 | V-021 | DONE — V-021 aceite; limitação de revisão independente registada na tarefa e no relatório |
+| [TASK-022](../tasks/PHASE-05/TASK-022.md) | Reconstituir frames com buffers e prazo limitados | TASK-019, TASK-021 | V-022 | DONE — V-022 40/40, manual Luis 7/7, revisão Waheed e integração local |
+| [TASK-023](../tasks/PHASE-05/TASK-023.md) | Apresentar catálogo e vídeo numa janela Swing | TASK-012, TASK-022 | V-023 | DONE — V-023 e manual gráfico aceites; revisão Fillmore e integração local |
+| [TASK-024](../tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | V-024 | DONE — I23/G-GUI 9/9, produtor 6/6, clean verify 1721/0/0/0, revisão Waheed e integração local |
 
 ## 6. Ordem de execução
 
@@ -59,12 +56,12 @@ Executar as validações da tabela nas tarefas correspondentes e a demonstraçã
 
 ## 11. Critérios de aceitação
 
-- [ ] Cada tarefa da tabela está DONE com critérios individuais satisfeitos.
-- [ ] Duas origens oferecem dois vídeos distintos cada, identificados e reproduzidos por UUID.
-- [ ] Fragmentação, reassemblagem, descarte de incompletos e replicação passam testes locais e GUI real.
-- [ ] O resultado «Reprodução real das quatro streams, ramos independentes e tráfego de dados condicionado pela tabela ativa.» é demonstrável no ambiente da fase.
-- [ ] Requisitos cobertos, limitações e recursos pendentes estão coerentes em 13 e 15.
-- [ ] Não há regressão nos componentes anteriores afetados pelas alterações.
+- [x] Cada tarefa da tabela está DONE com critérios individuais satisfeitos.
+- [x] Duas origens oferecem dois vídeos distintos cada, identificados e reproduzidos por UUID.
+- [x] Fragmentação, reassemblagem, descarte de incompletos e replicação passam testes locais e GUI real.
+- [x] O resultado «Reprodução real das quatro streams, ramos independentes e tráfego de dados condicionado pela tabela ativa.» é demonstrável no ambiente da fase.
+- [x] Requisitos cobertos, limitações e recursos pendentes estão coerentes em 13 e 15.
+- [x] Não há regressão nos componentes anteriores afetados pelas alterações.
 
 ## 12. Definition of Done
 
@@ -75,6 +72,26 @@ Cumprir [14](../14-DEFINITION-OF-DONE.md), incluindo evidência real e passagem 
 ## 13. Riscos e observações
 
 Recurso MJPEG não confirmado, frames maiores que MTU, perda UDP e GUI headless devem ter tratamento explícito. Consultar [12](../12-RISKS-AND-DECISIONS.md) para mitigação e responsável. Metas numéricas do plano são propostas; obrigações do PDF continuam vinculativas.
+
+## Fecho da fase — 2026-12-02
+
+V-019–V-024, critérios da fase e Definition of Done foram verificados contra os
+registos ligados nas tarefas e em [09](../09-TESTING-STRATEGY.md). O V-024
+aprovado usou o JAR `990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`,
+79 hashes fonte/POM e clean verify JDK 21 `1721/0/0/0`, 33 XML; a versão foi
+integrada localmente em `main` no commit
+`2867c0dc2564d1b9bce8017f953234c08bed3f06`. Não foi feito push.
+
+As revisões finais estão registadas nos fechos das tarefas: Denji em TASK-019 e
+TASK-020/parte C, Fillmore em TASK-023, e Waheed na versão integrada de TASK-024.
+Preserva-se a exceção já autorizada pelo utilizador em TASK-021: V-021 foi
+aceite e fechada localmente sem revisão independente de Fillmore nem integração
+em `main` naquele momento; não se afirma retroativamente que esses gates
+ocorreram para V-021.
+
+R17 permanece sem causa exata estabelecida. LOCAL-04 e G-MEDIA-DISTRIBUTION
+continuam para TASK-030; não bloqueiam o entregável desta fase. PHASE-06 fica
+disponível como fase seguinte, mas não é iniciada por este fecho.
 
 ## IMP-018 concluído — 2026-11-25T17:11:00Z
 

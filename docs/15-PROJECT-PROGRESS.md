@@ -1,5 +1,21 @@
 # Progresso do projeto
 
+## PHASE-05 — DONE (2026-12-02T23:22:19Z)
+
+PHASE-05 fechada após reconciliação dos estados e critérios: TASK-019–024
+DONE; V-019–V-024 executados e aceites; critérios da fase assinalados e
+rastreabilidade de RF-010, RF-015, RP-001 e RP-003 atualizada. V-024 usou o JAR
+`990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`,
+79 hashes fonte/POM e clean verify JDK 21 `1721/0/0/0`, 33 XML; I23/G-GUI
+`9/9`, complemento humano do produtor `6/6`, revisão final Waheed e integração
+local em `main` (`2867c0d`). PHASE-06 não foi iniciada; não houve push.
+
+Limitações preservadas: o fecho original de V-021 foi autorizado sem revisão
+independente de Fillmore nem integração em `main` naquele momento; a revisão e
+integração posteriores de V-024 não são apresentadas como aprovação retroativa
+de V-021. A causa de R17 continua desconhecida. LOCAL-04/G-MEDIA-DISTRIBUTION
+fica para TASK-030 e não bloqueia PHASE-05.
+
 ## IMP-023 — complemento do produtor e pacote Denji preparados (2026-12-02T22:56:00Z)
 
 Reconciliação aprovada pelo utilizador. Sem alterações de produção, repetição da GUI
