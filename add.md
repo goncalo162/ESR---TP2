@@ -791,6 +791,19 @@ regista a decisão; fixtures v1 arquivadas, v2 independentes preparadas offline.
 G-EXTRA-ADR permanece pendente antes de Implement, com âmbito de bootstrap/testes
 revisto; IMP-035 mantém checkpoint de reparação próprio.
 
+<a id="adr-036"></a>
+### ADR-036 — Consumidor integrado no owner e entrega local com contexto capturado
+
+- **Estado:** Aceite.
+- **Contexto e drivers:** V-024 exige composição TCP/UDP real. As APIs anteriores não confirmam retirada, não notificam consumidores e entregam apenas UUID/bytes, sem a autorização capturada. Drivers: INT-001, INT-002, REQ-007, REQ-012, REQ-013, REQ-015, REQ-016, REQ-023.
+- **Decisão:** Q-C-57 B e Q-C-58 aprovadas: oito caminhos, binding no owner existente, admissão distinta de autorização, retirada confirmada depois de remoção/publicação, ClientGrant opaco na Snapshot e envelope local imutável. ClientRuntime separado coordena assembler/tick sem tráfego, CLI/GUI, filas limitadas e shutdown num orçamento global. Preservar construtores Snapshot4/5/6, factories, wire/caps/configuração e bibliotecas anteriores.
+- **Alternativas rejeitadas:** Manter três caminhos não satisfaz integração; polling/reflexão/owner paralelo e cancel void como ACK foram rejeitados. Alterar apenas App/OverlayNode/routing perde proveniência na entrega. Helper grande dentro da App contraria CODESTYLE.
+- **Consequências, riscos e trade-offs:** Mais contratos e corridas exigem testes de contexto/compatibilidade/limites. Apenas Implement autorizado; V-024/I01–I24, regressão JDK21, manual humano G-GUI pela integração TCP/UDP real, Waheed e integração para DONE. IMP-023-LOCAL-01/TASK-020 abertas, sem presumir manual/revisão Denji. ADR-025 e R17 sem causa preservados.
+- **Impacto:** componentes app, overlay, routing, streaming, client; base de oito caminhos e exceções autorizadas,agora treze entradas de IMP-023,origem TASK-024.
+- **Como validar:** V-024/I01–I24 e V-ADD; manter distinção entre planeado, executado e aprovado.
+
+**Revisão Q-C-60 aceite (2026-12-02T21:46:30Z),antes de código:** Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e testes legados. O modo integrado explícito TRUST_CONFIRMED_CONTEXT mantém reprodução já admitida/confirmada apenas com ClientGrant atual,confirmação,Session/época/path e lease válidos. Catálogo continua obrigatório para novas seleções;perda de catálogo isolada não revoga autoridade válida,não cria Play,intenção,T/A nem prolonga lease/reinicia watermark. Revogação real,Stop,substituição deSession/época/path e fecho continuam efetivos. O adapter revalida antes de ofertas e por prazo. Diagnóstico video aditivo authorityValid/clientDetail,limitado e sem nova fila/thread. Auxiliar confirma resposta exata ao Play:requested=false não esperaPLAYING;recusa,evidência posterior de elegibilidade e ativação no prazo são estados distintos,sem inventar causa atómica. Uma só data-limite20s e consultas150ms;diagnóstico secundário não substitui recusa. Nenhuma aprovação Test/I23/G-GUI,LOCAL-01,Waheed,integração ou causa R17/recusa inferida.
+
 ## 7. Estrutura do repositório e convenções
 
 ```text
@@ -1572,9 +1585,9 @@ fecho/commits/push/outro IMP. Fillmore/integração para DONE; sem gate externo 
 - **Descrição/entrega:** Integrar duas origens e quatro streams. Produzir este incremento e a sua prova, preservando os restantes componentes.
 - **Fase/unidade/tamanho:** PHASE-05 / 005-video / M.
 - **Bolt/origem:** [028-video](memory-bank/bolts/028-video/bolt.md); TASK-024.
-- **Ficheiros:** `app/OttApplication.java`, `Projeto/src/test/java/pt/uminho/esr/ott/integration/`, `Projeto/src/test/resources/`.
+- **Ficheiros:** `app/OttApplication.java`, `app/ClientRuntime.java`, `overlay/OverlayNode.java`, `routing/RoutingService.java`, `streaming/StreamForwarder.java`, `server/StreamingServer.java`, `Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java`, `Projeto/src/test/java/pt/uminho/esr/ott/integration/`, `Projeto/src/test/resources/`, `Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java`, `client/StreamingClient.java`, `client/VideoPlayer.java`, `Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java`.
 - **Dependências:** IMP-015 (009-arvores), IMP-022 (013-video), IMP-019 (026-video).
-- **ADR:** ADR-006, ADR-008, ADR-020, ADR-024.
+- **ADR:** ADR-006, ADR-008, ADR-020, ADR-024, ADR-036.
 - **REQ/NFR/CON/INT:** INT-001, INT-002, REQ-007, REQ-012, REQ-013, REQ-015, REQ-016, REQ-023.
 - **Testes exigidos:** V-024. V-024: duas origens anunciam e fornecem quatro vídeos; sinks confirmam stream/session/conteúdo; partilha e isolamento são medidos; GUI reproduz pelo menos uma amostra de cada UUID com evidência.
 - **Gates:** G-GUI.
@@ -1584,6 +1597,37 @@ fecho/commits/push/outro IMP. Fillmore/integração para DONE; sem gate externo 
   - [ ] Partilha e isolamento passam a validação local.
   - [ ] Versão integrada encerra sem threads/sockets pendentes.
   - [ ] Validação V-024 executada e evidência ligada no progresso.
+
+**Contratos aprovados Q-C-57 B/Q-C-58/ADR-036:**
+
+- Binding único de consumidor no owner real; callbacks internos apenas publicam slots imutáveis/sinalização, sem I/O/EDT/callback arbitrário. Nenhum owner paralelo ou polling de tickets/projeções.
+- ADMITTED só depois de intenção local efetiva, independentemente do ACK upstream. Sem grant antes de confirmação válida. Intenção admitida sobrevive a UNAVAILABLE; não duplicar T/A ou retry espontâneo.
+- RELEASED só depois de remover stream/token/geração de índices/ordens/procura e publicar forwarding sem esse token. Não esperar árvore global vazia/PRUNE remoto; preservar outros consumidores. Cancel void mantém semântica antiga.
+- Comando/recibo únicos e correlacionados; reservar capacidade física até conclusão/cleanup real. Projeção coalescida não apaga recibos/prova terminal. controlStopped apenas após limpeza efetiva das intenções.
+- ClientGrant opaco emitido pelo owner, na mesma Snapshot de forwarding; vinculado a intenção/token/geração/época/Session/linhagem. Revogar em perda de confirmação/retirada; recuperação emite nova identidade. Renovação compatível conserva contexto e watermark da mesma época. Preservar construtores Snapshot4/5/6 e APIs anteriores.
+- Envelope local imutável transporta bytes limitados e grant/confirmação da Snapshot que validou o remetente. Revalidar antes de reservar/copiar/montar/oferecer; contexto antigo nunca recebe grant novo por UUID/época iguais. Factory nomeada aditiva preserva LocalDeliveryPort antiga.
+- ClientRuntime separado, um coordenador CLIENT em substituição do worker warmup nesse papel. Um slot de projeção/comando/recibo/terminal; fila local≤egressCapacity≤256 de até1200bytes;1 assembler≤8 frames,2MiB/frame,terminal512. Slots do presenter preservados; isto não limita toda a heap.
+- Fairness: controlo/recibos/terminal/prazos antes de até16 datagramas. Um próximo despertar por nextDeadline/grant/DNS, advanceTime mesmo sem tráfego, relógio monotónico/aritmética sem wrap. Não usar warmup DNS como polling de negócio.
+- Um presenter partilhado CLI/GUI. Com display: Swing EDT; headless explícito HEADLESS_NO_GUI com decoder real, nunca G-GUI. UNWIRED recusa; sem fallback silencioso se falha janela declarada.
+- Shutdown num orçamento global desde primeira solicitação: revogar entrada, retirar intenção mantendo owner vivo até ACK/limpeza terminal real, sinalizar todos os recursos e esperar fora EDT/owner. Timeout/cancel lógico não prova libertação; primária/secundária verificáveis, RuntimeException/Error preservados.
+
+Aprovação registada em 2026-12-02T15:01:49Z; só Implement autorizado nos oito caminhos. V-024/I01–I24/Test/G-GUI ainda não executados; manual humano antes de aprovar Test, Waheed/integração para DONE. IMP-023-LOCAL-01/TASK-020 mantêm-se abertas. Secção de proposta abaixo é histórica.
+
+**Checkpoint de Plan IMP-023 (2026-12-02T14:51:04Z), proposta sem autorização de código:**
+[Plan](memory-bank/bolts/028-video/implementation-plan.md) e [ADR-036 proposta local](memory-bank/bolts/028-video/adr-proposal.md),
+Q-C-57/58 por aprovar. O allowlist acima permanece vigente. Há proposta explícita
+de oito caminhos para owner/retirada/notificações, grant e envelope local,
+ClientRuntime separado e testes; não está aplicada. Sem Java/POM/Implement,
+V-024 ou GUI executados. Após aprovação, atualizar decisão/contratos/índices
+antes de código; não alterar validador ou fundações por inferência.
+
+**Q-C-59 aprovada — exceção exclusiva de nono caminho:** `server/StreamingServer.java`, apenas o patch em experiments/construction/028-video/implement-01/q-c-59-proposal/resolution.patch. EOF/END do VideoSource já libertou a entrada; closeHandle pode classificá-lo CLOSED após close, mantendo FAILED/CLOSE_FAILED intactos. Provar fecho CLOSED do handle substituto e ausência de recursos antes de shutdown completo. Testes/asserções/prazos/negativos preservados; TASK-020/LOCAL-01 abertas. Sem Test/fecho/commits/push/outro IMP.
+
+**Exceção de âmbito autorizada — décimo caminho (2026-12-02T17:09:29.047835+00:00):** `Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java`, exclusivamente o patch [resolution.patch](experiments/construction/028-video/implement-budget-01/forwarder-proposal/resolution.patch). A condição de espera observa também metrics.sent, mantendo senderCount, todas as asserções,50 iterações de10ms e timeout15s. Registada antes da aplicação; nenhuma alteração de produção/outros testes nesta correção. Executar teste afetado,classe e novo clean verify JDK21, em evidência separada; apenas build aprovado pode fornecer JAR das fontes corrigidas. Implement permanece pendente; I23/G-GUI humano,TASK-020/LOCAL-01,Waheed e integração pendentes. Sem Test,fecho,commits,push ou outro IMP.
+
+**Q-C-60 aprovada — âmbito treze/Implement apenas (2026-12-02T21:46:30Z):** Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e testes legados. O modo integrado explícito TRUST_CONFIRMED_CONTEXT mantém reprodução já admitida/confirmada apenas com ClientGrant atual,confirmação,Session/época/path e lease válidos. Catálogo continua obrigatório para novas seleções;perda de catálogo isolada não revoga autoridade válida,não cria Play,intenção,T/A nem prolonga lease/reinicia watermark. Revogação real,Stop,substituição deSession/época/path e fecho continuam efetivos. O adapter revalida antes de ofertas e por prazo. Diagnóstico video aditivo authorityValid/clientDetail,limitado e sem nova fila/thread. Auxiliar confirma resposta exata ao Play:requested=false não esperaPLAYING;recusa,evidência posterior de elegibilidade e ativação no prazo são estados distintos,sem inventar causa atómica. Uma só data-limite20s e consultas150ms;diagnóstico secundário não substitui recusa. Nenhuma aprovação Test/I23/G-GUI,LOCAL-01,Waheed,integração ou causa R17/recusa inferida. Patches exclusivos:[library-contract.patch](experiments/construction/028-video/test-diagnosis-01/proposal/library-contract.patch) e[auxiliary.patch](experiments/construction/028-video/test-diagnosis-01/proposal/auxiliary.patch). Registar contratos/índices antes de aplicar;histórico anterior preservado. [Design aceite](memory-bank/bolts/028-video/design-q-c-60.md).
+
+**Autorização adicional exclusiva U13 (2026-12-02T21:56:18Z):** apenas [resolution.patch](experiments/construction/028-video/implement-q-c-60-01/u13-proposal/resolution.patch) emclient/VideoPlayerTest.java,U13. Não amplia as13entradas nem altera produção/contratos:espera pelo registo físico deRELEASE e partilha os2s originais decleanup. Todas as asserções/outros testes/prazos/negativos preservados. Registada antes da aplicação. Apenas Implement,sem Test/manual/fecho/commits/push/outro IMP.
 
 <a id="imp-024"></a>
 ### IMP-024 — Preparar ambiente e mapa CORE
@@ -1887,15 +1931,15 @@ derivado do ADD para verificação, não uma segunda arquitetura. Teste na matri
 | REQ-004 | RF-004 | ADR-003, ADR-010, ADR-013, ADR-015, ADR-019 | bootstrap, config, overlay, transport | IMP-001, IMP-003, IMP-004 | V-001, V-002, V-003, V-004, V-005, V-006, V-007, V-ADD |
 | REQ-005 | RF-005 | ADR-004, ADR-017, ADR-018 | app, config, monitoring, overlay, routing, streaming | IMP-008, IMP-009, IMP-011, IMP-012 | V-011, V-012, V-014, V-015 |
 | REQ-006 | RF-006 | ADR-004 | monitoring, routing, streaming | IMP-008, IMP-009, IMP-013, IMP-026, IMP-027 | V-011, V-012, V-016, V-026, V-026-A, V-026-B |
-| REQ-007 | RF-007 | ADR-005 | routing | IMP-011, IMP-012, IMP-020, IMP-023, IMP-028 | V-014, V-015, V-021, V-024, V-027 |
+| REQ-007 | RF-007 | ADR-005, ADR-036 | routing | IMP-011, IMP-012, IMP-020, IMP-023, IMP-028 | V-014, V-015, V-021, V-024, V-027 |
 | REQ-008 | RF-008 | ADR-022, ADR-025 | app, experiments, monitoring, routing, streaming | IMP-007, IMP-029 | V-010, V-028 |
 | REQ-009 | RF-009 | ADR-025 | experiments, monitoring, routing | IMP-009, IMP-012, IMP-013, IMP-014, IMP-026, IMP-027 | V-012, V-015, V-016, V-017, V-026, V-026-A, V-026-B |
 | REQ-010 | RF-010 | ADR-005 | routing | IMP-010, IMP-016, IMP-020 | V-013, V-019, V-021 |
 | REQ-011 | RF-011 | ADR-005 | routing | IMP-011, IMP-012, IMP-020, IMP-024, IMP-025, IMP-029 | V-014, V-015, V-021, V-025, V-025-A, V-025-B, V-028 |
-| REQ-012 | RF-012 | ADR-010, ADR-018 | config, overlay, routing, streaming | IMP-001, IMP-009, IMP-017, IMP-018, IMP-019, IMP-023, IMP-028 | V-001, V-002, V-003, V-004, V-005, V-012, V-020, V-020-A, V-020-B, V-020-C, V-024, V-027, V-ADD |
-| REQ-013 | RF-013 | ADR-010, ADR-018 | config, overlay, routing, streaming | IMP-001, IMP-017, IMP-018, IMP-019, IMP-023, IMP-028 | V-001, V-002, V-003, V-004, V-005, V-020, V-020-A, V-020-B, V-020-C, V-024, V-027, V-ADD |
+| REQ-012 | RF-012 | ADR-010, ADR-018, ADR-036 | config, overlay, routing, streaming | IMP-001, IMP-009, IMP-017, IMP-018, IMP-019, IMP-023, IMP-028 | V-001, V-002, V-003, V-004, V-005, V-012, V-020, V-020-A, V-020-B, V-020-C, V-024, V-027, V-ADD |
+| REQ-013 | RF-013 | ADR-010, ADR-018, ADR-036 | config, overlay, routing, streaming | IMP-001, IMP-017, IMP-018, IMP-019, IMP-023, IMP-028 | V-001, V-002, V-003, V-004, V-005, V-020, V-020-A, V-020-B, V-020-C, V-024, V-027, V-ADD |
 | REQ-014 | RF-014 | ADR-004 | monitoring, routing, streaming | IMP-007, IMP-008, IMP-009, IMP-014, IMP-026, IMP-027 | V-010, V-011, V-012, V-017, V-026, V-026-A, V-026-B |
-| REQ-015 | RF-015 | ADR-002, ADR-006 | client, server, streaming, transport | IMP-016, IMP-017, IMP-018, IMP-019, IMP-020, IMP-021, IMP-022, IMP-023 | V-019, V-020, V-020-A, V-020-B, V-020-C, V-021, V-022, V-023, V-024 |
+| REQ-015 | RF-015 | ADR-002, ADR-006, ADR-036 | client, server, streaming, transport | IMP-016, IMP-017, IMP-018, IMP-019, IMP-020, IMP-021, IMP-022, IMP-023 | V-019, V-020, V-020-A, V-020-B, V-020-C, V-021, V-022, V-023, V-024 |
 | NFR-001 | RNF-001 | ADR-002, ADR-016 | app, client, config, monitoring, routing, streaming, transport | IMP-014, IMP-016, IMP-017, IMP-018, IMP-019, IMP-020, IMP-021, IMP-029 | V-017, V-019, V-020, V-020-A, V-020-B, V-020-C, V-021, V-022, V-028 |
 | NFR-002 | RNF-002 | ADR-005 | routing | IMP-020, IMP-028, IMP-029 | V-021, V-027, V-028 |
 | NFR-003 | RNF-003 | ADR-004, ADR-005, ADR-014, ADR-015, ADR-018, ADR-019, ADR-020, ADR-021 | app, bootstrap, client, config, monitoring, overlay, protocol, routing, server, streaming, transport | IMP-005, IMP-012, IMP-013, IMP-014, IMP-021, IMP-026, IMP-027 | V-008, V-015, V-016, V-017, V-022, V-026, V-026-A, V-026-B |
@@ -1908,19 +1952,19 @@ derivado do ADD para verificação, não uma segunda arquitetura. Teste na matri
 | CON-005 | RC-005 | ADR-023 | delivery, report, team | IMP-031, IMP-032, IMP-033 | V-030, V-031, V-031-A, V-031-B |
 | CON-006 | RC-006 | ADR-023 | delivery, report, team | IMP-032, IMP-033 | V-031, V-031-A, V-031-B |
 | CON-007 | RC-007 | ADR-023 | delivery, report, team | IMP-006, IMP-015, IMP-032, IMP-033 | V-009, V-018, V-031, V-031-A, V-031-B |
-| REQ-016 | RP-001 | ADR-004 | monitoring, routing, streaming | IMP-001, IMP-009, IMP-022, IMP-023 | V-001, V-002, V-003, V-004, V-005, V-012, V-023, V-024, V-ADD |
+| REQ-016 | RP-001 | ADR-004, ADR-036 | monitoring, routing, streaming | IMP-001, IMP-009, IMP-022, IMP-023 | V-001, V-002, V-003, V-004, V-005, V-012, V-023, V-024, V-ADD |
 | REQ-017 | RP-002 | ADR-005 | routing | IMP-011, IMP-012 | V-014, V-015 |
 | REQ-018 | RP-003 | ADR-006, ADR-009 | client, protocol, server, streaming, tests | IMP-016, IMP-017, IMP-018, IMP-019, IMP-021, IMP-022 | V-019, V-020, V-020-A, V-020-B, V-020-C, V-022, V-023 |
 | REQ-019 | RP-004 | ADR-004 | monitoring, routing, streaming | IMP-010 | V-013 |
 | REQ-020 | RP-005 | ADR-008, ADR-011 | CORE, experiments, tests | IMP-024, IMP-025, IMP-026, IMP-027, IMP-028 | V-025, V-025-A, V-025-B, V-026, V-026-A, V-026-B, V-027 |
 | REQ-021 | RP-006 | ADR-001, ADR-007, ADR-008, ADR-009, ADR-010, ADR-012, ADR-014, ADR-015, ADR-016, ADR-017, ADR-020, ADR-021, ADR-026 | app, bootstrap, client, config, experiments, monitoring, overlay, planning, protocol, routing, server, streaming, tests, transport | IMP-001, IMP-004, IMP-007, IMP-008, IMP-011, IMP-016, IMP-020, IMP-021 | V-001, V-002, V-003, V-004, V-005, V-007, V-010, V-011, V-014, V-019, V-021, V-022, V-ADD |
 | REQ-022 | RP-007 | ADR-023 | delivery, report, team | IMP-030 | V-029 |
-| REQ-023 | RP-008 | ADR-022, ADR-023 | app, delivery, experiments, monitoring, report, streaming, team | IMP-005, IMP-010, IMP-023, IMP-024, IMP-025, IMP-029, IMP-031 | V-008, V-013, V-024, V-025, V-025-A, V-025-B, V-028, V-030 |
+| REQ-023 | RP-008 | ADR-022, ADR-023, ADR-036 | app, delivery, experiments, monitoring, report, streaming, team | IMP-005, IMP-010, IMP-023, IMP-024, IMP-025, IMP-029, IMP-031 | V-008, V-013, V-024, V-025, V-025-A, V-025-B, V-028, V-030 |
 | REQ-024 | — | ADR-016 | app, config, monitoring, routing, streaming | IMP-002 | V-032 |
 | CON-008 | — | ADR-025 | experiments, monitoring, routing | IMP-007, IMP-013, IMP-026, IMP-027, IMP-029 | V-010, V-016, V-026, V-026-A, V-026-B, V-028 |
 | CON-009 | — | ADR-026 | planning, tests | IMP-001, IMP-002 | V-001, V-002, V-003, V-004, V-005, V-032, V-ADD |
-| INT-001 | — | ADR-013, ADR-024 | bootstrap, overlay, planning | IMP-001, IMP-023, IMP-028, IMP-032, IMP-033 | V-001, V-002, V-003, V-004, V-005, V-024, V-027, V-031, V-031-A, V-031-B, V-ADD |
-| INT-002 | — | ADR-016, ADR-024 | app, config, monitoring, planning, routing, streaming | IMP-001, IMP-002 | V-001, V-002, V-003, V-004, V-005, V-032, V-ADD |
+| INT-001 | — | ADR-013, ADR-024, ADR-036 | bootstrap, overlay, planning | IMP-001, IMP-023, IMP-028, IMP-032, IMP-033 | V-001, V-002, V-003, V-004, V-005, V-024, V-027, V-031, V-031-A, V-031-B, V-ADD |
+| INT-002 | — | ADR-016, ADR-024, ADR-036 | app, config, monitoring, planning, routing, streaming | IMP-001, IMP-002 | V-001, V-002, V-003, V-004, V-005, V-032, V-ADD |
 
 
 **Cobertura documental:** 40/40 entradas com ADR/componente/tarefa/teste;

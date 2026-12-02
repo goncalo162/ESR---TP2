@@ -1,0 +1,367 @@
+{
+  "test_version": "test-02",
+  "kind": "human",
+  "operator_self_reported": "Luis",
+  "started_at": "2026-12-02T21:11:21.466716+00:00",
+  "control_port": "REAL TCP v2 through bootstrap/OverlayNode/RoutingService",
+  "data_port": "REAL UDP OTT1 through StreamForwarder/UdpTransport/ClientRuntime/FrameAssembler",
+  "presenter": "Real StreamingClient; GUI C1 only in human mode; C2 always explicitly headless",
+  "fixture_media": false,
+  "processes": {
+    "B": {
+      "pid": 2129700,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-02/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "BOOTSTRAP",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T211121Z-d6bfd175/B.properties"
+      ],
+      "graphical_requested": false
+    },
+    "S1": {
+      "pid": 2129725,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-02/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "SERVER",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T211121Z-d6bfd175/S1.properties"
+      ],
+      "graphical_requested": false
+    },
+    "S2": {
+      "pid": 2130130,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-02/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "SERVER",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T211121Z-d6bfd175/S2.properties"
+      ],
+      "graphical_requested": false
+    },
+    "R": {
+      "pid": 2130228,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-02/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "RELAY",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T211121Z-d6bfd175/R.properties"
+      ],
+      "graphical_requested": false
+    },
+    "C2": {
+      "pid": 2130293,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-02/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "CLIENT",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T211121Z-d6bfd175/C2.properties"
+      ],
+      "graphical_requested": false
+    },
+    "C1": {
+      "pid": 2130348,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=false",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-02/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "CLIENT",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T211121Z-d6bfd175/C1.properties"
+      ],
+      "graphical_requested": true
+    }
+  },
+  "media": [
+    {
+      "alias": "A",
+      "path": "experiments/construction/025-video/test-02/media/a.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000001",
+      "server_id": "S1",
+      "title": "movie.Mjpeg (teaching resource)",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": null,
+        "original_media_metadata": null,
+        "playback_measured": null
+      },
+      "sha256": "ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca",
+      "bytes": 4269893,
+      "dimensions": [
+        384,
+        288
+      ],
+      "expected_full_file_frames": 500,
+      "records": "experiments/construction/011-video/test-01/A-frames.jsonl",
+      "records_sha256": "de8ee400ba251c009d63c67ebe86d3596cfb69f9803513e52458a31bd26421a3",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/a.Mjpeg",
+      "actual_sha256": "ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca",
+      "actual_frames": 500,
+      "actual_bytes": 4269893,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    },
+    {
+      "alias": "B",
+      "path": "experiments/construction/025-video/test-02/media/b.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000002",
+      "server_id": "S1",
+      "title": "Big Buck Bunny",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": 10,
+        "original_media_metadata": {
+          "container_duration_line": "Duration: 00:09:56.46, start: 0.000000, bitrate: 867 kb/s",
+          "source_video_stream_line": "Stream #0:0[0x1](und): Video: h264 (Constrained Baseline) (avc1 / 0x31637661), yuv420p(progressive), 320x180 [SAR 1:1 DAR 16:9], 702 kb/s, 24 fps, 24 tbr, 24 tbn (default)",
+          "note": "Source metadata reported by offline ffmpeg,not application playback measurement"
+        },
+        "playback_measured": null
+      },
+      "sha256": "ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f",
+      "bytes": 111255866,
+      "dimensions": [
+        640,
+        360
+      ],
+      "expected_full_file_frames": 5965,
+      "records": "experiments/construction/011-video/test-01/B-frames.jsonl",
+      "records_sha256": "edbb378392c7e73c878c176e672fa159a476d10f11a09f825d69fe565b26b265",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/b.Mjpeg",
+      "actual_sha256": "ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f",
+      "actual_frames": 5965,
+      "actual_bytes": 111255866,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    },
+    {
+      "alias": "C",
+      "path": "experiments/construction/025-video/test-02/media/c.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000003",
+      "server_id": "S2",
+      "title": "Sintel",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": 10,
+        "original_media_metadata": {
+          "container_duration_line": "Duration: 00:14:48.03, start: 0.000000, bitrate: 6137 kb/s",
+          "source_video_stream_line": "Stream #0:0(eng): Video: h264 (High), yuv420p(tv, bt709/unknown/unknown, progressive), 1280x544, SAR 1:1 DAR 40:17, 24 fps, 24 tbr, 1k tbn",
+          "note": "Source metadata reported by offline ffmpeg,not application playback measurement"
+        },
+        "playback_measured": null
+      },
+      "sha256": "d2a050894ced76969b2bafae669532141dccf770fa2352e9ac4d0a4374bed3ab",
+      "bytes": 167319819,
+      "dimensions": [
+        640,
+        360
+      ],
+      "expected_full_file_frames": 8880,
+      "records": "experiments/construction/011-video/test-01/C-frames.jsonl",
+      "records_sha256": "9e337cc094b0b9842058d9e3088971b32fed70adc7ec99038b561b29f627a148",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/c.Mjpeg",
+      "actual_sha256": "d2a050894ced76969b2bafae669532141dccf770fa2352e9ac4d0a4374bed3ab",
+      "actual_frames": 8880,
+      "actual_bytes": 167319819,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    },
+    {
+      "alias": "D",
+      "path": "experiments/construction/025-video/test-02/media/d.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000004",
+      "server_id": "S2",
+      "title": "Tears of Steel",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": 10,
+        "original_media_metadata": {
+          "container_duration_line": "Duration: 00:12:14.17, start: 0.000000, bitrate: 4055 kb/s",
+          "source_video_stream_line": "Stream #0:0[0x1](eng): Video: h264 (Main) (avc1 / 0x31637661), yuv420p(progressive), 1280x534 [SAR 1:1 DAR 640:267], 3857 kb/s, 24 fps, 24 tbr, 24 tbn (default)",
+          "note": "Source metadata reported by offline ffmpeg,not application playback measurement"
+        },
+        "playback_measured": null
+      },
+      "sha256": "c47ef9b41f05904e1bb6657424e2d88fe504e0925c0dffbdee85c58bf8c8e4cc",
+      "bytes": 176974550,
+      "dimensions": [
+        640,
+        360
+      ],
+      "expected_full_file_frames": 7342,
+      "records": "experiments/construction/011-video/test-01/D-frames.jsonl",
+      "records_sha256": "381dcbff4d8fea38dce50af4058ca509de0142ba9da2355056669ede308fa343",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/d.Mjpeg",
+      "actual_sha256": "c47ef9b41f05904e1bb6657424e2d88fe504e0925c0dffbdee85c58bf8c8e4cc",
+      "actual_frames": 7342,
+      "actual_bytes": 176974550,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    }
+  ],
+  "stages": [
+    {
+      "stage": 1,
+      "description": "JDK/JAR/fontes e quatro binários completos fixados por hash; leitura integral independente/EOF",
+      "technical_pass": true,
+      "human_confirmed": true,
+      "at": "2026-12-02T21:11:27.972871+00:00"
+    },
+    {
+      "stage": 2,
+      "description": "Seis JVMs reais, TCP v2/UDP localhost; catálogo A/B emS1 e C/D emS2. Human: janela real C1 com quatro entradas; C2 é headless.",
+      "technical_pass": true,
+      "human_confirmed": true,
+      "at": "2026-12-02T21:12:00.802538+00:00"
+    }
+  ],
+  "content_witnesses": [
+    {
+      "alias": "A",
+      "stream_id": "00000000-0000-4000-8000-000000000001",
+      "description": "o video esta a dar",
+      "at": "2026-12-02T21:12:18.463282+00:00",
+      "state": {
+        "phase": "PLAYING",
+        "selection": "00000000-0000-4000-8000-000000000001",
+        "epoch": "7be1cb9f-fc7c-4ab1-b7f3-dc35a09f8057",
+        "admitted": "00000000-0000-4000-8000-000000000001",
+        "consumer": "db7db280-e770-4e2b-afd6-43ccfd566907",
+        "grantRevision": "1",
+        "frames": "107",
+        "presented": "107",
+        "lastFrameSha256": "1171b3ea2097af417017046a3253f41575c51a699f74df34236b375a876ed70f",
+        "refused": "498",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": "true"
+      }
+    },
+    {
+      "alias": "B",
+      "stream_id": "00000000-0000-4000-8000-000000000002",
+      "description": "o video da mas existe cortes pelo meio onde diz stream indisponível",
+      "at": "2026-12-02T21:12:54.503032+00:00",
+      "state": {
+        "phase": "PLAYING",
+        "selection": "00000000-0000-4000-8000-000000000002",
+        "epoch": "7be1cb9f-fc7c-4ab1-b7f3-dc35a09f8057",
+        "admitted": "00000000-0000-4000-8000-000000000002",
+        "consumer": "334aaae3-ff0a-4c7e-b5f1-42bcdc3793ac",
+        "grantRevision": "2",
+        "frames": "288",
+        "presented": "288",
+        "lastFrameSha256": "dbb96f8ecb337f5d8a1792ca68c188edb0aa5185ad0ab2c912840d995e65e597",
+        "refused": "3686",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": "true"
+      }
+    }
+  ],
+  "technical_complete": false,
+  "manual_human_complete": false,
+  "G_GUI_human_evidence_complete": false,
+  "Test_approval": "pending",
+  "TASK_020_LOCAL_01": "OPEN",
+  "Waheed_review": "pending",
+  "integration": "pending",
+  "R17_initial_cause": "unknown",
+  "wrapper_exit": 1,
+  "tools_sha256": {
+    "run-checks.py": "90eb93dc29f1b959fe782ec703b22d92a022b9e299f7094f5215053671169e80",
+    "tools-manifest.json": "beba9cc362e740ab4967dea24f736b7d71731392870a7514492a7be861cf1ab2"
+  },
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-22.04.1-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-22.04.1-Ubuntu, mixed mode, sharing)\n",
+  "jar": {
+    "path": "experiments/construction/028-video/test-02/ott-streaming-1.0-SNAPSHOT.jar",
+    "sha256": "f3ff885e36ef5a796af1dcb5f74e77140d409ccd60edd7c0096f6b5e61448cbb",
+    "bytes": 754103
+  },
+  "fixed_manifest_sha256": "8c58d41a47f67bf388b32c52683ce2d7db7277f0aee82c2c2a17ad33f09317fe",
+  "source_POM_hashes_verified": 79,
+  "ports": {
+    "B": {
+      "control": 34233
+    },
+    "S1": {
+      "control": 60495,
+      "data": 38973
+    },
+    "S2": {
+      "control": 43389,
+      "data": 37943
+    },
+    "R": {
+      "control": 39821,
+      "data": 35309
+    },
+    "C1": {
+      "control": 52929,
+      "data": 60624
+    },
+    "C2": {
+      "control": 37239,
+      "data": 52763
+    }
+  },
+  "catalogs": {
+    "C1": [
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000001 origin=S1 title=A movie.Mjpeg (teaching resource) epoch=7be1cb9f-fc7c-4ab1-b7f3-dc35a09f8057 state=UNAVAILABLE remainingNanos=OptionalLong[7923432756] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000002 origin=S1 title=B Big Buck Bunny epoch=7be1cb9f-fc7c-4ab1-b7f3-dc35a09f8057 state=UNAVAILABLE remainingNanos=OptionalLong[7921572345] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000003 origin=S2 title=C Sintel epoch=2dbcb5ad-ac5c-4fbc-9f83-1a9f70e894ec state=UNAVAILABLE remainingNanos=OptionalLong[7903385819] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000004 origin=S2 title=D Tears of Steel epoch=2dbcb5ad-ac5c-4fbc-9f83-1a9f70e894ec state=UNAVAILABLE remainingNanos=OptionalLong[7918418540] local=false"
+    ],
+    "C2": [
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000001 origin=S1 title=A movie.Mjpeg (teaching resource) epoch=7be1cb9f-fc7c-4ab1-b7f3-dc35a09f8057 state=UNAVAILABLE remainingNanos=OptionalLong[7588794142] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000002 origin=S1 title=B Big Buck Bunny epoch=7be1cb9f-fc7c-4ab1-b7f3-dc35a09f8057 state=UNAVAILABLE remainingNanos=OptionalLong[7589943900] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000003 origin=S2 title=C Sintel epoch=2dbcb5ad-ac5c-4fbc-9f83-1a9f70e894ec state=UNAVAILABLE remainingNanos=OptionalLong[7572734789] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000004 origin=S2 title=D Tears of Steel epoch=2dbcb5ad-ac5c-4fbc-9f83-1a9f70e894ec state=UNAVAILABLE remainingNanos=OptionalLong[7581810048] local=false"
+    ]
+  },
+  "primary_failure": {
+    "type": "TimeoutError",
+    "detail": "C1 query deadline: video"
+  },
+  "cleanup_secondary": [],
+  "live_owned_processes": [],
+  "finished_at": "2026-12-02T21:13:16.847678+00:00"
+}

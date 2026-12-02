@@ -1,0 +1,19 @@
+--- before/run-checks.py
++++ after/run-checks.py
+@@ -98,6 +98,7 @@
+     run = TOOLS.parent / "producer-manual-runs" / (
+         datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:8])
+     run.mkdir(parents=True, exist_ok=False)
++    print("RUN_DIR=" + str(run.relative_to(ROOT)), flush=True)
+     report = {
+         "started_at": now(), "kind": args.kind, "operator_self_reported": args.operator,
+         "scope": "Producer library supplement;fixtures/clock/owner/demand/FramePort controlled;no TCP/UDP/GUI",
+@@ -173,7 +174,7 @@
+             audit_path = run / "producer-events.jsonl"
+             audit = [json.loads(row) for row in audit_path.read_text().splitlines()]
+             for row in audit[audit_cursor:]:
+-                if row["event"] in ["fixture", "source_read", "frame_offer", "expected_qualification_negative", "availability", "source_close"]:
++                if row["event"] in ["fixture", "source_read", "frame_offer", "expected_qualification_negative", "availability", "source_close", "pause_observed", "late_clock_one_attempt"]:
+                     print(json.dumps(row, ensure_ascii=False), flush=True)
+             audit_cursor = len(audit)
+             print("OBSERVED " + json.dumps(result["observed"], ensure_ascii=False), flush=True)

@@ -1,0 +1,1407 @@
+{
+  "test_version": "test-03",
+  "kind": "human",
+  "operator_self_reported": "Luis",
+  "started_at": "2026-12-02T22:19:59.618638+00:00",
+  "control_port": "REAL TCP v2 through bootstrap/OverlayNode/RoutingService",
+  "data_port": "REAL UDP OTT1 through StreamForwarder/UdpTransport/ClientRuntime/FrameAssembler",
+  "presenter": "Real StreamingClient; GUI C1 only in human mode; C2 always explicitly headless",
+  "fixture_media": false,
+  "processes": {
+    "B": {
+      "pid": 2585872,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "BOOTSTRAP",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T221959Z-72be67b2/B.properties"
+      ],
+      "graphical_requested": false
+    },
+    "S1": {
+      "pid": 2585933,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "SERVER",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T221959Z-72be67b2/S1.properties"
+      ],
+      "graphical_requested": false
+    },
+    "S2": {
+      "pid": 2585987,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "SERVER",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T221959Z-72be67b2/S2.properties"
+      ],
+      "graphical_requested": false
+    },
+    "R": {
+      "pid": 2586032,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "RELAY",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T221959Z-72be67b2/R.properties"
+      ],
+      "graphical_requested": false
+    },
+    "C2": {
+      "pid": 2586070,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=true",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "CLIENT",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T221959Z-72be67b2/C2.properties"
+      ],
+      "graphical_requested": false
+    },
+    "C1": {
+      "pid": 2586125,
+      "command": [
+        "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "-Xmx192m",
+        "-Djava.awt.headless=false",
+        "-cp",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+        "pt.uminho.esr.ott.app.OttApplication",
+        "--role",
+        "CLIENT",
+        "--config",
+        "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-runs/20261202T221959Z-72be67b2/C1.properties"
+      ],
+      "graphical_requested": true
+    }
+  },
+  "media": [
+    {
+      "alias": "A",
+      "path": "experiments/construction/025-video/test-02/media/a.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000001",
+      "server_id": "S1",
+      "title": "movie.Mjpeg (teaching resource)",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": null,
+        "original_media_metadata": null,
+        "playback_measured": null
+      },
+      "sha256": "ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca",
+      "bytes": 4269893,
+      "dimensions": [
+        384,
+        288
+      ],
+      "expected_full_file_frames": 500,
+      "records": "experiments/construction/011-video/test-01/A-frames.jsonl",
+      "records_sha256": "de8ee400ba251c009d63c67ebe86d3596cfb69f9803513e52458a31bd26421a3",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/a.Mjpeg",
+      "actual_sha256": "ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca",
+      "actual_frames": 500,
+      "actual_bytes": 4269893,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    },
+    {
+      "alias": "B",
+      "path": "experiments/construction/025-video/test-02/media/b.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000002",
+      "server_id": "S1",
+      "title": "Big Buck Bunny",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": 10,
+        "original_media_metadata": {
+          "container_duration_line": "Duration: 00:09:56.46, start: 0.000000, bitrate: 867 kb/s",
+          "source_video_stream_line": "Stream #0:0[0x1](und): Video: h264 (Constrained Baseline) (avc1 / 0x31637661), yuv420p(progressive), 320x180 [SAR 1:1 DAR 16:9], 702 kb/s, 24 fps, 24 tbr, 24 tbn (default)",
+          "note": "Source metadata reported by offline ffmpeg,not application playback measurement"
+        },
+        "playback_measured": null
+      },
+      "sha256": "ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f",
+      "bytes": 111255866,
+      "dimensions": [
+        640,
+        360
+      ],
+      "expected_full_file_frames": 5965,
+      "records": "experiments/construction/011-video/test-01/B-frames.jsonl",
+      "records_sha256": "edbb378392c7e73c878c176e672fa159a476d10f11a09f825d69fe565b26b265",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/b.Mjpeg",
+      "actual_sha256": "ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f",
+      "actual_frames": 5965,
+      "actual_bytes": 111255866,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    },
+    {
+      "alias": "C",
+      "path": "experiments/construction/025-video/test-02/media/c.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000003",
+      "server_id": "S2",
+      "title": "Sintel",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": 10,
+        "original_media_metadata": {
+          "container_duration_line": "Duration: 00:14:48.03, start: 0.000000, bitrate: 6137 kb/s",
+          "source_video_stream_line": "Stream #0:0(eng): Video: h264 (High), yuv420p(tv, bt709/unknown/unknown, progressive), 1280x544, SAR 1:1 DAR 40:17, 24 fps, 24 tbr, 1k tbn",
+          "note": "Source metadata reported by offline ffmpeg,not application playback measurement"
+        },
+        "playback_measured": null
+      },
+      "sha256": "d2a050894ced76969b2bafae669532141dccf770fa2352e9ac4d0a4374bed3ab",
+      "bytes": 167319819,
+      "dimensions": [
+        640,
+        360
+      ],
+      "expected_full_file_frames": 8880,
+      "records": "experiments/construction/011-video/test-01/C-frames.jsonl",
+      "records_sha256": "9e337cc094b0b9842058d9e3088971b32fed70adc7ec99038b561b29f627a148",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/c.Mjpeg",
+      "actual_sha256": "d2a050894ced76969b2bafae669532141dccf770fa2352e9ac4d0a4374bed3ab",
+      "actual_frames": 8880,
+      "actual_bytes": 167319819,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    },
+    {
+      "alias": "D",
+      "path": "experiments/construction/025-video/test-02/media/d.Mjpeg",
+      "stream_id": "00000000-0000-4000-8000-000000000004",
+      "server_id": "S2",
+      "title": "Tears of Steel",
+      "fps_metadata": {
+        "configuration": 10,
+        "preparation_requested": 10,
+        "original_media_metadata": {
+          "container_duration_line": "Duration: 00:12:14.17, start: 0.000000, bitrate: 4055 kb/s",
+          "source_video_stream_line": "Stream #0:0[0x1](eng): Video: h264 (Main) (avc1 / 0x31637661), yuv420p(progressive), 1280x534 [SAR 1:1 DAR 640:267], 3857 kb/s, 24 fps, 24 tbr, 24 tbn (default)",
+          "note": "Source metadata reported by offline ffmpeg,not application playback measurement"
+        },
+        "playback_measured": null
+      },
+      "sha256": "c47ef9b41f05904e1bb6657424e2d88fe504e0925c0dffbdee85c58bf8c8e4cc",
+      "bytes": 176974550,
+      "dimensions": [
+        640,
+        360
+      ],
+      "expected_full_file_frames": 7342,
+      "records": "experiments/construction/011-video/test-01/D-frames.jsonl",
+      "records_sha256": "381dcbff4d8fea38dce50af4058ca509de0142ba9da2355056669ede308fa343",
+      "actual_path": "/home/luis/ESR/ESR---TP2/experiments/construction/025-video/test-02/media/d.Mjpeg",
+      "actual_sha256": "c47ef9b41f05904e1bb6657424e2d88fe504e0925c0dffbdee85c58bf8c8e4cc",
+      "actual_frames": 7342,
+      "actual_bytes": 176974550,
+      "independent_index_all_frames": true,
+      "EOF": true,
+      "scan": "Independent Python integrity scan; not whole-file playback through VideoSource"
+    }
+  ],
+  "stages": [
+    {
+      "stage": 1,
+      "description": "JDK/JAR/fontes e quatro binários completos fixados por hash; leitura integral independente/EOF",
+      "technical_pass": true,
+      "human_confirmed": true,
+      "at": "2026-12-02T22:20:03.137619+00:00"
+    },
+    {
+      "stage": 2,
+      "description": "Seis JVMs reais, TCP v2/UDP localhost; catálogo A/B emS1 e C/D emS2. Human: janela real C1 com quatro entradas; C2 é headless.",
+      "technical_pass": true,
+      "human_confirmed": true,
+      "at": "2026-12-02T22:20:17.601921+00:00"
+    },
+    {
+      "stage": 3,
+      "description": "Quatro UUID reproduzidos porTCP/UDP; descrição visual de A/B/C/D só no modo human",
+      "technical_pass": true,
+      "human_confirmed": true,
+      "at": "2026-12-02T22:21:47.865606+00:00"
+    },
+    {
+      "stage": 4,
+      "description": "Ciclos de anúncios:mesma seleção/consumidor/época/grant,autoridade válida e PLAYING contínuo;observa a janela e responde nao se viste cortes",
+      "technical_pass": true,
+      "human_confirmed": true,
+      "at": "2026-12-02T22:22:23.061072+00:00"
+    }
+  ],
+  "content_witnesses": [
+    {
+      "alias": "A",
+      "stream_id": "00000000-0000-4000-8000-000000000001",
+      "description": "o video esta a ser reproduzido corretamente",
+      "at": "2026-12-02T22:20:44.753680+00:00",
+      "state": {
+        "phase": "PLAYING",
+        "authorityValid": "true",
+        "clientDetail": "WAITING_FRAME",
+        "selection": "00000000-0000-4000-8000-000000000001",
+        "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+        "admitted": "00000000-0000-4000-8000-000000000001",
+        "consumer": "e8e53cdc-3059-4a0b-a22a-6e91d857b86a",
+        "grantRevision": "1",
+        "frames": "270",
+        "presented": "270",
+        "lastFrameSha256": "4789c357d7a909aea3c93336c31dbca0da539013e9959869619305e179b10f24",
+        "refused": "0",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": "true"
+      }
+    },
+    {
+      "alias": "B",
+      "stream_id": "00000000-0000-4000-8000-000000000002",
+      "description": "o video esta a ser reproduzido corretamente",
+      "at": "2026-12-02T22:21:10.232111+00:00",
+      "state": {
+        "phase": "PLAYING",
+        "authorityValid": "true",
+        "clientDetail": "WAITING_FRAME",
+        "selection": "00000000-0000-4000-8000-000000000002",
+        "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+        "admitted": "00000000-0000-4000-8000-000000000002",
+        "consumer": "0e5c8da4-d69d-496e-99e7-30549c90aca5",
+        "grantRevision": "2",
+        "frames": "524",
+        "presented": "524",
+        "lastFrameSha256": "5bd83070d058106e498465a1b598a1e74038e8540a9321ed8e9dbf4450e715f4",
+        "refused": "0",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": "true"
+      }
+    },
+    {
+      "alias": "C",
+      "stream_id": "00000000-0000-4000-8000-000000000003",
+      "description": "o video esta a ser reproduzido corretamente",
+      "at": "2026-12-02T22:21:24.195157+00:00",
+      "state": {
+        "phase": "PLAYING",
+        "authorityValid": "true",
+        "clientDetail": "WAITING_FRAME",
+        "selection": "00000000-0000-4000-8000-000000000003",
+        "epoch": "7cde533f-d946-42eb-9ef4-6a8bb388e0b6",
+        "admitted": "00000000-0000-4000-8000-000000000003",
+        "consumer": "eec0954d-c158-4f63-b1d4-730ef6de7c5f",
+        "grantRevision": "3",
+        "frames": "662",
+        "presented": "662",
+        "lastFrameSha256": "3ae7b3f1e6cdfb0329e68ba2ac93baa603a6c86a24839b775b836a7db9e3855e",
+        "refused": "0",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": "true"
+      }
+    },
+    {
+      "alias": "D",
+      "stream_id": "00000000-0000-4000-8000-000000000004",
+      "description": "o video esta a ser reproduzido corretamente",
+      "at": "2026-12-02T22:21:39.418988+00:00",
+      "state": {
+        "phase": "PLAYING",
+        "authorityValid": "true",
+        "clientDetail": "WAITING_FRAME",
+        "selection": "00000000-0000-4000-8000-000000000004",
+        "epoch": "7cde533f-d946-42eb-9ef4-6a8bb388e0b6",
+        "admitted": "00000000-0000-4000-8000-000000000004",
+        "consumer": "395d20b8-fead-4cbf-b482-c7a2730f1f08",
+        "grantRevision": "4",
+        "frames": "813",
+        "presented": "813",
+        "lastFrameSha256": "dd2930fd3b093eb461afa14365a3379e480c86afc07b738e5d8eb276fedc9110",
+        "refused": "0",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": "true"
+      }
+    }
+  ],
+  "technical_complete": false,
+  "manual_human_complete": false,
+  "G_GUI_human_evidence_complete": false,
+  "Test_approval": "pending",
+  "TASK_020_LOCAL_01": "OPEN",
+  "Waheed_review": "pending",
+  "integration": "pending",
+  "R17_initial_cause": "unknown",
+  "wrapper_exit": 1,
+  "tools_sha256": {
+    "run-checks.py": "8fcadd21baed5a11dc6798885ff3b9f7f2a1888495f4376dd1bfb1d328131be2",
+    "tools-manifest.json": "62ec66042d219c3487757ee15930410c14ae98546efe4c7c9cb2844cd8ad1da0"
+  },
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-22.04.1-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-22.04.1-Ubuntu, mixed mode, sharing)\n",
+  "jar": {
+    "path": "experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+    "sha256": "990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0",
+    "bytes": 755852
+  },
+  "fixed_manifest_sha256": "e61f349a4982a4eaaf3f835295c0e0dd60784b65e83703679ce6c462827e53bb",
+  "source_POM_hashes_verified": 79,
+  "ports": {
+    "B": {
+      "control": 37239
+    },
+    "S1": {
+      "control": 35379,
+      "data": 37186
+    },
+    "S2": {
+      "control": 49911,
+      "data": 49439
+    },
+    "R": {
+      "control": 45827,
+      "data": 55945
+    },
+    "C1": {
+      "control": 39939,
+      "data": 39353
+    },
+    "C2": {
+      "control": 39791,
+      "data": 34794
+    }
+  },
+  "catalogs": {
+    "C1": [
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000001 origin=S1 title=A movie.Mjpeg (teaching resource) epoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b state=UNAVAILABLE remainingNanos=OptionalLong[7913196126] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000002 origin=S1 title=B Big Buck Bunny epoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b state=UNAVAILABLE remainingNanos=OptionalLong[7912125896] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000003 origin=S2 title=C Sintel epoch=7cde533f-d946-42eb-9ef4-6a8bb388e0b6 state=UNAVAILABLE remainingNanos=OptionalLong[7899965006] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000004 origin=S2 title=D Tears of Steel epoch=7cde533f-d946-42eb-9ef4-6a8bb388e0b6 state=UNAVAILABLE remainingNanos=OptionalLong[7908422249] local=false"
+    ],
+    "C2": [
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000001 origin=S1 title=A movie.Mjpeg (teaching resource) epoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b state=UNAVAILABLE remainingNanos=OptionalLong[7557577447] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000002 origin=S1 title=B Big Buck Bunny epoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b state=UNAVAILABLE remainingNanos=OptionalLong[7558704827] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000003 origin=S2 title=C Sintel epoch=7cde533f-d946-42eb-9ef4-6a8bb388e0b6 state=UNAVAILABLE remainingNanos=OptionalLong[7539823067] local=false",
+      "CATALOG_STREAM stream=00000000-0000-4000-8000-000000000004 origin=S2 title=D Tears of Steel epoch=7cde533f-d946-42eb-9ef4-6a8bb388e0b6 state=UNAVAILABLE remainingNanos=OptionalLong[7548526930] local=false"
+    ]
+  },
+  "announcement_continuity": {
+    "before": {
+      "phase": "PLAYING",
+      "authorityValid": "true",
+      "clientDetail": "WAITING_FRAME",
+      "selection": "00000000-0000-4000-8000-000000000001",
+      "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+      "admitted": "00000000-0000-4000-8000-000000000001",
+      "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+      "grantRevision": "5",
+      "frames": "899",
+      "presented": "899",
+      "lastFrameSha256": "d8c7101ea2e75b713813fe46383ffdcc7908397f42e6a29598f373505b4f6238",
+      "refused": "0",
+      "queued": "0",
+      "workerTerminated": "false",
+      "coordinatorTerminated": "false",
+      "graphical": "true"
+    },
+    "samples": [
+      {
+        "at": "2026-12-02T22:21:48.032511+00:00",
+        "elapsed_seconds": 0.002064206997602014,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "899",
+          "presented": "899",
+          "lastFrameSha256": "d8c7101ea2e75b713813fe46383ffdcc7908397f42e6a29598f373505b4f6238",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:48.182680+00:00",
+        "elapsed_seconds": 0.1522439979999035,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "900",
+          "presented": "900",
+          "lastFrameSha256": "174d090a3be64be99cf34d073ffc90a4c333d768758812e602530f251530a6d2",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:48.332913+00:00",
+        "elapsed_seconds": 0.30251636499815504,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "902",
+          "presented": "902",
+          "lastFrameSha256": "da732bf3b4eaee6b6b6f5724973cc69c436e279604e5e86854d091a6d741f205",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:48.482269+00:00",
+        "elapsed_seconds": 0.45182081799794105,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "903",
+          "presented": "903",
+          "lastFrameSha256": "ba086ad462c89d554a4b1ad116282634f3004eec8470ec8edde40d979abc0440",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:48.632769+00:00",
+        "elapsed_seconds": 0.6023266769989277,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "905",
+          "presented": "905",
+          "lastFrameSha256": "c8b72e5335448355209f611f1aeb72310bfbe1c2ef02f1a7e10ded243dccb04c",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:48.783457+00:00",
+        "elapsed_seconds": 0.7530426880002778,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "906",
+          "presented": "906",
+          "lastFrameSha256": "750e1b699467e4aa345614d5d5fffc4338cb336543d00647abd59bf31cb17855",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:48.932142+00:00",
+        "elapsed_seconds": 0.9016890009988856,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "908",
+          "presented": "908",
+          "lastFrameSha256": "552bee3982ed632a2488865f3cc4dccf756280642bc2a0b91babd149fb1f2ebc",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:49.082789+00:00",
+        "elapsed_seconds": 1.052349513000081,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "909",
+          "presented": "909",
+          "lastFrameSha256": "f565690accc6d1d35b802259bba997623be054536f0be9aa3ad2deb537f63085",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:49.233009+00:00",
+        "elapsed_seconds": 1.2025710979978612,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "911",
+          "presented": "911",
+          "lastFrameSha256": "0a03dd7d7cac046eabfe43ab993f57a91f4f6961e0beecec1ed3f3da2b044706",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:49.382753+00:00",
+        "elapsed_seconds": 1.3523385679982312,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "912",
+          "presented": "912",
+          "lastFrameSha256": "6617a3f9982b28c1eae6531a30bdf724a0ad71a93be905539fd9e72793d1501b",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:49.533315+00:00",
+        "elapsed_seconds": 1.5028840609993495,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "914",
+          "presented": "914",
+          "lastFrameSha256": "6dbe344be6cd39bf01ba870022e5e22a19d1e5b6507d58c751210ae18f877243",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:49.683099+00:00",
+        "elapsed_seconds": 1.6526494120007555,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "915",
+          "presented": "915",
+          "lastFrameSha256": "3b39a3d88042224ea5644b5ed70fba3ebc5067ac1db7fd9a952fac11f3244927",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:49.832697+00:00",
+        "elapsed_seconds": 1.8022638799993729,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "917",
+          "presented": "917",
+          "lastFrameSha256": "82c5796b1e689f2c5d9b412811335d6f673d47256bfbc8e011a4f2873c020cff",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:49.981299+00:00",
+        "elapsed_seconds": 1.950839081997401,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "918",
+          "presented": "918",
+          "lastFrameSha256": "ea1fa11efb66f3d211252ff9e8a9ec2470331f44e8539f0013524c79afc1c1e7",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:50.133143+00:00",
+        "elapsed_seconds": 2.102703508000559,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "920",
+          "presented": "920",
+          "lastFrameSha256": "9f8620e01513285c1300c936fcf9d9c4549a6224dc49565a3cd26d7a97bb033f",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:50.282991+00:00",
+        "elapsed_seconds": 2.2525501630007057,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "921",
+          "presented": "921",
+          "lastFrameSha256": "3df87170b0f219994adc0d11d914c7ec79da79b73613c91a837b2ce1c1f035c3",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:50.432664+00:00",
+        "elapsed_seconds": 2.402218871000514,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "923",
+          "presented": "923",
+          "lastFrameSha256": "07a730f57c6f3df75d304477fcd5e59e71a032c82c099660db11cc90dab0edab",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:50.581207+00:00",
+        "elapsed_seconds": 2.5507473689976905,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "924",
+          "presented": "924",
+          "lastFrameSha256": "7604c8e29e16bdfd0001e6c1ad14adcd9a1ace182eb6b5ad12c5f0e6d3d61d31",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:50.733161+00:00",
+        "elapsed_seconds": 2.702723397000227,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "926",
+          "presented": "926",
+          "lastFrameSha256": "fff200dc91a2a6dfaf3f77c13a7d74f12d8cffac1f97ba35101959cf6152c00a",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:50.882760+00:00",
+        "elapsed_seconds": 2.8523201089992654,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "927",
+          "presented": "927",
+          "lastFrameSha256": "b79b6590eb79370ca5b60e937e1975831005edb1336253584e7504aa71e91b2b",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:51.032718+00:00",
+        "elapsed_seconds": 3.0022789299982833,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "929",
+          "presented": "929",
+          "lastFrameSha256": "f1ac6c28fdc0ccbfce8e7e81e6e85c2889fb3a3e78e4f77cf16cbf33692b4f7d",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:51.182745+00:00",
+        "elapsed_seconds": 3.1523402530001476,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "930",
+          "presented": "930",
+          "lastFrameSha256": "e3be6a43667c405d97847b852478899d9df5a4ff930e43f8085b22382bb60e98",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:51.332670+00:00",
+        "elapsed_seconds": 3.3022326579994115,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "932",
+          "presented": "932",
+          "lastFrameSha256": "b5eaacf011025ce89a7a476f3acec5cb3e120fd4a843ec4bacab5e9242b1dbcc",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:51.483328+00:00",
+        "elapsed_seconds": 3.4529167679975217,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "933",
+          "presented": "933",
+          "lastFrameSha256": "0f185e9030b910e53c4b16b948c07f68609ffe5cd2f9ae588b49bcda5e3d7c27",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:51.633345+00:00",
+        "elapsed_seconds": 3.6029166869993787,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "935",
+          "presented": "935",
+          "lastFrameSha256": "0feb86142a71e59e9f8d8cedf5392b41ad0472136290747af8eae2afbc5dc96e",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:51.782824+00:00",
+        "elapsed_seconds": 3.7524235719974968,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "936",
+          "presented": "936",
+          "lastFrameSha256": "9d6966e9f40f39d70e4b01e8d7ce3e4a7285291a4fc576374b1f673ba8dff9f7",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:51.932928+00:00",
+        "elapsed_seconds": 3.902490410997416,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "938",
+          "presented": "938",
+          "lastFrameSha256": "7df7078940d9800d8fc51c0ae614dff53a722832ab9d9346978c732ea569089d",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:52.083343+00:00",
+        "elapsed_seconds": 4.052910262998921,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "939",
+          "presented": "939",
+          "lastFrameSha256": "dd6dfd6d1d64e341a230cf30808faad9b85d6a0bc1ed399911a784854af1b178",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:52.233414+00:00",
+        "elapsed_seconds": 4.2029767309977615,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "941",
+          "presented": "941",
+          "lastFrameSha256": "ccc671e096be2950ac77e1fbeb8b549dd76e8c6dff8de356cfd7e70f3a9f72be",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:52.381381+00:00",
+        "elapsed_seconds": 4.3509205099981045,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "942",
+          "presented": "942",
+          "lastFrameSha256": "109578ba8f3d3ccad505b7f3899829df65a5674feee2acc55a78e4868940ab2a",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:52.531796+00:00",
+        "elapsed_seconds": 4.501347867000732,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "944",
+          "presented": "944",
+          "lastFrameSha256": "e04037f677b90b07487838dad617eafb2c6232c15144bb3bfbe5520ae30f34f1",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:52.681230+00:00",
+        "elapsed_seconds": 4.650781484997424,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "945",
+          "presented": "945",
+          "lastFrameSha256": "e1f5b3db0ec426190d886edb4f17d4488862b165cba1afdb1f155d9a81f8037c",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:52.831620+00:00",
+        "elapsed_seconds": 4.801166556997487,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "947",
+          "presented": "947",
+          "lastFrameSha256": "22823780673d81dee1989dfa8573e44e9900e3e69d890dee0fc679d15395f9fd",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:52.981603+00:00",
+        "elapsed_seconds": 4.951149050997628,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "948",
+          "presented": "948",
+          "lastFrameSha256": "35869c3c41130722867049557b7c93a17be642210ea60e90220fc4b03bcc77b6",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:53.133474+00:00",
+        "elapsed_seconds": 5.103073840000434,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "950",
+          "presented": "950",
+          "lastFrameSha256": "f5c5ca4f34a7a0fa5711e01335cbb1907e36193f565ca39351b144114850a68e",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:53.281186+00:00",
+        "elapsed_seconds": 5.250725830999727,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "951",
+          "presented": "951",
+          "lastFrameSha256": "9b2e701ba672bbdf4baa519a7271ee0393d7e099f097ba9655062fe601a02269",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:53.432837+00:00",
+        "elapsed_seconds": 5.402397584999562,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "953",
+          "presented": "953",
+          "lastFrameSha256": "66a5336073f54333715f78748f656e2b8ea926d990e3e6369ce6406bbb209f89",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:53.583199+00:00",
+        "elapsed_seconds": 5.552756798999326,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "954",
+          "presented": "954",
+          "lastFrameSha256": "0017bd44dbea377fb815d8260ba851a578192a0db2528d537d37cbd3618fb049",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:53.733516+00:00",
+        "elapsed_seconds": 5.703102620998834,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "956",
+          "presented": "956",
+          "lastFrameSha256": "5c700299fc5b64ba88bb18427fd3109d758e03a0609ab308e7a22574821dc355",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:53.883510+00:00",
+        "elapsed_seconds": 5.853091155000584,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "957",
+          "presented": "957",
+          "lastFrameSha256": "9e5cc59069c904729abdb84c8f87dca24256fd206bc9e75f393df60264626af8",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      },
+      {
+        "at": "2026-12-02T22:21:54.033413+00:00",
+        "elapsed_seconds": 6.00299372399968,
+        "state": {
+          "phase": "PLAYING",
+          "authorityValid": "true",
+          "clientDetail": "WAITING_FRAME",
+          "selection": "00000000-0000-4000-8000-000000000001",
+          "epoch": "6ab97092-36dd-4fdd-9d5b-c30bb5472f9b",
+          "admitted": "00000000-0000-4000-8000-000000000001",
+          "consumer": "6f13b0be-cdba-4097-a124-7d9088702825",
+          "grantRevision": "5",
+          "frames": "959",
+          "presented": "959",
+          "lastFrameSha256": "dbadabc680f50150ecd0d89e9be5441a0090bc7d8aa0364e0b4af80be3274a60",
+          "refused": "0",
+          "queued": "0",
+          "workerTerminated": "false",
+          "coordinatorTerminated": "false",
+          "graphical": "true"
+        }
+      }
+    ],
+    "control_traffic": [
+      {
+        "log_sequence": 946,
+        "kind": "announcement",
+        "generation": 53,
+        "raw": "EVENT node=C1 instance=90d94179-51e1-43fa-94e1-b7d6f4f4322d Received[session=Session[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, connectionId=4c0db07a-ead6-4bd8-b17e-ef8d78e91070, endpoint=Endpoint[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, host=127.0.0.1, controlPort=45827, dataPort=55945, role=RELAY]], message=ControlMessage[version=2, type=STREAM_ANNOUNCE, requestId=2fd98d81-7df4-44d2-b97d-4422c4fcad1a, senderId=R, senderInstance=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, payload=Announcement[stream=StreamInfo[streamId=00000000-0000-4000-8000-000000000001, serverId=S1, title=A movie.Mjpeg (teaching resource), codec=1, fps=10, serverEpoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b], announceSeq=53, costMicros=1845, path=[S1, R]]]]"
+      },
+      {
+        "log_sequence": 957,
+        "kind": "withdrawal",
+        "generation": 53,
+        "raw": "EVENT node=C1 instance=90d94179-51e1-43fa-94e1-b7d6f4f4322d Received[session=Session[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, connectionId=4c0db07a-ead6-4bd8-b17e-ef8d78e91070, endpoint=Endpoint[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, host=127.0.0.1, controlPort=45827, dataPort=55945, role=RELAY]], message=ControlMessage[version=2, type=STREAM_WITHDRAW, requestId=0aaeabc7-e754-4970-8645-f4d108c11797, senderId=R, senderInstance=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, payload=Withdrawal[streamId=00000000-0000-4000-8000-000000000001, serverEpoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b, announceSeq=53]]]"
+      },
+      {
+        "log_sequence": 973,
+        "kind": "announcement",
+        "generation": 54,
+        "raw": "EVENT node=C1 instance=90d94179-51e1-43fa-94e1-b7d6f4f4322d Received[session=Session[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, connectionId=4c0db07a-ead6-4bd8-b17e-ef8d78e91070, endpoint=Endpoint[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, host=127.0.0.1, controlPort=45827, dataPort=55945, role=RELAY]], message=ControlMessage[version=2, type=STREAM_ANNOUNCE, requestId=9420aeb6-400d-4901-82ab-f6e2925d6410, senderId=R, senderInstance=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, payload=Announcement[stream=StreamInfo[streamId=00000000-0000-4000-8000-000000000001, serverId=S1, title=A movie.Mjpeg (teaching resource), codec=1, fps=10, serverEpoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b], announceSeq=54, costMicros=1775, path=[S1, R]]]]"
+      },
+      {
+        "log_sequence": 984,
+        "kind": "withdrawal",
+        "generation": 54,
+        "raw": "EVENT node=C1 instance=90d94179-51e1-43fa-94e1-b7d6f4f4322d Received[session=Session[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, connectionId=4c0db07a-ead6-4bd8-b17e-ef8d78e91070, endpoint=Endpoint[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, host=127.0.0.1, controlPort=45827, dataPort=55945, role=RELAY]], message=ControlMessage[version=2, type=STREAM_WITHDRAW, requestId=5b492cef-986b-4686-bb18-37d6a55a1983, senderId=R, senderInstance=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, payload=Withdrawal[streamId=00000000-0000-4000-8000-000000000001, serverEpoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b, announceSeq=54]]]"
+      },
+      {
+        "log_sequence": 1002,
+        "kind": "announcement",
+        "generation": 55,
+        "raw": "EVENT node=C1 instance=90d94179-51e1-43fa-94e1-b7d6f4f4322d Received[session=Session[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, connectionId=4c0db07a-ead6-4bd8-b17e-ef8d78e91070, endpoint=Endpoint[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, host=127.0.0.1, controlPort=45827, dataPort=55945, role=RELAY]], message=ControlMessage[version=2, type=STREAM_ANNOUNCE, requestId=f84e276d-1134-46fb-bd5e-4e2c698f025f, senderId=R, senderInstance=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, payload=Announcement[stream=StreamInfo[streamId=00000000-0000-4000-8000-000000000001, serverId=S1, title=A movie.Mjpeg (teaching resource), codec=1, fps=10, serverEpoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b], announceSeq=55, costMicros=1720, path=[S1, R]]]]"
+      },
+      {
+        "log_sequence": 1012,
+        "kind": "announcement",
+        "generation": 55,
+        "raw": "EVENT node=C1 instance=90d94179-51e1-43fa-94e1-b7d6f4f4322d Received[session=Session[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, connectionId=4c0db07a-ead6-4bd8-b17e-ef8d78e91070, endpoint=Endpoint[nodeId=R, instanceId=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, host=127.0.0.1, controlPort=45827, dataPort=55945, role=RELAY]], message=ControlMessage[version=2, type=STREAM_ANNOUNCE, requestId=7b79c63d-e8ae-4483-9c04-aa36fbbe1268, senderId=R, senderInstance=2d4c80f6-4b1f-4b35-887c-ee16a99d37aa, payload=Announcement[stream=StreamInfo[streamId=00000000-0000-4000-8000-000000000001, serverId=S1, title=A movie.Mjpeg (teaching resource), codec=1, fps=10, serverEpoch=6ab97092-36dd-4fdd-9d5b-c30bb5472f9b], announceSeq=55, costMicros=1492, path=[S1, R]]]]"
+      }
+    ],
+    "distinct_announcement_generations": [
+      53,
+      54,
+      55
+    ],
+    "required_generations": 3,
+    "observation_cap_seconds": 12,
+    "minimum_seconds": 6,
+    "play_requests_before": 5,
+    "play_requests_after": 5,
+    "scope": "VIDEO authorityValid revalidates current owner grant/confirmation/lease;owner lease/context internals are not separately serialized by CLI.",
+    "technical_pass": true
+  },
+  "primary_failure": {
+    "type": "TimeoutError",
+    "detail": "C1 query deadline: video"
+  },
+  "cleanup_secondary": [],
+  "live_owned_processes": [],
+  "finished_at": "2026-12-02T22:23:11.179031+00:00"
+}

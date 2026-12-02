@@ -1,0 +1,14 @@
+{
+  "recorded_at": "2026-12-02T15:20:47.327826+00:00",
+  "status": "reproduced failure preserved",
+  "log": "experiments/construction/028-video/implement-01/integration-01.log",
+  "process_run": "29a35026-92b9-4459-b4cb-0fa51b25920d",
+  "symptom": "C1 Play requested=false for every request; no successful admission",
+  "cause": "ClientRuntime.applyProjection invokes StreamCatalog.Snapshot.visibleAt with later time; that approved API explicitly removes selected metric/upstream for any positive age. StreamingClient.available requires a metric. The source-only unit test does not expose this.",
+  "patch": "Consume the owner-published catalog projection directly; current grant/lease/provenance still revalidated separately at packet retention and frame delivery. Do not edit StreamCatalog/StreamingClient or loosen tests/timeouts.",
+  "sources_sha256": {
+    "Projeto/src/main/java/pt/uminho/esr/ott/app/ClientRuntime.java": "bb8ad73198c84e5fae61f058c48769cc21e970437107c31a4ad924fa390779a5",
+    "Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamCatalog.java": "e6952dcaa4456a2307f109a97c4ef4a85f1f9a4102909e27052f1ced764ca9d2",
+    "Projeto/src/test/java/pt/uminho/esr/ott/integration/MultiStreamIntegrationTest.java": "c6b28a0f500a423395266e279a49a9432a38a3f2383c897dc2ab17e958f78239"
+  }
+}

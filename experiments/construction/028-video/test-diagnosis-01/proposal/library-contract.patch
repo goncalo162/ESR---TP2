@@ -1,0 +1,308 @@
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java
+@@ -408,6 +408,39 @@
+         }
+     }
+ 
++
++
++    @Test
++    void I07_authoritativeContextContinuesThroughCatalogOscillationUntilLeaseExpires() throws Exception
++    {
++        try(var rig = new Rig(true, true, cause -> { }, StreamingClient.CatalogPolicy.TRUST_CONFIRMED_CONTEXT))
++        {
++            rig.confirmRemote();
++            rig.emit(jpeg(48));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 1);
++            var context = rig.runtime.assemblySnapshot().orElseThrow().context().orElseThrow();
++            var grant = rig.router.snapshot().clientGrants().get(STREAM);
++            rig.withdrawParent(2);
++            rig.until(() -> !rig.runtime.client().snapshot().catalog().containsKey(STREAM));
++            assertTrue(grant.validAt(rig.router.snapshot(), rig.clock.get()));
++            rig.emit(jpeg(64));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 2);
++            assertEquals(StreamingClient.Phase.PLAYING, rig.runtime.client().snapshot().phase());
++            assertSame(context, rig.runtime.assemblySnapshot().orElseThrow().context().orElseThrow());
++            rig.announceNextParent(3);
++            rig.emit(jpeg(96));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 3);
++            assertSame(context, rig.runtime.assemblySnapshot().orElseThrow().context().orElseThrow());
++            assertSame(grant, rig.router.snapshot().clientGrants().get(STREAM));
++            assertEquals(1, rig.receipts.size());
++            assertEquals(1, rig.messages.stream().filter(message -> message.type() == MessageType.ACTIVATE).count());
++            rig.clock.set(Duration.ofSeconds(6).toNanos());
++            rig.runtime.warmup(hosts -> { });
++            rig.until(() -> rig.runtime.client().snapshot().phase() == StreamingClient.Phase.UNAVAILABLE);
++            assertFalse(rig.runtime.deliver(rig.envelopes.getFirst()));
++            assertTrue(rig.runtime.assemblySnapshot().orElseThrow().context().isEmpty());
++        }
++    }
+ 
+ 
+     @Test
+@@ -916,6 +949,11 @@
+ 
+         Rig(boolean runtime, boolean remote, Consumer<Throwable> fatal)
+         {
++            this(runtime, remote, fatal, StreamingClient.CatalogPolicy.REQUIRE_CATALOG);
++        }
++
++        Rig(boolean runtime, boolean remote, Consumer<Throwable> fatal, StreamingClient.CatalogPolicy policy)
++        {
+             router = new RoutingService(config(!remote), remote ? new UUID(3, 1) : EPOCH, owner,
+                     (session, message) ->
+                     {
+@@ -926,7 +964,7 @@
+                     new RoutingTable.Limits(64, 256, 63, 8));
+             owner.run(router::start);
+             owner.drain();
+-            this.runtime = runtime ? new ClientRuntime(config(false), clock::get, fatal, false) : null;
++            this.runtime = runtime ? new ClientRuntime(config(false), clock::get, fatal, false, policy) : null;
+             if(runtime)
+             {
+                 this.runtime.authorization(router::snapshot);
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java
+@@ -202,6 +202,37 @@
+             Selection selected = r.client.snapshot().selection().orElseThrow();
+             Context recovered = r.client.confirm(selected, 1, EPOCH).orElseThrow();
+             assertTrue(r.client.offer(recovered, frame(A, EPOCH, 1, GRAY)));
++            assertEquals(1, r.control.calls.size());
++        }
++    }
++
++
++    @Test
++    void U08_trustedContextSurvivesCatalogLossButNotExplicitRevocation()
++    {
++        try(Rig r = new Rig(VideoPlayerTest::reader, CatalogPolicy.TRUST_CONFIRMED_CONTEXT))
++        {
++            Context first = r.activate(A);
++            r.client.offer(first, frame(A, EPOCH, 0, GRAY));
++            r.client.decodeOne();
++            r.ui.drain();
++            var image = r.image;
++            r.client.publishCatalog(1, catalog(false));
++            r.ui.drain();
++            assertSame(image, r.image);
++            assertEquals(Phase.PLAYING, r.client.snapshot().phase());
++            assertFalse(r.client.play(B), "Catalog still gates new selection");
++            assertTrue(r.client.offer(first, frame(A, EPOCH, 1, GRAY)));
++            r.client.decodeOne();
++            r.ui.drain();
++            assertEquals(1, r.client.snapshot().lastPresented());
++            assertTrue(r.client.revoke(first));
++            r.ui.drain();
++            assertEquals(Phase.UNAVAILABLE, r.client.snapshot().phase());
++            assertFalse(r.client.offer(first, frame(A, EPOCH, 2, GRAY)));
++            Context replacement = r.client.confirm(r.client.snapshot().selection().orElseThrow(), 1, EPOCH).orElseThrow();
++            assertFalse(r.client.offer(first, frame(A, EPOCH, 3, GRAY)));
++            assertFalse(r.client.offer(replacement, frame(A, EPOCH, 1, GRAY)));
+             assertEquals(1, r.control.calls.size());
+         }
+     }
+@@ -964,8 +995,13 @@
+ 
+         Rig(ReaderFactory factory)
+         {
++            this(factory, CatalogPolicy.REQUIRE_CATALOG);
++        }
++
++        Rig(ReaderFactory factory, CatalogPolicy policy)
++        {
+             client = new StreamingClient(control, ui, (snapshot, value) -> image = value,
+-                    Duration.ofSeconds(1), time::get, factory, false);
++                    Duration.ofSeconds(1), time::get, factory, false, policy);
+             client.publishCatalog(0, catalog(true));
+         }
+ 
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/app/ClientRuntime.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/app/ClientRuntime.java
+@@ -46,6 +46,7 @@
+     private final Duration shutdownTimeout;
+     private final FrameAssembler.Limits limits;
+     private final StreamingClient client;
++    private final StreamingClient.CatalogPolicy catalogPolicy;
+     private final Thread coordinator;
+     private final boolean graphical;
+     private final AtomicLong delivered = new AtomicLong();
+@@ -76,13 +77,22 @@
+ 
+     ClientRuntime(NodeConfiguration configuration, LongSupplier clock, Consumer<Throwable> fatal)
+     {
+-        this(configuration, clock, fatal, !GraphicsEnvironment.isHeadless());
++        this(configuration, clock, fatal, !GraphicsEnvironment.isHeadless(),
++                StreamingClient.CatalogPolicy.TRUST_CONFIRMED_CONTEXT);
+     }
+ 
+ 
+     ClientRuntime(NodeConfiguration configuration, LongSupplier clock, Consumer<Throwable> fatal,
+             boolean graphical)
+     {
++        this(configuration, clock, fatal, graphical, StreamingClient.CatalogPolicy.REQUIRE_CATALOG);
++    }
++
++
++    ClientRuntime(NodeConfiguration configuration, LongSupplier clock, Consumer<Throwable> fatal,
++            boolean graphical, StreamingClient.CatalogPolicy catalogPolicy)
++    {
++        this.catalogPolicy = Objects.requireNonNull(catalogPolicy);
+         this.clock = Objects.requireNonNull(clock);
+         this.fatal = Objects.requireNonNull(fatal);
+         this.graphical = graphical;
+@@ -96,9 +106,9 @@
+             try
+             {
+                 if(SwingUtilities.isEventDispatchThread())
+-                    player.set(VideoPlayer.openOnEdt(this::request, shutdownTimeout));
++                    player.set(VideoPlayer.openOnEdt(this::request, shutdownTimeout, catalogPolicy));
+                 else
+-                    SwingUtilities.invokeAndWait(() -> player.set(VideoPlayer.openOnEdt(this::request, shutdownTimeout)));
++                    SwingUtilities.invokeAndWait(() -> player.set(VideoPlayer.openOnEdt(this::request, shutdownTimeout, catalogPolicy)));
+             }
+             catch(InterruptedException interrupted)
+             {
+@@ -111,7 +121,7 @@
+             }
+             client = player.get().client();
+         }else{
+-            client = new StreamingClient(this::request, VideoPlayer.swingUi(), (state, image) -> { }, shutdownTimeout);
++            client = new StreamingClient(this::request, VideoPlayer.swingUi(), (state, image) -> { }, shutdownTimeout, catalogPolicy);
+         }
+         coordinator = new Thread(this::run, "ott-client-coordinator");
+         coordinator.setDaemon(true);
+@@ -289,7 +299,8 @@
+         }
+         var state = client.snapshot();
+         var next = state.admitted()
+-                .filter(selection -> Optional.ofNullable(state.catalog().get(selection.streamId()))
++                .filter(selection -> catalogPolicy == StreamingClient.CatalogPolicy.TRUST_CONFIRMED_CONTEXT
++                        || Optional.ofNullable(state.catalog().get(selection.streamId()))
+                         .filter(entry -> entry.metric().isPresent()).isPresent())
+                 .map(selection -> value.snapshot().clientGrants().get(selection.streamId()))
+                 .filter(this::current).orElse(null);
+@@ -564,7 +575,9 @@
+     String status()
+     {
+         var state = client.snapshot();
+-        return "VIDEO phase=" + state.phase() + " selection="
++        return "VIDEO phase=" + state.phase()
++                + " authorityValid=" + current(active)
++                + " clientDetail=" + state.detail().replaceAll("[^A-Za-z0-9_:-]", "_") + " selection="
+                 + state.selection().map(selection -> selection.streamId().toString()).orElse("NONE")
+                 + " epoch=" + state.serverEpoch().map(Object::toString).orElse("NONE")
+                 + " admitted=" + state.admitted().map(selection -> selection.streamId().toString()).orElse("NONE")
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java
+@@ -34,6 +34,7 @@
+     private final ControlPort control;
+     private final UiPort ui;
+     private final View view;
++    private final CatalogPolicy catalogPolicy;
+     private final ReaderFactory readers;
+     private final LongSupplier clock;
+     private final long shutdownNanos;
+@@ -84,9 +85,24 @@
+     }
+ 
+ 
++    public StreamingClient(ControlPort control, UiPort ui, View view, Duration shutdownBudget,
++            CatalogPolicy catalogPolicy)
++    {
++        this(control, ui, view, shutdownBudget, System::nanoTime, StreamingClient::jpegReader, true, catalogPolicy);
++    }
++
++
+     StreamingClient(ControlPort control, UiPort ui, View view, Duration shutdownBudget,
+             LongSupplier clock, ReaderFactory readers, boolean threaded)
+     {
++        this(control, ui, view, shutdownBudget, clock, readers, threaded, CatalogPolicy.REQUIRE_CATALOG);
++    }
++
++
++    StreamingClient(ControlPort control, UiPort ui, View view, Duration shutdownBudget,
++            LongSupplier clock, ReaderFactory readers, boolean threaded, CatalogPolicy catalogPolicy)
++    {
++        this.catalogPolicy = Objects.requireNonNull(catalogPolicy);
+         this.control = Objects.requireNonNull(control);
+         this.ui = Objects.requireNonNull(ui);
+         this.view = Objects.requireNonNull(view);
+@@ -105,6 +121,9 @@
+ 
+     //* === Contratos === *
+ 
++    public enum CatalogPolicy { REQUIRE_CATALOG, TRUST_CONFIRMED_CONTEXT }
++
++
+     public enum Phase { IDLE, WAITING, PLAYING, UNAVAILABLE, STOPPING, CLOSED, FAILED }
+     public enum Action { SUBSCRIBE, RELEASE }
+     public enum ReplyKind { ADMITTED, RELEASED, REFUSED, UNWIRED }
+@@ -263,7 +282,8 @@
+                 return false;
+             catalogRevision = revision;
+             catalog = value.entries();
+-            if(desired != null && !available(desired.streamId()))
++            if(desired != null && !available(desired.streamId())
++                    && (catalogPolicy == CatalogPolicy.REQUIRE_CATALOG || !current(context)))
+             {
+                 unavailable = true;
+                 invalidate();
+@@ -328,7 +348,8 @@
+         synchronized(lock)
+         {
+             mutation();
+-            if(closing || failure != null || unavailable && !available(selection.streamId())
++            if(closing || failure != null
++                    || catalogPolicy == CatalogPolicy.REQUIRE_CATALOG && unavailable && !available(selection.streamId())
+                     || !selection.equals(admitted) || !selection.equals(desired)
+                     || revision < 0 || revision <= contextRevision)
+                 return Optional.empty();
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/client/VideoPlayer.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/client/VideoPlayer.java
+@@ -42,6 +42,13 @@
+ 
+     private VideoPlayer(StreamingClient.ControlPort control, Duration shutdownBudget)
+     {
++        this(control, shutdownBudget, StreamingClient.CatalogPolicy.REQUIRE_CATALOG);
++    }
++
++
++    private VideoPlayer(StreamingClient.ControlPort control, Duration shutdownBudget,
++            StreamingClient.CatalogPolicy catalogPolicy)
++    {
+         window = new JFrame("OTT — catálogo e vídeo");
+         window.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+         catalog.setRenderer(renderer());
+@@ -56,7 +63,7 @@
+         window.pack();
+         try
+         {
+-            client = new StreamingClient(control, swingUi(), this::render, shutdownBudget);
++            client = new StreamingClient(control, swingUi(), this::render, shutdownBudget, catalogPolicy);
+         }
+         catch(RuntimeException | Error cause)
+         {
+@@ -97,6 +104,14 @@
+ 
+     public static VideoPlayer openOnEdt(StreamingClient.ControlPort control, Duration shutdownBudget)
+     {
++        return openOnEdt(control, shutdownBudget, StreamingClient.CatalogPolicy.REQUIRE_CATALOG);
++    }
++
++
++    public static VideoPlayer openOnEdt(StreamingClient.ControlPort control, Duration shutdownBudget,
++            StreamingClient.CatalogPolicy catalogPolicy)
++    {
++        Objects.requireNonNull(catalogPolicy);
+         if(GraphicsEnvironment.isHeadless())
+             throw new IllegalStateException("GUI_UNAVAILABLE: a real graphical display is required");
+         requireEdt();
+@@ -105,7 +120,7 @@
+         if(shutdownBudget.isNegative() || shutdownBudget.isZero())
+             throw new IllegalArgumentException("Positive shutdown budget required");
+         shutdownBudget.toNanos();
+-        VideoPlayer player = new VideoPlayer(control, shutdownBudget);
++        VideoPlayer player = new VideoPlayer(control, shutdownBudget, catalogPolicy);
+         player.window.setVisible(true);
+         return player;
+     }

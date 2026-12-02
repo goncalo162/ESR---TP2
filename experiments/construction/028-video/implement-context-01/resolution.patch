@@ -1,0 +1,297 @@
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/app/ClientRuntime.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/app/ClientRuntime.java
+@@ -65,6 +65,7 @@
+     private StreamingClient.Context context;
+     private FrameAssembler.ContextHandle assemblyContext;
+     private long catalogRevision = -1;
++    private long bindingRevision = -1;
+     private long lastDns;
+     private boolean dnsSeen;
+     private boolean terminalApplied;
+@@ -287,9 +288,13 @@
+             client.publishCatalog(catalogRevision, value.snapshot().catalog());
+         }
+         var state = client.snapshot();
+-        var next = state.admitted().map(selection -> value.snapshot().clientGrants().get(selection.streamId()))
++        var next = state.admitted()
++                .filter(selection -> Optional.ofNullable(state.catalog().get(selection.streamId()))
++                        .filter(entry -> entry.metric().isPresent()).isPresent())
++                .map(selection -> value.snapshot().clientGrants().get(selection.streamId()))
+                 .filter(this::current).orElse(null);
+-        if(next == active)
++        if(next == active && (next == null || context != null && assemblyContext != null
++                && state.serverEpoch().filter(next.serverEpoch()::equals).isPresent()))
+             return;
+         revoke();
+         if(next == null)
+@@ -302,10 +307,11 @@
+             assemblerStream = next.streamId();
+         }
+         var selection = state.admitted().orElseThrow();
+-        var confirmed = client.confirm(selection, next.revision(), next.serverEpoch());
++        bindingRevision = Math.incrementExact(bindingRevision);
++        var confirmed = client.confirm(selection, bindingRevision, next.serverEpoch());
+         if(confirmed.isEmpty())
+             return;
+-        var installed = assembler.installContext(next.revision(), next.serverEpoch());
++        var installed = assembler.installContext(bindingRevision, next.serverEpoch());
+         assemblyContext = installed.handle().orElseThrow();
+         context = confirmed.orElseThrow();
+         active = next;
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java
+@@ -411,6 +411,126 @@
+ 
+ 
+     @Test
++    void I07_catalogWithdrawalAndNewAnnouncementRecoverWithTheSameGrant() throws Exception
++    {
++        try(var rig = new Rig(true, true, cause -> { }))
++        {
++            rig.confirmRemote();
++            rig.emit(jpeg(48));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 1);
++            var selection = rig.runtime.client().snapshot().selection().orElseThrow();
++            var grant = rig.router.snapshot().clientGrants().get(STREAM);
++            var oldContext = rig.runtime.assemblySnapshot().orElseThrow().context().orElseThrow();
++            var oldEnvelope = rig.envelopes.getFirst();
++            rig.withdrawParent(2);
++            rig.until(() -> rig.runtime.client().snapshot().phase() == StreamingClient.Phase.UNAVAILABLE);
++            assertSame(grant, rig.router.snapshot().clientGrants().get(STREAM));
++            assertTrue(grant.validAt(rig.router.snapshot(), rig.clock.get()));
++            assertEquals(selection, rig.runtime.client().snapshot().admitted().orElseThrow());
++            assertEquals(1, rig.receipts.size(), "Withdrawal must not withdraw the admitted intention");
++            rig.announceNextParent(3);
++            rig.until(() -> Optional.ofNullable(rig.runtime.client().snapshot().catalog().get(STREAM))
++                    .filter(entry -> entry.metric().isPresent()).isPresent());
++            rig.emit(jpeg(64));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 2);
++            var restored = rig.runtime.client().snapshot();
++            var assembly = rig.runtime.assemblySnapshot().orElseThrow();
++            assertEquals(StreamingClient.Phase.PLAYING, restored.phase());
++            assertEquals(selection, restored.selection().orElseThrow());
++            assertEquals(selection, restored.admitted().orElseThrow());
++            assertEquals(EPOCH, restored.serverEpoch().orElseThrow());
++            assertEquals(1, restored.lastPresented());
++            assertTrue(assembly.context().orElseThrow().revision() > oldContext.revision());
++            assertEquals(1, assembly.high().orElseThrow());
++            assertEquals(1, assembly.lastOffered().orElseThrow());
++            assertSame(grant, rig.router.snapshot().clientGrants().get(STREAM));
++            rig.owner.run(() -> rig.router.onNeighborEvent(new NeighborManager.Received(rig.parent, rig.initialAck)));
++            assertTrue(rig.runtime.deliver(oldEnvelope));
++            rig.until(() -> rig.runtime.assemblySnapshot().orElseThrow().metrics().rejectedPackets() > 0);
++            assertEquals(2, rig.runtime.client().snapshot().presented());
++            assertEquals(1, rig.runtime.client().snapshot().lastPresented());
++            rig.emit(jpeg(96));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 3);
++            assertSame(grant, rig.router.snapshot().clientGrants().get(STREAM));
++            assertEquals(selection, rig.runtime.client().snapshot().selection().orElseThrow());
++            assertEquals(1, rig.receipts.size(), "No second admission, release or human Play");
++            assertEquals(1, rig.messages.stream().filter(message -> message.type() == MessageType.ACTIVATE).count());
++            assertEquals(0, rig.messages.stream().filter(message -> message.type() == MessageType.SUBSCRIPTION_RENEW).count());
++        }
++    }
++
++
++    @Test
++    void I07_queuedUiFromWithdrawnContextCannotPresentAnOldFrameAfterRecovery() throws Exception
++    {
++        try(var rig = new Rig(true, true, cause -> { }))
++        {
++            rig.confirmRemote();
++            rig.emit(jpeg(48));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 1);
++            var entered = new CountDownLatch(1);
++            var release = new CountDownLatch(1);
++            javax.swing.SwingUtilities.invokeLater(() ->
++            {
++                entered.countDown();
++                try
++                {
++                    release.await();
++                }
++                catch(InterruptedException problem)
++                {
++                    Thread.currentThread().interrupt();
++                }
++            });
++            try
++            {
++                assertTrue(entered.await(2, TimeUnit.SECONDS));
++                rig.emit(jpeg(64));
++                rig.until(() -> rig.runtime.client().snapshot().readyImages() == 1);
++                rig.withdrawParent(2);
++                rig.until(() -> rig.runtime.client().snapshot().phase() == StreamingClient.Phase.UNAVAILABLE);
++                assertEquals(0, rig.runtime.client().snapshot().readyImages());
++                rig.announceNextParent(3);
++                rig.until(() -> rig.runtime.client().snapshot().serverEpoch().isPresent());
++                rig.emit(jpeg(96));
++                rig.until(() -> rig.runtime.client().snapshot().readyImages() == 1);
++            }
++            finally
++            {
++                release.countDown();
++            }
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 2);
++            assertEquals(2, rig.runtime.client().snapshot().lastPresented(), "Old queued image sequence1 must never be shown");
++            assertEquals(2, rig.runtime.assemblySnapshot().orElseThrow().lastOffered().orElseThrow());
++            assertEquals(1, rig.receipts.size());
++            assertEquals(1, rig.messages.stream().filter(message -> message.type() == MessageType.ACTIVATE).count());
++            assertTrue(rig.runtime.failure().isEmpty());
++        }
++    }
++
++
++    @Test
++    void I07_newAvailableCatalogDoesNotRebindALiveContext() throws Exception
++    {
++        try(var rig = new Rig(true, true, cause -> { }))
++        {
++            rig.confirmRemote();
++            rig.emit(jpeg(48));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 1);
++            var original = rig.runtime.assemblySnapshot().orElseThrow().context().orElseThrow();
++            var grant = rig.router.snapshot().clientGrants().get(STREAM);
++            rig.announceNextParent(2);
++            rig.emit(jpeg(64));
++            rig.until(() -> rig.runtime.client().snapshot().presented() == 2);
++            assertSame(original, rig.runtime.assemblySnapshot().orElseThrow().context().orElseThrow());
++            assertSame(grant, rig.router.snapshot().clientGrants().get(STREAM));
++            assertEquals(1, rig.receipts.size());
++            assertEquals(1, rig.messages.stream().filter(message -> message.type() == MessageType.ACTIVATE).count());
++        }
++    }
++
++
++    @Test
+     void I07_grantExpiresWithoutOwnerPublicationOrNewTraffic()
+     {
+         try(var rig = new Rig(true, true, cause -> { }))
+@@ -779,6 +899,7 @@
+         private final ClientRuntime runtime;
+         private RoutingService.LocalClientAccess access;
+         private Neighbor.Session parent;
++        private ControlMessage initialAck;
+         private final List<RoutingService.ClientReceipt> receipts = new ArrayList<>();
+         private final List<StreamForwarder.LocalDatagram> envelopes = new CopyOnWriteArrayList<>();
+         private final StreamForwarder forwarder;
+@@ -821,6 +942,7 @@
+                         }
+                         public void onReceiptOnOwner(RoutingService.ClientReceipt value)
+                         {
++                            receipts.add(value);
+                             target.onReceiptOnOwner(value);
+                         }
+                         public void onStoppedOnOwner()
+@@ -850,7 +972,8 @@
+                     {
+                         envelopes.add(envelope);
+                         return captureOnly || this.runtime != null && this.runtime.deliver(envelope);
+-                    }, 256, clock::get, host -> Optional.empty());
++                    }, 256, clock::get, host -> remote
++                            ? Optional.of(List.of(java.net.InetAddress.getLoopbackAddress())) : Optional.empty());
+         }
+ 
+         CountDownLatch blockCoordinator() throws Exception
+@@ -872,6 +995,35 @@
+             });
+             assertTrue(entered.await(2, TimeUnit.SECONDS));
+             return release;
++        }
++
++        void confirmRemote()
++        {
++            announceParent();
++            until(() -> runtime.client().snapshot().catalog().containsKey(STREAM));
++            assertTrue(runtime.client().play(STREAM));
++            until(() -> runtime.client().snapshot().admitted().isPresent());
++            var request = messages.stream().filter(message -> message.type() == MessageType.ACTIVATE).toList().getLast();
++            var activation = (ControlMessage.Activation)request.payload();
++            initialAck = new ControlMessage(MessageType.ACTIVATE_ACK, request.requestId(), "S", EPOCH,
++                    new ControlMessage.ActivationAck(STREAM, EPOCH, activation.subscriptionId(), activation.revision(), 6000));
++            owner.run(() -> router.onNeighborEvent(new NeighborManager.Received(parent, initialAck)));
++            until(() -> runtime.assemblySnapshot().map(state -> state.context().isPresent()).orElse(false));
++        }
++
++        void withdrawParent(long generation)
++        {
++            owner.run(() -> router.onNeighborEvent(new NeighborManager.Received(parent,
++                    new ControlMessage(MessageType.STREAM_WITHDRAW, UUID.randomUUID(), "S", EPOCH,
++                            new ControlMessage.Withdrawal(STREAM, EPOCH, generation)))));
++        }
++
++        void announceNextParent(long generation)
++        {
++            owner.run(() -> router.onNeighborEvent(new NeighborManager.Received(parent,
++                    new ControlMessage(MessageType.STREAM_ANNOUNCE, UUID.randomUUID(), "S", EPOCH,
++                            new ControlMessage.Announcement(new ControlMessage.StreamInfo(STREAM, "S", "A", 1, 10, EPOCH),
++                                    generation, 0, List.of("S"))))));
+         }
+ 
+         void announceParent()
+@@ -923,8 +1075,24 @@
+         void emit(byte[] jpeg)
+         {
+             var confirmation = router.snapshot().forwarding().get(STREAM);
+-            assertTrue(forwarder.injectLocalFrame(new StreamingServer.FrameEmission(STREAM, EPOCH,
+-                    sequence++, clock.get(), jpeg.length, jpeg, confirmation)));
++            if(confirmation.localSource())
++            {
++                assertTrue(forwarder.injectLocalFrame(new StreamingServer.FrameEmission(STREAM, EPOCH,
++                        sequence++, clock.get(), jpeg.length, jpeg, confirmation)));
++            }else{
++                try
++                {
++                    for(var packet : StreamPacket.fragment(STREAM, EPOCH, sequence++, clock.get(), jpeg))
++                    {
++                        assertTrue(forwarder.acceptDatagram(StreamPacket.encode(packet),
++                                new java.net.InetSocketAddress("127.0.0.1", parent.endpoint().dataPort())));
++                    }
++                }
++                catch(pt.uminho.esr.ott.protocol.ProtocolException problem)
++                {
++                    throw new AssertionError(problem);
++                }
++            }
+         }
+ 
+         void until(BooleanSupplier condition)
+--- a/experiments/construction/028-video/test-manual-tools/run-checks.py
++++ b/experiments/construction/028-video/test-manual-tools/run-checks.py
+@@ -99,16 +99,23 @@
+ 
+     def query(self, command, predicate, seconds=15):
+         deadline = time.monotonic() + seconds
++        next_query = time.monotonic()
+         start = self.sequence
+         while time.monotonic() < deadline:
+-            self.send(command)
++            now = time.monotonic()
++            if now >= next_query:
++                self.send(command)
++                next_query = now + 0.15
+             with self.condition:
+-                self.condition.wait(min(0.15, max(0, deadline - time.monotonic())))
+                 for sequence, line in self.rows:
+                     if sequence > start and predicate(line):
+                         return line
+-            if self.process.poll() is not None:
+-                raise RuntimeError(self.identity + " exited; inspect process log")
++                start = self.sequence
++                if self.process.poll() is not None:
++                    raise RuntimeError(self.identity + " exited; inspect process log")
++                remaining = min(next_query, deadline) - time.monotonic()
++                if remaining > 0:
++                    self.condition.wait(remaining)
+         raise TimeoutError(self.identity + " query deadline: " + command)
+ 
+     def finish(self, already_requested=False):
+--- a/experiments/construction/028-video/test-manual-tools/tools-manifest.json
++++ b/experiments/construction/028-video/test-manual-tools/tools-manifest.json
+@@ -1,5 +1,5 @@
+ {
+   "sha256": {
+-    "run-checks.py": "c08147f5dc77679957edaecf8d52eac85ce6bfb2f64d659a53e2a8f4a5ec7920"
++    "run-checks.py": "d8395a1ac29a08df8f8b90bda9cb5704e6f64aa8940dc0c4926b5dfb657e804c"
+   }
+ }

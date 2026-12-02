@@ -1,0 +1,53 @@
+---
+stage: plan
+bolt: "028-video"
+status: proposed
+created: "2026-12-02T14:46:06Z"
+---
+# ADR-036 — proposta local: composição do consumidor com o owner e dados autorizados
+
+**Não aprovada nem incorporada no catálogo normativo.** Resolve Q-C-57/58 apenas
+se o utilizador aceitar o [Plan](implementation-plan.md). Não cria uma etapa
+ADR adicional no tipo simple-construction-bolt nem autoriza Implement.
+
+## Contexto e drivers
+
+INT-001/002,REQ-007/012/013/015/016/023; ADR-006/008/020/024. Os componentes
+entregues estão separados por fronteiras explícitas. V-024 exige composição
+real; o allowlist atual não inclui as pontes em OverlayNode/RoutingService.
+Cancel é assíncrono sem prova de retirada; UUID+bytes não transporta a confirmação
+que autorizou o datagrama. A biblioteca do player/assembler não oferece ligação
+à App ou scheduler. [Inspeção das fontes](../../../experiments/construction/028-video/plan-01/api-inspection.json).
+
+## Decisão proposta para aprovação
+
+Aprovar os oito caminhos de Q-C-57 B. Comandos e notificações de consumidor no
+owner existente; admissão local efetiva separada de ACK upstream e retirada
+confirmada após remoção/publicação. Grant opaco emitido pelo owner, snapshot
+atómico grant/forwarding e envelope imutável de entrega local. Preservar Snapshot
+4/5/6 e APIs anteriores. Uma composição ClientRuntime separada, limitada e
+serializada, com prazo/tick e fecho global, sem novo owner de routing.
+Nenhum wire/configuração/POM/dependência nova; não reabrir bibliotecas aprovadas.
+
+## Alternativas e consequências
+
+Manter três caminhos não entrega o objetivo com as APIs atuais. Polling de
+snapshots/tickets, reflexão, owner paralelo e cancel void tratado como ACK
+não são soluções aceites. Alterar apenas App/OverlayNode/routing deixa a entrega
+local sem autorização capturada; por isso propõe-se também StreamForwarder.
+Uma classe auxiliar grande dentro da App contrariaria CODESTYLE; nova classe
+com teste determinístico evita misturar coordenação com CLI e justifica os
+outros dois caminhos. A alternativa exige aprovação antes de alterar código.
+
+As novas APIs aumentam a superfície de compatibilidade e as corridas possíveis.
+Conter por contrato, filas/quotas existentes, listener limitado, eventos imutáveis,
+watermark por época, testes de legado e negativos preservados. Falha exclusiva
+UDP com TCP saudável continua limitação ADR-025, sem watchdog/rerouting novo.
+
+## Validação e incorporação futura
+
+V-024/I01–I24 no Plan; regressão JDK21, G-GUI pessoal antes da aprovação Test,
+Waheed e integração para DONE. Nenhum desses resultados é declarado aqui.
+Depois de aprovação: incorporar decisão/allowlist no ADD e índices derivados,
+mantendo validador intacto e IDs/cobertura coerentes, antes de Java. Se o âmbito
+aprovado for diferente, ajustar a proposta em vez de ampliar silenciosamente.

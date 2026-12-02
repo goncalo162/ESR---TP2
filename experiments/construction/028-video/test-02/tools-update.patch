@@ -1,0 +1,188 @@
+--- a/experiments/construction/028-video/test-manual-tools/run-checks.py
++++ b/experiments/construction/028-video/test-manual-tools/run-checks.py
+@@ -18,7 +18,7 @@
+ 
+ TOOLS = Path(__file__).resolve().parent
+ ROOT = TOOLS.parents[3]
+-FIXED = TOOLS.parent / "test-01/fixed-artifact.json"
++FIXED = TOOLS.parent / "test-02/fixed-artifact.json"
+ 
+ 
+ def now():
+@@ -38,21 +38,23 @@
+ 
+ 
+ class Node:
+-    def __init__(self, bench, identity, role, graphical):
++    def __init__(self, bench, identity, role, graphical, log_key=None):
+         self.bench = bench
+         self.identity = identity
++        self.log_key = log_key or identity
++        self.play_requests = 0
+         self.rows = deque(maxlen=4096)
+         self.sequence = 0
+         self.condition = threading.Condition()
+         self.reader_error = None
+         self.stopped = False
+-        self.log = (bench.run / (identity + ".log")).open("w", encoding="utf-8")
++        self.log = (bench.run / (self.log_key + ".log")).open("w", encoding="utf-8")
+         command = [str(bench.java), "-Xmx192m", "-Djava.awt.headless=" + str(not graphical).lower(),
+                    "-cp", str(bench.jar), "pt.uminho.esr.ott.app.OttApplication", "--role", role,
+                    "--config", str(bench.run / (identity + ".properties"))]
+         self.process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                         stderr=subprocess.STDOUT, text=True, bufsize=1)
+-        bench.report["processes"][identity] = {"pid": self.process.pid, "command": command,
++        bench.report["processes"][self.log_key] = {"pid": self.process.pid, "command": command,
+                                                 "graphical_requested": graphical}
+         self.reader = threading.Thread(target=self.read, name="manual-log-" + identity, daemon=True)
+         self.reader.start()
+@@ -79,6 +81,8 @@
+     def send(self, command):
+         if self.process.poll() is not None:
+             raise RuntimeError(self.identity + " exited before command: " + command)
++        if command.startswith("play "):
++            self.play_requests += 1
+         self.bench.event("command", node=self.identity, command=command)
+         self.process.stdin.write(command + "\n")
+         self.process.stdin.flush()
+@@ -129,13 +133,29 @@
+                    "log_reader_alive": self.reader.is_alive(), "log_reader_error": self.reader_error,
+                    "shutdown_record": any(line == "SHUTDOWN node=" + self.identity + " phase=closing-output"
+                                           for _, line in self.rows)}
+-        self.bench.report["processes"][self.identity]["termination"] = outcome
++        self.bench.report["processes"][self.log_key]["termination"] = outcome
+         self.process.stdin.close()
+         self.process.stdout.close()
+         if outcome != {"exit": 0, "alive": False, "log_reader_alive": False,
+                        "log_reader_error": None, "shutdown_record": True}:
+             raise RuntimeError(self.identity + " incomplete normal shutdown: " + repr(outcome))
+         self.stopped = True
++
++    def kill_for_recovery(self):
++        self.process.kill()
++        self.process.wait(timeout=4)
++        self.reader.join(1)
++        outcome = {"expected_injected_fault": True, "exit": self.process.returncode,
++                   "alive": self.process.poll() is None, "log_reader_alive": self.reader.is_alive(),
++                   "log_reader_error": self.reader_error}
++        self.bench.report["processes"][self.log_key]["termination"] = outcome
++        self.process.stdin.close()
++        self.process.stdout.close()
++        if outcome["alive"] or outcome["log_reader_alive"] or outcome["log_reader_error"] or self.process.returncode != -9:
++            raise RuntimeError("Injected source death did not terminate physically: " + repr(outcome))
++        self.stopped = True
++        self.bench.event("real_source_death", node=self.identity, pid=self.process.pid, termination=outcome)
++
+ 
+ 
+ class Bench:
+@@ -186,6 +206,8 @@
+             raise RuntimeError("Source/POM mismatch: " + repr(bad))
+         tool_manifest = TOOLS / "tools-manifest.json"
+         tools = json.loads(tool_manifest.read_text())
++        if sha256(FIXED) != tools["fixed_manifest_sha256"]:
++            raise RuntimeError("Test02 fixed manifest changed")
+         if any(sha256(TOOLS / name) != digest for name, digest in tools["sha256"].items()):
+             raise RuntimeError("Manual tools mismatch")
+         self.report["tools_sha256"] = {**tools["sha256"], "tools-manifest.json": sha256(tool_manifest)}
+@@ -360,6 +382,38 @@
+             self.play("C1", "B")
+         self.confirm(4, "Stop com retirada confirmada e novo Play; no modo human ambos pelos botões da GUI real")
+ 
++    def recovery(self):
++        self.stop("C1")
++        self.stop("C2")
++        before = self.play("C1", "A")
++        other = self.play("C2", "D")
++        plays = self.nodes["C1"].play_requests
++        self.emit("RECOVERY_REAL: matar S1, observar UNAVAILABLE, reiniciar S1. Não clicar Play/Stop durante esta etapa.")
++        self.nodes["S1"].kill_for_recovery()
++        unavailable_line = self.nodes["C1"].query("video", lambda line: line.startswith("VIDEO phase=UNAVAILABLE"), 15)
++        unavailable = fields(unavailable_line)
++        for key in ("selection", "admitted", "consumer"):
++            if unavailable.get(key) != before[key]:
++                raise RuntimeError("Source death lost admitted client intention: " + key)
++        other_continues = self.video("C2", "D", int(other["frames"]) + 5)
++        replacement = Node.__new__(Node)
++        self.nodes["S1"] = replacement
++        replacement.__init__(self, "S1", "SERVER", False, log_key="S1-restarted")
++        restored = self.video("C1", "A", int(before["frames"]) + 5)
++        for key in ("selection", "admitted", "consumer"):
++            if restored[key] != before[key]:
++                raise RuntimeError("Recovery replaced admitted client intention: " + key)
++        if restored["epoch"] == before["epoch"] or self.nodes["C1"].play_requests != plays:
++            raise RuntimeError("Expected new source epoch and no new Play command")
++        self.report["recovery_without_new_play"] = {
++            "before": before, "unavailable": unavailable, "restored": restored,
++            "C2_D_continues": other_continues, "play_requests_before": plays,
++            "play_requests_after": self.nodes["C1"].play_requests,
++            "scope": "Real source JVM death/restart changes source epoch and authority. Same-grant recovery is a separate deterministic I07 oracle."}
++        self.event("real_recovery_without_new_play", **self.report["recovery_without_new_play"])
++        self.persist()
++        self.confirm(5, "A recuperou na mesma seleção/consumidor,sem novo Play; morte/reinício real deS1 com época nova. D/S2 continuou.")
++
+     def sharing(self):
+         self.stop("C1")
+         self.stop("C2")
+@@ -373,7 +427,7 @@
+                                   "consumer2": two["consumer"], "survivor_after_stop": after,
+                                   "wire_copy_count": "Not counted by this manual; separate TreeSharingIntegrationTest evidence"}
+         self.stop("C2")
+-        self.confirm(5, "Dois consumidores deA; Stop C1 retira apenas C1 e C2 continua a receber. Contagem de cópias poraresta é prova separada.")
++        self.confirm(6, "Dois consumidores deA; Stop C1 retira apenas C1 e C2 continua a receber. Contagem de cópias poraresta é prova separada.")
+ 
+     def isolation(self):
+         one = self.play("C1", "B")
+@@ -383,7 +437,7 @@
+         self.stop("C2")
+         after = self.video("C1", "B", int(one["frames"]) + 5)
+         self.report["isolation"] = {"B": one, "C": two, "B_after_C_stop": after}
+-        self.confirm(6, "B/S1 e C/S2 simultâneos,UUID/épocas/conteúdos corretos; Stop C2 não interrompe B na janela C1")
++        self.confirm(7, "B/S1 e C/S2 simultâneos,UUID/épocas/conteúdos corretos; Stop C2 não interrompe B na janela C1")
+         self.stop("C1")
+ 
+     def finish(self):
+@@ -407,7 +461,7 @@
+                 rebound.append({"node": identity, "kind": kind, "port": port})
+         self.report["ports_rebound_after_exit"] = rebound
+         self.report["normal_shutdown_complete"] = True
+-        self.confirm(7, "X/quit: seis JVMs exit0,SHUTDOWN+readers terminados e portas TCP/UDP reutilizáveis; sem recursos pendentes declarados só por timeout")
++        self.confirm(8, "X/quit: seis JVMs exit0,SHUTDOWN+readers terminados e portas TCP/UDP reutilizáveis; sem recursos pendentes declarados só por timeout")
+ 
+     def cleanup(self):
+         errors = []
+@@ -456,7 +510,7 @@
+         args.media_dir = args.media_dir.expanduser().resolve()
+     run = TOOLS.parent / "test-manual-runs" / (datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8])
+     run.mkdir(parents=True, exist_ok=False)
+-    report = {"kind": args.kind, "operator_self_reported": args.operator, "started_at": now(),
++    report = {"test_version": "test-02", "kind": args.kind, "operator_self_reported": args.operator, "started_at": now(),
+               "control_port": "REAL TCP v2 through bootstrap/OverlayNode/RoutingService",
+               "data_port": "REAL UDP OTT1 through StreamForwarder/UdpTransport/ClientRuntime/FrameAssembler",
+               "presenter": "Real StreamingClient; GUI C1 only in human mode; C2 always explicitly headless",
+@@ -469,10 +523,11 @@
+     code = 1
+     try:
+         bench.emit("IMP-023 REAL TCP/UDP — " + args.kind + "; automatic mode never qualifies G-GUI or human approval.")
+-        for step in [bench.preflight, bench.start, bench.four, bench.gui_controls, bench.sharing, bench.isolation, bench.finish]:
++        for step in [bench.preflight, bench.start, bench.four, bench.gui_controls, bench.recovery,
++                     bench.sharing, bench.isolation, bench.finish]:
+             step()
+         report["technical_complete"] = True
+-        report["manual_human_complete"] = args.kind == "human" and len(report["stages"]) == 7 and all(s["human_confirmed"] for s in report["stages"])
++        report["manual_human_complete"] = args.kind == "human" and len(report["stages"]) == bench.fixed["expected_human_stages"] and all(s["human_confirmed"] for s in report["stages"])
+         report["G_GUI_human_evidence_complete"] = report["manual_human_complete"] and len(report["content_witnesses"]) == 4 and report.get("normal_shutdown_complete", False)
+         code = 0
+     except BaseException as error:
+--- a/experiments/construction/028-video/test-manual-tools/tools-manifest.json
++++ b/experiments/construction/028-video/test-manual-tools/tools-manifest.json
+@@ -1,5 +1,8 @@
+ {
++  "test_version": "test-02",
++  "expected_human_stages": 8,
++  "fixed_manifest_sha256": "8c58d41a47f67bf388b32c52683ce2d7db7277f0aee82c2c2a17ad33f09317fe",
+   "sha256": {
+-    "run-checks.py": "d8395a1ac29a08df8f8b90bda9cb5704e6f64aa8940dc0c4926b5dfb657e804c"
++    "run-checks.py": "90eb93dc29f1b959fe782ec703b22d92a022b9e299f7094f5215053671169e80"
+   }
+ }

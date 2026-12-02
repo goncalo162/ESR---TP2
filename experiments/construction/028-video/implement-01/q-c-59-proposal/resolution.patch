@@ -1,0 +1,12 @@
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/server/StreamingServer.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/server/StreamingServer.java
+@@ -1154,7 +1154,8 @@
+             handle.close();
+             if(wasFailed || handle.state() == VideoSource.State.FAILED)
+                 return CleanupOutcome.CLEANUP_UNCERTAIN;
+-            return handle.state() == VideoSource.State.CLOSED ? CleanupOutcome.CLOSED : CleanupOutcome.CLEANUP_UNCERTAIN;
++            return handle.state() == VideoSource.State.CLOSED || handle.state() == VideoSource.State.END
++                    ? CleanupOutcome.CLOSED : CleanupOutcome.CLEANUP_UNCERTAIN;
+         }
+         catch(Throwable ignored)
+         {

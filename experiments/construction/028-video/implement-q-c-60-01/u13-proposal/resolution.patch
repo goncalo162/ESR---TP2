@@ -1,0 +1,38 @@
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java
+@@ -363,10 +363,17 @@
+     void U13_realSwingDispatchAndDecodeUseDifferentThreads() throws Exception
+     {
+         Control control = new Control();
++        CountDownLatch releaseRegistered = new CountDownLatch(1);
++        ControlPort observedControl = (operation, callback) ->
++        {
++            control.request(operation, callback);
++            if(operation.action() == Action.RELEASE)
++                releaseRegistered.countDown();
++        };
+         CountDownLatch displayed = new CountDownLatch(1);
+         StubReader stub = new StubReader();
+         stub.onRead = () -> assertFalse(SwingUtilities.isEventDispatchThread());
+-        StreamingClient client = new StreamingClient(control, VideoPlayer.swingUi(), (snapshot, image) ->
++        StreamingClient client = new StreamingClient(observedControl, VideoPlayer.swingUi(), (snapshot, image) ->
+         {
+             assertTrue(SwingUtilities.isEventDispatchThread());
+             if(image != null)
+@@ -383,10 +390,15 @@
+         }
+         finally
+         {
++            long began = System.nanoTime();
++            long budget = Duration.ofSeconds(2).toNanos();
+             client.close();
++            assertTrue(releaseRegistered.await(Math.max(0, budget - (System.nanoTime() - began)), TimeUnit.NANOSECONDS));
+             control.reply(1, ReplyKind.RELEASED);
+             SwingUtilities.invokeAndWait(() -> { });
+-            assertTrue(client.awaitTermination(Duration.ofSeconds(2)));
++            long remaining = budget - (System.nanoTime() - began);
++            assertTrue(remaining > 0);
++            assertTrue(client.awaitTermination(Duration.ofNanos(remaining)));
+         }
+     }
+ 

@@ -1,0 +1,33 @@
+M07_BEFORE_CANCEL destinations=[C2]
+M07_AFTER_CANCEL destinations=[C2]
+M07_AFTER_LATE_ACCEPTED destinations=[C2]
+CLEANUP_ORACLE type=IllegalStateException phase=FAILED primary=true secondary=true nextOffered=false nextDecode=false disposals=1
+CLEANUP_ORACLE type=AssertionError phase=FAILED primary=true secondary=true nextOffered=false nextDecode=false disposals=1
+[[1;31mERROR[m] [1;31mTests [0;1mrun: [0;1m35[m, Failures: 0, [1;31mErrors: [0;1;31m1[m, Skipped: 0, Time elapsed: 0.053 s[1;31m <<< FAILURE![m -- in pt.uminho.esr.ott.client.[1mVideoPlayerTest[m
+[[1;31mERROR[m] pt.uminho.esr.ott.client.VideoPlayerTest.U13_realSwingDispatchAndDecodeUseDifferentThreads -- Time elapsed: 0.003 s <<< ERROR!
+java.lang.IndexOutOfBoundsException: Index 1 out of bounds for length 1
+	at java.base/jdk.internal.util.Preconditions.outOfBounds(Preconditions.java:100)
+	at java.base/jdk.internal.util.Preconditions.outOfBoundsCheckIndex(Preconditions.java:106)
+	at java.base/jdk.internal.util.Preconditions.checkIndex(Preconditions.java:302)
+	at java.base/java.util.Objects.checkIndex(Objects.java:385)
+	at java.base/java.util.ArrayList.get(ArrayList.java:427)
+	at pt.uminho.esr.ott.client.VideoPlayerTest$Control.reply(VideoPlayerTest.java:981)
+	at pt.uminho.esr.ott.client.VideoPlayerTest.U13_realSwingDispatchAndDecodeUseDifferentThreads(VideoPlayerTest.java:387)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[[1;31mERROR[m] [1;31mErrors: [m
+[[1;31mERROR[m] [1;31m  VideoPlayerTest.U13_realSwingDispatchAndDecodeUseDifferentThreads:387 » IndexOutOfBounds Index 1 out of bounds for length 1[m
+[[1;31mERROR[m] [1;31mTests run: 150, Failures: 0, Errors: 1, Skipped: 0[m
+[[1;31mERROR[m] Failed to execute goal [32morg.apache.maven.plugins:maven-surefire-plugin:3.5.4:test[m [1m(default-test)[m on project [36mott-streaming[m: [1;31m[m
+[[1;31mERROR[m] [1;31m[m
+[[1;31mERROR[m] [1;31mSee /home/luis/ESR/ESR---TP2/Projeto/target/surefire-reports for the individual test results.[m
+[[1;31mERROR[m] [1;31mSee dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.[m
+[[1;31mERROR[m] -> [1m[Help 1][m
+[[1;31mERROR[m] 
+[[1;31mERROR[m] To see the full stack trace of the errors, re-run Maven with the [1m-e[m switch.
+[[1;31mERROR[m] Re-run Maven using the [1m-X[m switch to enable full debug logging.
+[[1;31mERROR[m] 
+[[1;31mERROR[m] For more information about the errors and possible solutions, please read the following articles:
+[[1;31mERROR[m] [1m[Help 1][m http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

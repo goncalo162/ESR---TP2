@@ -1,0 +1,32 @@
+test_matching_reply_is_observed_without_waiting_for_next_send (__main__.CadenceTest) ... FAIL
+test_notifications_do_not_accelerate_queries_or_extend_deadline (__main__.CadenceTest) ... FAIL
+test_unavailable_never_satisfies_playing_and_does_not_trigger_retry_storm (__main__.CadenceTest) ... FAIL
+
+======================================================================
+FAIL: test_matching_reply_is_observed_without_waiting_for_next_send (__main__.CadenceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/implement-context-01/query-cadence-test.py", line 78, in test_matching_reply_is_observed_without_waiting_for_next_send
+    self.assertEqual(len(sent), 1)
+AssertionError: 10 != 1
+
+======================================================================
+FAIL: test_notifications_do_not_accelerate_queries_or_extend_deadline (__main__.CadenceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/implement-context-01/query-cadence-test.py", line 68, in test_notifications_do_not_accelerate_queries_or_extend_deadline
+    self.assertLessEqual(len(sent), 7, sent[:12])
+AssertionError: 1000 not less than or equal to 7 : [0.0, 0.001, 0.002, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.011]
+
+======================================================================
+FAIL: test_unavailable_never_satisfies_playing_and_does_not_trigger_retry_storm (__main__.CadenceTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/implement-context-01/query-cadence-test.py", line 86, in test_unavailable_never_satisfies_playing_and_does_not_trigger_retry_storm
+    self.assertEqual(len(sent), 2)
+AssertionError: 160 != 2
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.030s
+
+FAILED (failures=3)

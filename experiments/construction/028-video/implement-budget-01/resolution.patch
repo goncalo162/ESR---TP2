@@ -1,0 +1,469 @@
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/app/ClientRuntime.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/app/ClientRuntime.java
+@@ -579,28 +579,54 @@
+     }
+ 
+ 
++    @FunctionalInterface
++    interface TerminationWaiter
++    {
++        void join(Thread thread, long nanos) throws InterruptedException;
++    }
++
++
+     boolean awaitTermination(Duration budget)
++    {
++        return awaitTermination(budget, System::nanoTime,
++                (thread, nanos) -> thread.join(nanos / 1_000_000L, (int)(nanos % 1_000_000L)));
++    }
++
++
++    boolean awaitTermination(Duration budget, LongSupplier waitClock, TerminationWaiter waiter)
+     {
+         if(SwingUtilities.isEventDispatchThread() || Thread.currentThread() == coordinator)
+             throw new IllegalStateException("Cannot wait on client owner/UI");
+-        long began = System.nanoTime();
++        long began = waitClock.getAsLong();
+         long total = budget.toNanos();
+         if(total < 0)
+             throw new IllegalArgumentException("Negative shutdown budget");
+         try
+         {
+-            long left = Math.max(0, total - (System.nanoTime() - began));
++            long left = Math.max(0, total - (waitClock.getAsLong() - began));
+             if(coordinator.isAlive() && left > 0)
+-                coordinator.join(left / 1_000_000L, (int)(left % 1_000_000L));
+-            left = Math.max(0, total - (System.nanoTime() - began));
+-            boolean presenter = client.awaitTermination(Duration.ofNanos(left));
+-            return !coordinator.isAlive() && presenter;
++                waiter.join(coordinator, left);
++            left = Math.max(0, total - (waitClock.getAsLong() - began));
++            if(left > 0)
++                client.awaitTermination(Duration.ofNanos(left));
++            return terminationComplete();
+         }
+         catch(InterruptedException interrupted)
+         {
+             Thread.currentThread().interrupt();
+             return false;
+         }
++    }
++
++
++    private boolean terminationComplete()
++    {
++        if(coordinator.isAlive() || !client.snapshot().shutdownComplete())
++            return false;
++        var assembly = assemblySnapshot();
++        return command.get() == null && receipt.get() == null && datagrams.isEmpty()
++                && assembly.map(state -> state.context().isEmpty() && state.assemblies() == 0
++                        && state.reservedBytes() == 0).orElse(true);
+     }
+ 
+ 
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java
+@@ -17,6 +17,9 @@
+ import java.util.concurrent.*;
+ import java.util.concurrent.atomic.*;
+ import java.util.function.LongSupplier;
++import java.util.function.Consumer;
++import java.util.function.Predicate;
++import java.util.function.Supplier;
+ 
+ /** Validated CLI composition. Blocking console work never runs on the node owner. */
+ public final class OttApplication
+@@ -761,6 +764,8 @@
+         {
+             private int shutdownReason;
+             private boolean shutdownRequested;
++            private StreamingServer.ShutdownBudget shutdownBudget;
++            private final ShutdownFailures shutdownFailures = new ShutdownFailures();
+ 
+             public boolean supportsPlayback() { return consumer != null; }
+             public boolean play(UUID stream) { return consumer != null && consumer.client().play(stream); }
+@@ -798,6 +803,9 @@
+ 
+             public void requestShutdown(int reason, Duration budget)
+             {
++                if(shutdownRequested)
++                    return;
++                shutdownBudget = StreamingServer.ShutdownBudget.start(System.nanoTime(), budget);
+                 shutdownReason = reason;
+                 shutdownRequested = true;
+                 if(consumer == null)
+@@ -805,7 +813,15 @@
+                     node.requestShutdown(reason, budget);
+                     video.requestShutdown();
+                 }else{
+-                    consumer.requestShutdown();
++                    shutdownFailures.capture(consumer::failure);
++                    try
++                    {
++                        consumer.requestShutdown();
++                    }
++                    catch(RuntimeException | Error cause)
++                    {
++                        shutdownFailures.record(cause);
++                    }
+                 }
+             }
+ 
+@@ -815,22 +831,32 @@
+                 long total = budget.toNanos();
+                 if(total < 0)
+                     throw new IllegalArgumentException("Negative shutdown budget");
+-                boolean clientDone = consumer == null || consumer.awaitTermination(budget);
++                if(consumer != null)
++                {
++                    var callBudget = StreamingServer.ShutdownBudget.start(began, budget);
++                    var activeBudget = shutdownBudget != null && shutdownBudget.remainingNanos(began) <= total
++                            ? shutdownBudget : callBudget;
++                    var result = awaitClientShutdown(activeBudget,
++                            new ShutdownActions(ignored -> { }, consumer::awaitTermination, consumer::failure),
++                            new ShutdownActions(left -> node.requestShutdown(shutdownReason, left),
++                                    node::awaitTermination, node::failure),
++                            new ShutdownActions(ignored -> video.requestShutdown(),
++                                    video::awaitTermination, video::failure), System::nanoTime, shutdownFailures.primary);
++                    shutdownFailures.record(result.failure());
++                    shutdownFailures.record(result.secondary());
++                    return result.complete();
++                }
+                 long remaining = Math.max(0, total - (System.nanoTime() - began));
+-                if(consumer != null)
+-                {
+-                    node.requestShutdown(shutdownReason, Duration.ofNanos(remaining));
+-                    video.requestShutdown();
+-                }
+                 boolean nodeDone = node.awaitTermination(Duration.ofNanos(remaining));
+                 remaining = Math.max(0, total - (System.nanoTime() - began));
+                 boolean videoDone = video.awaitTermination(Duration.ofNanos(remaining));
+-                return clientDone && nodeDone && videoDone;
++                return nodeDone && videoDone;
+             }
+ 
+             public Optional<Throwable> failure()
+             {
+-                return node.failure().or(video::failure).or(() -> consumer == null ? Optional.empty() : consumer.failure());
++                return Optional.ofNullable(shutdownFailures.primary).or(node::failure).or(video::failure)
++                        .or(() -> consumer == null ? Optional.empty() : consumer.failure());
+             }
+ 
+             public void close()
+@@ -841,6 +867,103 @@
+             }
+         };
+     }
++
++    record ShutdownActions(Consumer<Duration> stop, Predicate<Duration> await,
++            Supplier<Optional<Throwable>> failure) { }
++
++    record ShutdownOutcome(boolean complete, Throwable failure, Throwable secondary) { }
++
++    static ShutdownOutcome awaitClientShutdown(Duration budget, ShutdownActions client,
++            ShutdownActions overlay, ShutdownActions video, LongSupplier clock, Throwable original)
++    {
++        return awaitClientShutdown(StreamingServer.ShutdownBudget.start(clock.getAsLong(), budget),
++                client, overlay, video, clock, original);
++    }
++
++
++    static ShutdownOutcome awaitClientShutdown(StreamingServer.ShutdownBudget budget, ShutdownActions client,
++            ShutdownActions overlay, ShutdownActions video, LongSupplier clock, Throwable original)
++    {
++        var failures = new ShutdownFailures();
++        failures.record(original);
++        failures.capture(client.failure());
++        boolean clientDone;
++        try
++        {
++            clientDone = awaitShutdown(client, budget, clock, failures);
++        }
++        finally
++        {
++            signalShutdown(overlay, budget, clock, failures);
++            signalShutdown(video, budget, clock, failures);
++        }
++        boolean overlayDone = awaitShutdown(overlay, budget, clock, failures);
++        boolean videoDone = awaitShutdown(video, budget, clock, failures);
++        return new ShutdownOutcome(clientDone && overlayDone && videoDone, failures.primary, failures.secondary);
++    }
++
++
++    private static void signalShutdown(ShutdownActions resource, StreamingServer.ShutdownBudget budget,
++            LongSupplier clock, ShutdownFailures failures)
++    {
++        try
++        {
++            resource.stop().accept(Duration.ofNanos(budget.remainingNanos(clock.getAsLong())));
++        }
++        catch(RuntimeException | Error cause)
++        {
++            failures.record(cause);
++        }
++    }
++
++
++    private static boolean awaitShutdown(ShutdownActions resource, StreamingServer.ShutdownBudget budget,
++            LongSupplier clock, ShutdownFailures failures)
++    {
++        try
++        {
++            return resource.await().test(Duration.ofNanos(budget.remainingNanos(clock.getAsLong())));
++        }
++        catch(RuntimeException | Error cause)
++        {
++            failures.record(cause);
++            return false;
++        }
++        finally
++        {
++            failures.capture(resource.failure());
++        }
++    }
++
++
++    private static final class ShutdownFailures
++    {
++        private Throwable primary;
++        private Throwable secondary;
++
++        private void record(Throwable cause)
++        {
++            if(cause == null || cause == primary)
++                return;
++            if(primary == null)
++                primary = cause;
++            else if(secondary == null)
++                secondary = cause;
++        }
++
++        private void capture(Supplier<Optional<Throwable>> source)
++        {
++            try
++            {
++                source.get().ifPresent(this::record);
++            }
++            catch(RuntimeException | Error cause)
++            {
++                record(cause);
++            }
++        }
++    }
++
+ 
+     /** Owns the video-only UDP transport and forwarder as one bounded lifecycle. */
+     private static final class VideoRuntime implements AutoCloseable
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java
+@@ -459,6 +459,182 @@
+             assertEquals(1, rig.runtime.client().snapshot().accepted());
+             assertEquals(1, rig.runtime.client().snapshot().presented());
+         }
++    }
++
++
++
++    @Test
++    void I24_zeroBudgetWithPendingResourcesIsOnlyAQuery() throws Exception
++    {
++        try(var rig = new Rig(true))
++        {
++            rig.play();
++            var release = rig.blockCoordinator();
++            try
++            {
++                rig.runtime.requestShutdown();
++                var joins = new AtomicLong();
++                assertFalse(assertDoesNotThrow(() -> rig.runtime.awaitTermination(Duration.ZERO,
++                        () -> 0L, (thread, nanos) -> joins.incrementAndGet())));
++                assertEquals(0, joins.get());
++                assertTrue(rig.runtime.client().snapshot().admitted().isPresent());
++                assertFalse(rig.runtime.client().snapshot().shutdownComplete());
++                assertTrue(rig.runtime.failure().isEmpty());
++            }
++            finally
++            {
++                release.countDown();
++                rig.runtime.warmup(hosts -> { });
++            }
++        }
++    }
++
++
++    @Test
++    void I24_zeroBudgetAfterPhysicalTerminationReturnsTrue()
++    {
++        try(var rig = new Rig(true))
++        {
++            rig.play();
++            rig.runtime.requestShutdown();
++            rig.until(() -> rig.runtime.client().snapshot().admitted().isEmpty());
++            assertTrue(rig.runtime.awaitTermination(Duration.ofSeconds(2)));
++            assertTrue(rig.runtime.client().snapshot().shutdownComplete());
++            assertTrue(assertDoesNotThrow(() -> rig.runtime.awaitTermination(Duration.ZERO)));
++            assertTrue(rig.runtime.failure().isEmpty());
++        }
++    }
++
++
++    @Test
++    void I24_positiveBudgetConsumedByCoordinatorDoesNotReachPresenterAsZero() throws Exception
++    {
++        try(var rig = new Rig(true))
++        {
++            rig.play();
++            var release = rig.blockCoordinator();
++            try
++            {
++                rig.runtime.requestShutdown();
++                var waitClock = new AtomicLong();
++                var joins = new AtomicLong();
++                assertFalse(assertDoesNotThrow(() -> rig.runtime.awaitTermination(Duration.ofNanos(50),
++                        waitClock::get, (thread, nanos) ->
++                        {
++                            assertTrue(thread.isAlive());
++                            assertEquals(50, nanos);
++                            joins.incrementAndGet();
++                            waitClock.addAndGet(nanos);
++                        })));
++                assertEquals(1, joins.get());
++                assertEquals(50, waitClock.get());
++                assertTrue(rig.runtime.client().snapshot().admitted().isPresent());
++                assertFalse(rig.runtime.client().snapshot().shutdownComplete());
++                assertTrue(rig.runtime.failure().isEmpty());
++            }
++            finally
++            {
++                release.countDown();
++                rig.runtime.warmup(hosts -> { });
++            }
++        }
++    }
++
++
++    @Test
++    void I24_appTimeoutSignalsEveryOtherResourceWithRemainingZero()
++    {
++        var clock = new AtomicLong();
++        var calls = new ArrayList<String>();
++        var client = new OttApplication.ShutdownActions(left -> fail("Already requested"), left ->
++        {
++            assertEquals(50, left.toNanos());
++            clock.set(50);
++            return false;
++        }, Optional::empty);
++        var result = OttApplication.awaitClientShutdown(Duration.ofNanos(50), client,
++                shutdownActions("overlay", calls, null), shutdownActions("video", calls, null), clock::get, null);
++        assertFalse(result.complete());
++        assertNull(result.failure());
++        assertEquals(List.of("overlay.stop=0", "video.stop=0", "overlay.await=0", "video.await=0"), calls);
++    }
++
++
++    @Test
++    void I24_appPreservesPriorFailureAndSignalsVideoWhenOverlayStopAlsoThrows()
++    {
++        var original = new IllegalStateException("original client failure");
++        var waitFailure = new IllegalArgumentException("client await failed");
++        var calls = new ArrayList<String>();
++        var client = new OttApplication.ShutdownActions(left -> fail("Already requested"), left ->
++        {
++            throw waitFailure;
++        }, () -> Optional.of(original));
++        var result = assertDoesNotThrow(() -> OttApplication.awaitClientShutdown(Duration.ZERO, client,
++                shutdownActions("overlay", calls, new AssertionError("overlay cleanup")),
++                shutdownActions("video", calls, null), () -> 0L, null));
++        assertFalse(result.complete());
++        assertSame(original, result.failure());
++        assertSame(waitFailure, result.secondary());
++        assertEquals(List.of("overlay.stop=0", "video.stop=0", "overlay.await=0", "video.await=0"), calls);
++        assertEquals(0, original.getSuppressed().length, "Do not mutate or self-suppress the original");
++    }
++
++
++    @Test
++    void I24_appPreservesUnexpectedErrorAndStillSignalsEveryResource()
++    {
++        var original = new AssertionError("original client Error");
++        var secondary = new IllegalStateException("overlay cleanup");
++        var calls = new ArrayList<String>();
++        var client = new OttApplication.ShutdownActions(left -> fail("Already requested"), left ->
++        {
++            throw original;
++        }, Optional::empty);
++        var result = assertDoesNotThrow(() -> OttApplication.awaitClientShutdown(Duration.ZERO, client,
++                shutdownActions("overlay", calls, secondary), shutdownActions("video", calls, null), () -> 0L, null));
++        assertFalse(result.complete());
++        assertSame(original, result.failure());
++        assertSame(secondary, result.secondary());
++        assertEquals(List.of("overlay.stop=0", "video.stop=0", "overlay.await=0", "video.await=0"), calls);
++    }
++
++
++    @Test
++    void I24_appReusesTheOriginalDeadlineAfterExhaustion()
++    {
++        var clock = new AtomicLong(5);
++        var deadline = pt.uminho.esr.ott.server.StreamingServer.ShutdownBudget.start(0, Duration.ofNanos(50));
++        var calls = new ArrayList<String>();
++        var client = new OttApplication.ShutdownActions(left -> fail("Already requested"), left ->
++        {
++            calls.add("client.await=" + left.toNanos());
++            clock.set(50);
++            return false;
++        }, Optional::empty);
++        var overlay = shutdownActions("overlay", calls, null);
++        var video = shutdownActions("video", calls, null);
++        assertFalse(OttApplication.awaitClientShutdown(deadline, client, overlay, video, clock::get, null).complete());
++        assertFalse(OttApplication.awaitClientShutdown(deadline, client, overlay, video, clock::get, null).complete());
++        assertEquals(List.of("client.await=45", "overlay.stop=0", "video.stop=0", "overlay.await=0", "video.await=0",
++                "client.await=0", "overlay.stop=0", "video.stop=0", "overlay.await=0", "video.await=0"), calls);
++    }
++
++
++    private static OttApplication.ShutdownActions shutdownActions(String name, List<String> calls, Throwable failure)
++    {
++        return new OttApplication.ShutdownActions(left ->
++        {
++            calls.add(name + ".stop=" + left.toNanos());
++            if(failure instanceof RuntimeException runtime)
++                throw runtime;
++            if(failure instanceof Error error)
++                throw error;
++        }, left ->
++        {
++            calls.add(name + ".await=" + left.toNanos());
++            return true;
++        }, Optional::empty);
+     }
+ 
+ 
+@@ -677,6 +853,27 @@
+                     }, 256, clock::get, host -> Optional.empty());
+         }
+ 
++        CountDownLatch blockCoordinator() throws Exception
++        {
++            var entered = new CountDownLatch(1);
++            var release = new CountDownLatch(1);
++            runtime.warmup(hosts ->
++            {
++                entered.countDown();
++                try
++                {
++                    release.await();
++                }
++                catch(InterruptedException problem)
++                {
++                    Thread.currentThread().interrupt();
++                    throw new IllegalStateException(problem);
++                }
++            });
++            assertTrue(entered.await(2, TimeUnit.SECONDS));
++            return release;
++        }
++
+         void announceParent()
+         {
+             var session = new Neighbor.Session("S", EPOCH, UUID.randomUUID(),

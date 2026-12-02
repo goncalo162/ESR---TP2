@@ -1,0 +1,1248 @@
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java
+@@ -5,6 +5,8 @@
+ import pt.uminho.esr.ott.overlay.*;
+ import pt.uminho.esr.ott.routing.*;
+ import pt.uminho.esr.ott.server.StreamingServer;
++import pt.uminho.esr.ott.streaming.StreamForwarder;
++import pt.uminho.esr.ott.transport.UdpTransport;
+ 
+ import java.io.*;
+ import java.nio.channels.*;
+@@ -15,6 +17,9 @@
+ import java.util.concurrent.*;
+ import java.util.concurrent.atomic.*;
+ import java.util.function.LongSupplier;
++import java.util.function.Consumer;
++import java.util.function.Predicate;
++import java.util.function.Supplier;
+ 
+ /** Validated CLI composition. Blocking console work never runs on the node owner. */
+ public final class OttApplication
+@@ -88,6 +93,12 @@
+         {
+             return Optional.empty();
+         }
++
++        default boolean supportsPlayback() { return false; }
++        default boolean play(UUID stream) { return false; }
++        default void stopPlayback() { }
++        default String videoStatus() { return "VIDEO UNWIRED"; }
++        default boolean stopRequested() { return false; }
+ 
+         void requestShutdown(int reason, Duration remainingBudget);
+         boolean awaitTermination(Duration remainingBudget);
+@@ -303,6 +314,11 @@
+                     break;
+                 }
+ 
++                if(service.stopRequested())
++                {
++                    console.stop(false);
++                    break;
++                }
+                 var command = console.commands.poll(20, TimeUnit.MILLISECONDS);
+ 
+                 if(command == null)
+@@ -339,7 +355,29 @@
+                 else if(line.equals("routes") || line.equals("catalog") || line.equals("metrics"))
+                     diagnostic.list(line, service);
+                 else if(line.equals("play") || line.startsWith("play "))
+-                    console.log("NOT_IMPLEMENTED " + line.split(" ", 2)[0], false);
++                {
++                    if(!service.supportsPlayback())
++                        console.log("NOT_IMPLEMENTED play", false);
++                    else
++                    {
++                        try
++                        {
++                            UUID stream = UUID.fromString(line.substring(4).strip());
++                            console.log("PLAY stream=" + stream + " requested=" + service.play(stream), false);
++                        }
++                        catch(IllegalArgumentException invalid)
++                        {
++                            console.log("COMMAND_ERROR play requires a catalog UUID", true);
++                        }
++                    }
++                }
++                else if(line.equals("stop") && service.supportsPlayback())
++                {
++                    service.stopPlayback();
++                    console.log("STOP requested=true", false);
++                }
++                else if(line.equals("video") && service.supportsPlayback())
++                    console.log(service.videoStatus(), false);
+                 else
+                     console.log("COMMAND_ERROR unknown command", true);
+             }
+@@ -522,11 +560,33 @@
+             var fatalRef = new AtomicReference<Throwable>();
+             var serverRef = new AtomicReference<StreamingServer>();
+             var nodeRef = new AtomicReference<OverlayNode>();
+-            var server = new StreamingServer(prepared, StreamingServer.FramePort.UNWIRED, cause ->
+-            {
+-                fatalRef.compareAndSet(null, cause);
+-                console.stop(true);
+-            }, clock);
++            final VideoRuntime video;
++            try
++            {
++                video = new VideoRuntime(config,
++                        () -> nodeRef.get() == null ? RoutingService.emptySnapshot() : nodeRef.get().routingSnapshot(),
++                        clock);
++            }
++            catch(IOException | RuntimeException | Error failure)
++            {
++                prepared.close();
++                throw failure;
++            }
++            final StreamingServer server;
++            try
++            {
++                server = new StreamingServer(prepared, video.framePort(), cause ->
++                {
++                    fatalRef.compareAndSet(null, cause);
++                    console.stop(true);
++                }, clock);
++            }
++            catch(RuntimeException | Error failure)
++            {
++                video.close();
++                prepared.close();
++                throw failure;
++            }
+             serverRef.set(server);
+ 
+             try
+@@ -584,6 +644,7 @@
+                                         : StreamingServer.ShutdownBudget.start(clock.getAsLong(), budget));
+                         server.requestShutdown(sb);
+                         node.requestShutdown(reason, Duration.ofNanos(sb.remainingNanos(clock.getAsLong())));
++                        video.requestShutdown();
+                     }
+ 
+                     public boolean awaitTermination(Duration budget)
+@@ -595,14 +656,21 @@
+                         Duration remaining = Duration.ofNanos(sb.remainingNanos(clock.getAsLong()));
+                         boolean nodeDone = node.awaitTermination(remaining);
+                         var serverDone = server.awaitTermination(sb);
+-                        return nodeDone && serverDone.complete();
++                        long videoRemaining = sb.remainingNanos(clock.getAsLong());
++                        boolean videoDone = video.awaitTermination(Duration.ofNanos(videoRemaining));
++                        if(!nodeDone || !serverDone.complete() || !videoDone || failure().isPresent())
++                            console.log("RESOURCE_STATUS node=" + config.nodeId() + " overlay=" + nodeDone
++                                    + " source=" + serverDone + " video=" + videoDone
++                                    + " failure=" + failure(), false);
++                        return nodeDone && serverDone.complete() && videoDone;
+                     }
+ 
+                     public Optional<Throwable> failure()
+                     {
+                         return Optional.ofNullable(fatalRef.get())
+                                 .or(node::failure)
+-                                .or(server::failure);
++                                .or(server::failure)
++                                .or(video::failure);
+                     }
+ 
+                     public void close()
+@@ -613,6 +681,7 @@
+                                         : StreamingServer.ShutdownBudget.start(clock.getAsLong(),
+                                                 config.runtime().control().shutdownTimeout()));
+                         server.requestShutdown(sb);
++                        video.requestShutdown();
+                         long remNanos = sb.remainingNanos(clock.getAsLong());
+                         try
+                         {
+@@ -627,6 +696,7 @@
+                         finally
+                         {
+                             server.awaitTermination(sb);
++                            video.awaitTermination(Duration.ofNanos(sb.remainingNanos(clock.getAsLong())));
+                         }
+                     }
+                 };
+@@ -635,26 +705,77 @@
+             {
+                 server.requestShutdown(StreamingServer.ShutdownBudget.start(clock.getAsLong(), Duration.ZERO));
+                 server.close();
++                video.close();
+                 throw e;
+             }
+         }
+ 
+         var reference = new AtomicReference<OverlayNode>();
+-
+-        var node = OverlayNode.withRoutingObserver(config, instance, neighborObserver(config, console, instance, reference),
+-                event -> event.routeSwitch().ifPresent(change ->
+-                        console.log(switchLog(config.nodeId(), instance, change), false)));
+-
+-        reference.set(node);
+-
+-        node.start().whenComplete((v, error) ->
+-        {
+-            if(error == null)
+-                console.log("READY node=" + config.nodeId() + " instance=" + instance, false);
+-        });
++        final ClientRuntime consumer = config.role() == NodeRole.CLIENT
++                ? new ClientRuntime(config, clock, cause -> console.stop(true)) : null;
++        final VideoRuntime video;
++        try
++        {
++            video = new VideoRuntime(config,
++                    () -> reference.get() == null ? RoutingService.emptySnapshot() : reference.get().routingSnapshot(),
++                    clock, consumer);
++        }
++        catch(IOException | RuntimeException | Error cause)
++        {
++            if(consumer != null)
++                consumer.close();
++            throw cause;
++        }
++        if(consumer != null)
++        {
++            consumer.authorization(() -> reference.get() == null ? RoutingService.emptySnapshot()
++                    : reference.get().routingSnapshot());
++            console.log(consumer.graphical() ? "GUI_READY" : "HEADLESS_NO_GUI", false);
++        }
++
++        final OverlayNode node;
++        try
++        {
++            RoutingService.Observer events = event -> event.routeSwitch().ifPresent(change ->
++                    console.log(switchLog(config.nodeId(), instance, change), false));
++            node = consumer == null
++                    ? OverlayNode.withRoutingObserver(config, instance,
++                            neighborObserver(config, console, instance, reference), events)
++                    : OverlayNode.withLocalClient(config, instance,
++                            neighborObserver(config, console, instance, reference), events, consumer);
++
++            reference.set(node);
++
++            node.start().whenComplete((v, error) ->
++            {
++                if(error == null)
++                    console.log("READY node=" + config.nodeId() + " instance=" + instance, false);
++            });
++        }
++        catch(RuntimeException | Error e)
++        {
++            video.close();
++            if(consumer != null)
++                consumer.close();
++            throw e;
++        }
+ 
+         return new RunningService()
+         {
++            private int shutdownReason;
++            private boolean shutdownRequested;
++            private StreamingServer.ShutdownBudget shutdownBudget;
++            private final ShutdownFailures shutdownFailures = new ShutdownFailures();
++
++            public boolean supportsPlayback() { return consumer != null; }
++            public boolean play(UUID stream) { return consumer != null && consumer.client().play(stream); }
++            public void stopPlayback() { if(consumer != null) consumer.client().stop(); }
++            public String videoStatus() { return consumer == null ? "VIDEO UNWIRED" : consumer.status(); }
++            public boolean stopRequested()
++            {
++                return consumer != null && consumer.client().snapshot().closeRequested();
++            }
++
+             public Map<String, Neighbor> neighbors()
+             {
+                 return node.diagnostics();
+@@ -682,24 +803,328 @@
+ 
+             public void requestShutdown(int reason, Duration budget)
+             {
+-                node.requestShutdown(reason, budget);
++                if(shutdownRequested)
++                    return;
++                shutdownBudget = StreamingServer.ShutdownBudget.start(System.nanoTime(), budget);
++                shutdownReason = reason;
++                shutdownRequested = true;
++                if(consumer == null)
++                {
++                    node.requestShutdown(reason, budget);
++                    video.requestShutdown();
++                }else{
++                    shutdownFailures.capture(consumer::failure);
++                    try
++                    {
++                        consumer.requestShutdown();
++                    }
++                    catch(RuntimeException | Error cause)
++                    {
++                        shutdownFailures.record(cause);
++                    }
++                }
+             }
+ 
+             public boolean awaitTermination(Duration budget)
+             {
+-                return node.awaitTermination(budget);
++                long began = System.nanoTime();
++                long total = budget.toNanos();
++                if(total < 0)
++                    throw new IllegalArgumentException("Negative shutdown budget");
++                if(consumer != null)
++                {
++                    var callBudget = StreamingServer.ShutdownBudget.start(began, budget);
++                    var activeBudget = shutdownBudget != null && shutdownBudget.remainingNanos(began) <= total
++                            ? shutdownBudget : callBudget;
++                    var result = awaitClientShutdown(activeBudget,
++                            new ShutdownActions(ignored -> { }, consumer::awaitTermination, consumer::failure),
++                            new ShutdownActions(left -> node.requestShutdown(shutdownReason, left),
++                                    node::awaitTermination, node::failure),
++                            new ShutdownActions(ignored -> video.requestShutdown(),
++                                    video::awaitTermination, video::failure), System::nanoTime, shutdownFailures.primary);
++                    shutdownFailures.record(result.failure());
++                    shutdownFailures.record(result.secondary());
++                    return result.complete();
++                }
++                long remaining = Math.max(0, total - (System.nanoTime() - began));
++                boolean nodeDone = node.awaitTermination(Duration.ofNanos(remaining));
++                remaining = Math.max(0, total - (System.nanoTime() - began));
++                boolean videoDone = video.awaitTermination(Duration.ofNanos(remaining));
++                return nodeDone && videoDone;
+             }
+ 
+             public Optional<Throwable> failure()
+             {
+-                return node.failure();
++                return Optional.ofNullable(shutdownFailures.primary).or(node::failure).or(video::failure)
++                        .or(() -> consumer == null ? Optional.empty() : consumer.failure());
+             }
+ 
+             public void close()
+             {
+-                node.close();
++                if(!shutdownRequested)
++                    requestShutdown(0, config.runtime().control().shutdownTimeout());
++                awaitTermination(Duration.ZERO);
+             }
+         };
++    }
++
++    record ShutdownActions(Consumer<Duration> stop, Predicate<Duration> await,
++            Supplier<Optional<Throwable>> failure) { }
++
++    record ShutdownOutcome(boolean complete, Throwable failure, Throwable secondary) { }
++
++    static ShutdownOutcome awaitClientShutdown(Duration budget, ShutdownActions client,
++            ShutdownActions overlay, ShutdownActions video, LongSupplier clock, Throwable original)
++    {
++        return awaitClientShutdown(StreamingServer.ShutdownBudget.start(clock.getAsLong(), budget),
++                client, overlay, video, clock, original);
++    }
++
++
++    static ShutdownOutcome awaitClientShutdown(StreamingServer.ShutdownBudget budget, ShutdownActions client,
++            ShutdownActions overlay, ShutdownActions video, LongSupplier clock, Throwable original)
++    {
++        var failures = new ShutdownFailures();
++        failures.record(original);
++        failures.capture(client.failure());
++        boolean clientDone;
++        try
++        {
++            clientDone = awaitShutdown(client, budget, clock, failures);
++        }
++        finally
++        {
++            signalShutdown(overlay, budget, clock, failures);
++            signalShutdown(video, budget, clock, failures);
++        }
++        boolean overlayDone = awaitShutdown(overlay, budget, clock, failures);
++        boolean videoDone = awaitShutdown(video, budget, clock, failures);
++        return new ShutdownOutcome(clientDone && overlayDone && videoDone, failures.primary, failures.secondary);
++    }
++
++
++    private static void signalShutdown(ShutdownActions resource, StreamingServer.ShutdownBudget budget,
++            LongSupplier clock, ShutdownFailures failures)
++    {
++        try
++        {
++            resource.stop().accept(Duration.ofNanos(budget.remainingNanos(clock.getAsLong())));
++        }
++        catch(RuntimeException | Error cause)
++        {
++            failures.record(cause);
++        }
++    }
++
++
++    private static boolean awaitShutdown(ShutdownActions resource, StreamingServer.ShutdownBudget budget,
++            LongSupplier clock, ShutdownFailures failures)
++    {
++        try
++        {
++            return resource.await().test(Duration.ofNanos(budget.remainingNanos(clock.getAsLong())));
++        }
++        catch(RuntimeException | Error cause)
++        {
++            failures.record(cause);
++            return false;
++        }
++        finally
++        {
++            failures.capture(resource.failure());
++        }
++    }
++
++
++    private static final class ShutdownFailures
++    {
++        private Throwable primary;
++        private Throwable secondary;
++
++        private void record(Throwable cause)
++        {
++            if(cause == null || cause == primary)
++                return;
++            if(primary == null)
++                primary = cause;
++            else if(secondary == null)
++                secondary = cause;
++        }
++
++        private void capture(Supplier<Optional<Throwable>> source)
++        {
++            try
++            {
++                source.get().ifPresent(this::record);
++            }
++            catch(RuntimeException | Error cause)
++            {
++                record(cause);
++            }
++        }
++    }
++
++
++    /** Owns the video-only UDP transport and forwarder as one bounded lifecycle. */
++    private static final class VideoRuntime implements AutoCloseable
++    {
++        private final StreamForwarder forwarder;
++        private final UdpTransport transport;
++        private final Thread endpointWarmup;
++        private final AtomicBoolean stopping = new AtomicBoolean();
++        private final Duration shutdownTimeout;
++
++        private VideoRuntime(NodeConfiguration config, java.util.function.Supplier<RoutingService.Snapshot> snapshots,
++                LongSupplier clock) throws IOException
++        {
++            this(config, snapshots, clock, null);
++        }
++
++        private VideoRuntime(NodeConfiguration config, java.util.function.Supplier<RoutingService.Snapshot> snapshots,
++                LongSupplier clock, ClientRuntime consumer) throws IOException
++        {
++            shutdownTimeout = config.runtime().control().shutdownTimeout();
++            var transportRef = new AtomicReference<UdpTransport>();
++            StreamForwarder.DatagramSender sender = (session, datagram) ->
++            {
++                UdpTransport current = transportRef.get();
++                return current != null && current.send(session, datagram);
++            };
++            StreamForwarder.CachedAddressLookup addresses = host ->
++            {
++                UdpTransport current = transportRef.get();
++                return current == null ? Optional.empty() : current.cachedAddresses(host);
++            };
++            forwarder = consumer == null
++                    ? new StreamForwarder(snapshots, sender, (streamId, datagram) -> false,
++                            config.runtime().video().egressCapacity(), clock, addresses)
++                    : StreamForwarder.withTrustedLocalDelivery(snapshots, sender, consumer::deliver,
++                            config.runtime().video().egressCapacity(), clock, addresses);
++            try
++            {
++                transport = new UdpTransport(config.advertisedHost(), config.dataPort(),
++                        forwarder::acceptDatagram, shutdownTimeout);
++                transportRef.set(transport);
++            }
++            catch(IOException | RuntimeException failure)
++            {
++                forwarder.close();
++                throw failure;
++            }
++            if(consumer != null)
++            {
++                endpointWarmup = null;
++                consumer.warmup(transport::refreshActiveHosts);
++                return;
++            }
++            endpointWarmup = new Thread(() -> warmEndpointHosts(snapshots, clock), "ott-video-endpoint-warmup");
++            endpointWarmup.setDaemon(true);
++            try
++            {
++                endpointWarmup.start();
++            }
++            catch(RuntimeException failure)
++            {
++                transport.requestShutdown();
++                forwarder.requestShutdown();
++                throw failure;
++            }
++        }
++
++        private StreamingServer.FramePort framePort()
++        {
++            return emission -> forwarder.injectLocalFrame(emission)
++                    ? StreamingServer.FrameAdmission.ADMITTED : StreamingServer.FrameAdmission.REFUSED;
++        }
++
++        private void requestShutdown()
++        {
++            if (!stopping.compareAndSet(false, true)) return;
++            if(endpointWarmup != null)
++                endpointWarmup.interrupt();
++            forwarder.requestShutdown();
++            transport.requestShutdown();
++        }
++
++        private boolean awaitTermination(Duration budget)
++        {
++            Objects.requireNonNull(budget);
++            if (budget.isNegative()) throw new IllegalArgumentException("Negative shutdown budget");
++            long deadline = System.nanoTime() + budget.toNanos();
++            boolean warmupDone = endpointWarmup == null || awaitWorker(endpointWarmup, deadline);
++            long remaining = Math.max(0, deadline - System.nanoTime());
++            boolean udpDone = transport.awaitTermination(Duration.ofNanos(remaining));
++            remaining = Math.max(0, deadline - System.nanoTime());
++            boolean forwarderDone = forwarder.awaitTermination(
++                    Duration.ofNanos(remaining));
++            return warmupDone && udpDone && forwarderDone;
++        }
++
++        private Optional<Throwable> failure()
++        {
++            return transport.failure().or(forwarder::failure);
++        }
++
++        @Override
++        public void close()
++        {
++            requestShutdown();
++            awaitTermination(shutdownTimeout);
++        }
++
++        private void warmEndpointHosts(java.util.function.Supplier<RoutingService.Snapshot> snapshots,
++                LongSupplier clock)
++        {
++            while(!stopping.get())
++            {
++                try
++                {
++                    RoutingService.Snapshot snapshot = Objects.requireNonNull(snapshots.get(),
++                            "Snapshot provider returned null");
++                    long now = clock.getAsLong();
++                    Set<String> activeHosts = new HashSet<>();
++                    for(Route.Confirmation confirmation : snapshot.forwarding().values())
++                    {
++                        Optional<Route.Confirmation> visible = confirmation.visibleAt(now);
++                        if(visible.isEmpty()) continue;
++                        Route.Confirmation active = visible.orElseThrow();
++                        active.upstream().ifPresent(session ->
++                                activeHosts.add(session.endpoint().host()));
++                        for(Subscription subscription : active.downstreams().values())
++                            activeHosts.add(subscription.child().endpoint().host());
++                    }
++                    transport.refreshActiveHosts(activeHosts);
++                    Thread.sleep(100);
++                }
++                catch(InterruptedException interrupted)
++                {
++                    if(stopping.get()) return;
++                    transport.reportFailure(interrupted);
++                    return;
++                }
++                catch(RuntimeException failure)
++                {
++                    transport.reportFailure(failure);
++                    return;
++                }
++            }
++        }
++
++        private static boolean awaitWorker(Thread worker, long deadline)
++        {
++            long remaining = deadline - System.nanoTime();
++            if(remaining <= 0) return !worker.isAlive();
++            try
++            {
++                worker.join(remaining / 1_000_000L, (int)(remaining % 1_000_000L));
++                return !worker.isAlive();
++            }
++            catch(InterruptedException interrupted)
++            {
++                Thread.currentThread().interrupt();
++                return false;
++            }
++        }
+     }
+ 
+ 
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/overlay/OverlayNode.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/overlay/OverlayNode.java
+@@ -29,6 +29,12 @@
+     }
+ 
+     //* === Atributos e Variáveis === *
++
++    public interface LocalClientBinding
++    {
++        RoutingService.LocalClientListener listener();
++        void bindOnOwner(RoutingService.LocalClientAccess access, OwnerAccess ownerAccess);
++    }
+ 
+     private final NodeConfiguration configuration;
+     private final UUID instance;
+@@ -38,6 +44,7 @@
+     private final RoutingService.Factory routingFactory;
+     private final RoutingService.Observer routingObserver;
+     private final LocalSourceBinding localSourceBinding;
++    private LocalClientBinding localClientBinding;
+     private volatile RoutingService routing;
+     private final AtomicReference<Throwable> failure = new AtomicReference<>();
+     private final CompletableFuture<Void> started = new CompletableFuture<>();
+@@ -102,6 +109,15 @@
+     {
+         return new OverlayNode(configuration, instanceId, observer, NetworkMonitor::new,
+                 RoutingService::new, routingObserver);
++    }
++
++    public static OverlayNode withLocalClient(NodeConfiguration configuration, UUID instanceId,
++            NeighborManager.Observer observer, RoutingService.Observer routingObserver,
++            LocalClientBinding binding)
++    {
++        var node = withRoutingObserver(configuration, instanceId, observer, routingObserver);
++        node.localClientBinding = Objects.requireNonNull(binding);
++        return node;
+     }
+ 
+     public static OverlayNode withLocalSources(NodeConfiguration configuration, UUID instanceId,
+@@ -209,6 +225,8 @@
+                         routing.start();
+                         if(localSourceBinding != null)
+                             bindLocalSources();
++                        if(localClientBinding != null)
++                            bindLocalClient();
+                     }
+                     catch(RuntimeException | Error e)
+                     {
+@@ -289,6 +307,32 @@
+         {
+             observer.onEvent(event);
+         }
++    }
++
++    private void bindLocalClient()
++    {
++        var access = routing.bindLocalClientOnOwner(localClientBinding.listener());
++        localClientBinding.bindOnOwner(access, new OwnerAccess()
++        {
++            public boolean isOwnerThread()
++            {
++                return owner.isOwnerThread();
++            }
++
++            public boolean offer(Runnable task)
++            {
++                if(owner.offer(Objects.requireNonNull(task)))
++                    return true;
++                failMonitoring(new RejectedExecutionException("Client owner rejected"));
++                return false;
++            }
++
++            public void fail(Throwable cause)
++            {
++                failMonitoring(Objects.requireNonNull(cause));
++                owner.fail(cause);
++            }
++        });
+     }
+ 
+     private void bindLocalSources()
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java
+@@ -148,6 +148,101 @@
+         SourceDemand observeOnOwner(UUID streamId);
+         AvailabilityOutcome setAvailableOnOwner(UUID streamId, UUID expectedEpoch, boolean available);
+     }
++
++    public enum ClientAction { SUBSCRIBE, RELEASE }
++    public enum ClientReplyKind { ADMITTED, RELEASED, REFUSED }
++
++    public record ClientCommand(UUID operationId, ClientAction action, UUID streamId,
++            UUID consumerToken, long generation)
++    {
++        public ClientCommand
++        {
++            Objects.requireNonNull(operationId);
++            Objects.requireNonNull(action);
++            Objects.requireNonNull(streamId);
++            Objects.requireNonNull(consumerToken);
++            if(generation < 0)
++                throw new IllegalArgumentException("Negative client generation");
++        }
++    }
++
++    public record ClientReceipt(UUID operationId, ClientReplyKind kind, String detail) { }
++    public record ClientProjection(long revision, Snapshot snapshot) { }
++
++    public interface LocalClientListener
++    {
++        void onProjectionOnOwner(ClientProjection projection);
++        void onReceiptOnOwner(ClientReceipt receipt);
++        void onStoppedOnOwner();
++    }
++
++    public interface LocalClientAccess
++    {
++        void requestOnOwner(ClientCommand command);
++    }
++
++    public static final class ClientGrant
++    {
++        private final UUID streamId;
++        private final UUID consumerToken;
++        private final long generation;
++        private final UUID serverEpoch;
++        private final long revision;
++        private final Optional<Neighbor.Session> upstream;
++        private final List<String> path;
++
++        private ClientGrant(ClientCommand command, Route.Confirmation confirmation, long revision)
++        {
++            streamId = command.streamId();
++            consumerToken = command.consumerToken();
++            generation = command.generation();
++            serverEpoch = confirmation.serverEpoch();
++            this.revision = revision;
++            upstream = confirmation.upstream();
++            path = confirmation.path();
++        }
++
++        public UUID streamId()
++
++        {
++
++            return streamId;
++
++        }
++        public UUID consumerToken()
++        {
++            return consumerToken;
++        }
++        public long generation()
++        {
++            return generation;
++        }
++        public UUID serverEpoch()
++        {
++            return serverEpoch;
++        }
++        public long revision()
++        {
++            return revision;
++        }
++
++        public boolean matches(Route.Confirmation confirmation)
++        {
++            return confirmation != null && streamId.equals(confirmation.streamId())
++                    && serverEpoch.equals(confirmation.serverEpoch())
++                    && upstream.equals(confirmation.upstream()) && path.equals(confirmation.path())
++                    && confirmation.localConsumers().contains(consumerToken);
++        }
++
++        public boolean validAt(Snapshot snapshot, long now)
++        {
++            if(snapshot.clientGrants().get(streamId) != this)
++                return false;
++            var confirmation = snapshot.forwarding().get(streamId);
++            return matches(confirmation) && confirmation.visibleAt(now).isPresent();
++        }
++    }
++
+ 
+     public enum Phase { NEW, RUNNING, STOPPED }
+     public enum Reason { NONE, INVALID_INPUT, METADATA_CONFLICT, CAPACITY, CLOSED, OUTPUT_OVERFLOW,
+@@ -212,8 +307,24 @@
+             Objects.requireNonNull(catalog);
+             Objects.requireNonNull(diagnostics);
+             routes = Map.copyOf(routes);
+-            forwarding = Map.copyOf(forwarding);
++            forwarding = forwarding instanceof ForwardingProjection ? forwarding : Map.copyOf(forwarding);
+             recoveries = Map.copyOf(recoveries);
++        }
++
++
++        public Snapshot(long capturedAtNanos, StreamCatalog.Snapshot catalog,
++                Map<UUID,Route> routes, Diagnostics diagnostics,
++                Map<UUID,Route.Confirmation> forwarding, Map<UUID,Route.Recovery> recoveries,
++                Map<UUID,ClientGrant> clientGrants)
++        {
++            this(capturedAtNanos, catalog, routes, diagnostics,
++                    clientGrants.isEmpty() ? forwarding : new ForwardingProjection(forwarding, clientGrants), recoveries);
++        }
++
++
++        public Map<UUID,ClientGrant> clientGrants()
++        {
++            return forwarding instanceof ForwardingProjection projection ? projection.grants : Map.of();
+         }
+ 
+ 
+@@ -231,6 +342,30 @@
+             this(capturedAtNanos, catalog, routes, diagnostics, Map.of(), Map.of());
+         }
+     }
++    private static final class ForwardingProjection extends AbstractMap<UUID,Route.Confirmation>
++    {
++        private final Map<UUID,Route.Confirmation> forwarding;
++        private final Map<UUID,ClientGrant> grants;
++
++        private ForwardingProjection(Map<UUID,Route.Confirmation> forwarding, Map<UUID,ClientGrant> grants)
++        {
++            this.forwarding = Map.copyOf(forwarding);
++            this.grants = Map.copyOf(grants);
++        }
++
++        @Override
++        public Set<Map.Entry<UUID,Route.Confirmation>> entrySet()
++        {
++            return forwarding.entrySet();
++        }
++
++        @Override
++        public Route.Confirmation get(Object key)
++        {
++            return forwarding.get(key);
++        }
++    }
++
+     private static final long WINDOW=1_000_000_000L;
+     private final NodeConfiguration config;
+     private final UUID instance;
+@@ -328,7 +463,7 @@
+             LongSupplier clock,Scheduler scheduler){
+         this(c,id,o,p,v,clock,scheduler,RoutingTable.Limits.forNode(c.runtime().control().maxConnections()));
+     }
+-    RoutingService(NodeConfiguration c,UUID id,NeighborManager.SerialOwner o,ControlPort p,Observer v,
++    public RoutingService(NodeConfiguration c,UUID id,NeighborManager.SerialOwner o,ControlPort p,Observer v,
+             LongSupplier clock,Scheduler scheduler,RoutingTable.Limits limits){
+         config=Objects.requireNonNull(c);instance=Objects.requireNonNull(id);owner=Objects.requireNonNull(o);
+         control=Objects.requireNonNull(p);observer=Objects.requireNonNull(v);this.clock=Objects.requireNonNull(clock);
+@@ -558,6 +693,163 @@
+             row.version=Math.incrementExact(row.version);dirty();drive();
+         }catch(ArithmeticException e){note(Reason.SEQUENCE_EXHAUSTED,true);}
+     }
++
++    private ClientBridge clientBridge;
++
++    public LocalClientAccess bindLocalClientOnOwner(LocalClientListener listener)
++    {
++        requireOwner();
++        Objects.requireNonNull(listener);
++        if(clientBridge != null || phase != Phase.RUNNING || stopping.get())
++            throw new IllegalStateException("Client binding unavailable");
++        clientBridge = new ClientBridge(listener);
++        publish(now());
++        return clientBridge;
++    }
++
++
++    private final class ClientBridge implements LocalClientAccess
++    {
++        private final LocalClientListener listener;
++        private ClientCommand intent;
++        private ActivationEngine.Local local;
++        private ClientGrant grant;
++        private long grantRevision;
++        private long publication;
++        private boolean stopped;
++
++        private ClientBridge(LocalClientListener listener)
++        {
++            this.listener = listener;
++        }
++
++        @Override
++        public void requestOnOwner(ClientCommand command)
++        {
++            requireOwner();
++            Objects.requireNonNull(command);
++            ClientReplyKind kind = ClientReplyKind.REFUSED;
++            String detail = "NOT_RUNNING";
++            if(!stopped && phase == Phase.RUNNING && !stopping.get())
++            {
++                if(command.action() == ClientAction.SUBSCRIBE)
++                {
++                    if(intent != null)
++                    {
++                        if(sameIntent(command))
++                            kind = ClientReplyKind.ADMITTED;
++                        detail = "CLIENT_INTENTION_PRESENT";
++                    }else{
++                        var key = new ActivationEngine.LocalKey(command.streamId(), command.consumerToken());
++                        var candidate = activation.new Local(key, now());
++                        boolean reserved;
++                        synchronized(resources)
++                        {
++                            long count = activation.localTickets.keySet().stream()
++                                    .filter(k -> k.stream.equals(command.streamId())).count();
++                            reserved = !activation.localTickets.containsKey(key)
++                                    && activation.localTickets.size() < activation.localLimit && count < 4;
++                            if(reserved)
++                                activation.localTickets.put(key, candidate);
++                        }
++                        if(reserved)
++                        {
++                            intent = command;
++                            local = candidate;
++                            activation.admit(candidate);
++                            var tree = activation.existing(command.streamId());
++                            if(tree != null && tree.locals.get(command.consumerToken()) == candidate)
++                            {
++                                kind = ClientReplyKind.ADMITTED;
++                                detail = "LOCAL_INTENTION_ADMITTED";
++                            }else{
++                                intent = null;
++                                local = null;
++                                detail = candidate.outcome == null ? "NOT_ADMITTED" : candidate.outcome.detail();
++                            }
++                        }else{
++                            detail = "LOCAL_CAPACITY";
++                        }
++                    }
++                }else if(intent == null){
++                    kind = ClientReplyKind.RELEASED;
++                    detail = "NO_LOCAL_INTENTION";
++                }else if(sameIntent(command)){
++                    local.cancelled.set(true);
++                    synchronized(resources)
++                    {
++                        activation.localTickets.remove(local.key, local);
++                    }
++                    activation.localOrder.remove(local);
++                    activation.localSweep = Math.min(activation.localSweep, activation.localOrder.size());
++                    var tree = activation.existing(command.streamId());
++                    if(tree != null)
++                    {
++                        tree.locals.remove(command.consumerToken(), local);
++                        if(tree.confirmedLocals.remove(command.consumerToken()))
++                            tree.version = Math.incrementExact(tree.version);
++                    }
++                    activation.outcome(local, SubscriptionState.CANCELLED, null, "CLIENT_RELEASED");
++                    intent = null;
++                    local = null;
++                    grant = null;
++                    activation.kick();
++                    kind = ClientReplyKind.RELEASED;
++                    detail = "LOCAL_INTENTION_REMOVED";
++                }else{
++                    detail = "STALE_SELECTION";
++                }
++                drive();
++                publish(now());
++            }
++            listener.onReceiptOnOwner(new ClientReceipt(command.operationId(), kind, detail));
++        }
++
++        private boolean sameIntent(ClientCommand command)
++        {
++            return intent.streamId().equals(command.streamId())
++                    && intent.consumerToken().equals(command.consumerToken())
++                    && intent.generation() == command.generation();
++        }
++
++        private Map<UUID,ClientGrant> grants(Map<UUID,Route.Confirmation> forwarding, long at)
++        {
++            var confirmation = intent == null ? null : forwarding.get(intent.streamId());
++            if(stopping.get() || confirmation == null || confirmation.visibleAt(at).isEmpty()
++                    || !confirmation.localConsumers().contains(intent.consumerToken()))
++            {
++                grant = null;
++                return Map.of();
++            }
++            if(grant == null || !grant.matches(confirmation))
++            {
++                grantRevision = Math.incrementExact(grantRevision);
++                grant = new ClientGrant(intent, confirmation, grantRevision);
++            }
++            return Map.of(grant.streamId(), grant);
++        }
++
++        private void published(Snapshot snapshot)
++        {
++            if(publication != Long.MAX_VALUE)
++                publication++;
++            else if(snapshot.diagnostics().phase() != Phase.STOPPED)
++                throw new IllegalStateException("Client publication exhausted");
++            listener.onProjectionOnOwner(new ClientProjection(publication, snapshot));
++        }
++
++        private void stopped()
++        {
++            if(stopped)
++                return;
++            stopped = true;
++            intent = null;
++            local = null;
++            grant = null;
++            listener.onStoppedOnOwner();
++        }
++    }
++
+ 
+     private LocalSourceListener localSourceListener;
+     private final Map<UUID, DemandSignature> localDemandVersions = new HashMap<>();
+@@ -884,7 +1176,11 @@
+         for(var l:ledgers.values())if(l.cell){if(l.debt!=null)intents++;if(l.want!=null)intents++;}
+         var projection=new StreamCatalog.Snapshot(t,entries);catalog.replace(projection);
+         int physical;synchronized(resources){physical=admissions.size();}
+-        view=new Snapshot(t,projection,routes,new Diagnostics(phase,sessions.size(),rows.size(),refs,cache.size(),ledgers.size(),pending,intents,quotas.size(),physical,scheduler.physicalJobs(),failures,countersSaturated,lastReason),activation.forwarding(t),activation.recoveries(t));
++        var forwarding = activation.forwarding(t);
++        var grants = clientBridge == null ? Map.<UUID,ClientGrant>of() : clientBridge.grants(forwarding, t);
++        view=new Snapshot(t,projection,routes,new Diagnostics(phase,sessions.size(),rows.size(),refs,cache.size(),ledgers.size(),pending,intents,quotas.size(),physical,scheduler.physicalJobs(),failures,countersSaturated,lastReason),forwarding,activation.recoveries(t),grants);
++        if(clientBridge != null)
++            clientBridge.published(view);
+     }
+     private static boolean traceText(String text,int maximum) {
+         if (text==null || text.length()>maximum) return false;
+@@ -1139,6 +1435,7 @@
+         rows.clear();streamIndex.clear();originCounts.clear();epochs.clear();sessions.clear();peerIndex.clear();costs.clear();metricStamps.clear();ledgers.clear();cache.clear();quotas.clear();quotaSweep.clear();pending=0;scanRemaining=0;phase=Phase.STOPPED;
+         synchronized(resources){for(var a:List.copyOf(admissions)){a.continuationDone=true;release(a);}}
+         publish(clock.getAsLong());cleaned.complete(null);
++        if(clientBridge != null) clientBridge.stopped();
+         if(localSourceListener!=null){try{localSourceListener.onStoppedOnOwner();}catch(RuntimeException|Error ignored){}localSourceListener=null;}
+         localDemandVersions.clear();
+         if(registration!=null){registration.remove();registration=null;}
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/server/StreamingServer.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/server/StreamingServer.java
+@@ -1154,7 +1154,8 @@
+             handle.close();
+             if(wasFailed || handle.state() == VideoSource.State.FAILED)
+                 return CleanupOutcome.CLEANUP_UNCERTAIN;
+-            return handle.state() == VideoSource.State.CLOSED ? CleanupOutcome.CLOSED : CleanupOutcome.CLEANUP_UNCERTAIN;
++            return handle.state() == VideoSource.State.CLOSED || handle.state() == VideoSource.State.END
++                    ? CleanupOutcome.CLOSED : CleanupOutcome.CLEANUP_UNCERTAIN;
+         }
+         catch(Throwable ignored)
+         {
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java
+@@ -917,4 +917,43 @@
+         assertEquals(0, okRes.exitCode());
+         assertEquals(2, preparedSize.get());
+     }
++
++    @Test void m20VideoRuntimeUdpCompositionShutdownTerminatesWithinBudget(@TempDir Path tempDir) throws Exception {
++        int controlPort;
++        int dataPort;
++        int bootstrapPort;
++        try (var socket = new java.net.ServerSocket(0)) { controlPort = socket.getLocalPort(); }
++        try (var socket = new java.net.ServerSocket(0)) { dataPort = socket.getLocalPort(); }
++        try (var socket = new java.net.ServerSocket(0)) { bootstrapPort = socket.getLocalPort(); }
++        Path profile = tempDir.resolve("relay.properties");
++        Files.writeString(profile, "node.id=R1\nnode.role=RELAY\n"
++                + "bind.host=127.0.0.1\nadvertised.host=127.0.0.1\n"
++                + "control.port=" + controlPort + "\ndata.port=" + dataPort + "\n"
++                + "bootstrap.host=127.0.0.1\nbootstrap.port=" + bootstrapPort + "\n"
++                + "control.shutdown.timeout.ms=1000\n"
++                + "video.egress.capacity=8\n");
++        var config = pt.uminho.esr.ott.config.ConfigurationLoader.load(profile, NodeRole.RELAY);
++
++        Class<?> videoRuntimeClass = Class.forName("pt.uminho.esr.ott.app.OttApplication$VideoRuntime");
++        var constructor = videoRuntimeClass.getDeclaredConstructor(
++                pt.uminho.esr.ott.config.NodeConfiguration.class,
++                java.util.function.Supplier.class,
++                java.util.function.LongSupplier.class);
++        constructor.setAccessible(true);
++        var runtime = constructor.newInstance(config,
++                (java.util.function.Supplier<pt.uminho.esr.ott.routing.RoutingService.Snapshot>)
++                        pt.uminho.esr.ott.routing.RoutingService::emptySnapshot,
++                (java.util.function.LongSupplier) () -> 1_000_000_000L);
++
++        var requestShutdown = videoRuntimeClass.getDeclaredMethod("requestShutdown");
++        requestShutdown.setAccessible(true);
++        requestShutdown.invoke(runtime);
++        var awaitTermination = videoRuntimeClass.getDeclaredMethod("awaitTermination", Duration.class);
++        awaitTermination.setAccessible(true);
++        var result = (Boolean) awaitTermination.invoke(runtime, Duration.ofSeconds(1));
++        assertTrue(result);
++        var close = videoRuntimeClass.getDeclaredMethod("close");
++        close.setAccessible(true);
++        close.invoke(runtime);
++    }
+ }
+--- /dev/null
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/integration/SourceLoopLifecycleTest.java
+@@ -0,0 +1,164 @@
++package pt.uminho.esr.ott.integration;
++
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.Timeout;
++import org.junit.jupiter.api.io.TempDir;
++import static org.junit.jupiter.api.Assertions.*;
++import java.awt.image.BufferedImage;
++import java.io.ByteArrayOutputStream;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.time.Duration;
++import java.util.ArrayList;
++import java.util.List;
++import java.util.Map;
++import java.util.Optional;
++import java.util.Set;
++import java.util.UUID;
++import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.Executors;
++import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicBoolean;
++import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicLong;
++import java.util.concurrent.atomic.AtomicReference;
++import javax.imageio.ImageIO;
++import pt.uminho.esr.ott.overlay.OverlayNode;
++import pt.uminho.esr.ott.routing.Route;
++import pt.uminho.esr.ott.routing.RoutingService;
++import pt.uminho.esr.ott.server.StreamingServer;
++import pt.uminho.esr.ott.server.VideoSource;
++
++@Timeout(10)
++class SourceLoopLifecycleTest
++{
++    @Test
++    void I24_loopEofMustNotPreventCleanupOfTheReplacementHandle(@TempDir Path directory) throws Exception
++    {
++        var image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB);
++        var bytes = new ByteArrayOutputStream();
++        assertTrue(ImageIO.write(image, "JPEG", bytes));
++        image.flush();
++        var file = new ByteArrayOutputStream();
++        file.write(String.format("%05d", bytes.size()).getBytes(StandardCharsets.US_ASCII));
++        file.write(bytes.toByteArray());
++        Path media = directory.resolve("one.Mjpeg");
++        Files.write(media, file.toByteArray());
++        UUID stream = UUID.randomUUID();
++        UUID epoch = UUID.randomUUID();
++        UUID token = UUID.randomUUID();
++        var clock = new AtomicLong();
++        var emitted = new AtomicInteger();
++        List<StreamingServer.SourceHandle> handles = new CopyOnWriteArrayList<>();
++        List<String> closes = new CopyOnWriteArrayList<>();
++        var ownerThread = new AtomicReference<Thread>();
++        var executor = Executors.newSingleThreadExecutor(action ->
++        {
++            var thread = new Thread(action, "controlled-source-owner");
++            ownerThread.set(thread);
++            thread.setDaemon(true);
++            return thread;
++        });
++        StreamingServer.SourceOpener opener = plan ->
++        {
++            var delegate = StreamingServer.SourceHandle.open(plan);
++            var handle = new StreamingServer.SourceHandle()
++            {
++                public Optional<VideoSource.Frame> nextFrame() throws VideoSource.SourceException
++                {
++                    return delegate.nextFrame();
++                }
++                public VideoSource.State state()
++                {
++                    return delegate.state();
++                }
++                public void close() throws VideoSource.SourceException
++                {
++                    var before = state();
++                    delegate.close();
++                    closes.add(before + "->" + state());
++                }
++            };
++            handles.add(handle);
++            return handle;
++        };
++        var plan = new StreamingServer.SourcePlan(directory, media, stream, "S", 10, true, 99999);
++        var prepared = StreamingServer.prepare(List.of(plan), opener, new AtomicBoolean(), clock::get);
++        var server = new StreamingServer(prepared, emission ->
++        {
++            emitted.incrementAndGet();
++            return StreamingServer.FrameAdmission.ADMITTED;
++        }, cause -> fail(cause), clock::get);
++        try
++        {
++            var confirmation = new Route.Confirmation(stream, "S", epoch, true, Optional.empty(),
++                    List.of("S"), Map.of(), Set.of(token), Optional.empty(), 1);
++            var access = new RoutingService.LocalSourceAccess()
++            {
++                public UUID serverEpoch()
++                {
++                    return epoch;
++                }
++                public RoutingService.SourceDemand observeOnOwner(UUID id)
++                {
++                    return new RoutingService.SourceDemand(id, epoch, clock.get(), 1, true, Optional.of(confirmation));
++                }
++                public RoutingService.AvailabilityOutcome setAvailableOnOwner(UUID id, UUID expected, boolean available)
++                {
++                    return RoutingService.AvailabilityOutcome.APPLIED;
++                }
++            };
++            var owner = new OverlayNode.OwnerAccess()
++            {
++                public boolean isOwnerThread()
++                {
++                    return Thread.currentThread() == ownerThread.get();
++                }
++                public boolean offer(Runnable action)
++                {
++                    executor.execute(action); return true;
++                }
++                public void fail(Throwable cause)
++                {
++                    org.junit.jupiter.api.Assertions.fail(cause);
++                }
++            };
++            executor.submit(() -> server.localSourceBinding().bindOnOwner(access, owner)).get(2, TimeUnit.SECONDS);
++            await(() -> emitted.get() >= 1);
++            clock.set(Duration.ofMillis(100).toNanos());
++            await(() -> emitted.get() >= 2 && handles.size() == 2);
++            assertEquals(VideoSource.State.END, handles.getFirst().state());
++            assertTrue(closes.contains("END->END"), closes.toString());
++            var budget = StreamingServer.ShutdownBudget.start(clock.get(), Duration.ofSeconds(2));
++            server.requestShutdown(budget);
++            var status = server.awaitTermination(budget);
++            System.out.println("SOURCE_LOOP_DIAGNOSTIC emitted=" + emitted + " handles=" + handles.size()
++                    + " first=" + handles.getFirst().state() + " replacement=" + handles.getLast().state()
++                    + " closes=" + closes + " status=" + status);
++            assertTrue(status.complete(), "EOF closed its input; replacement handle must still be closed: " + status);
++            assertEquals(VideoSource.State.CLOSED, handles.getLast().state());
++        }
++        finally
++        {
++            server.close();
++            for(var handle : handles)
++            {
++                handle.close();
++            }
++            prepared.close();
++            executor.shutdown();
++            assertTrue(executor.awaitTermination(2, TimeUnit.SECONDS));
++        }
++    }
++
++    private static void await(java.util.function.BooleanSupplier condition) throws Exception
++    {
++        long began = System.nanoTime();
++        while(!condition.getAsBoolean())
++        {
++            assertTrue(System.nanoTime() - began < Duration.ofSeconds(3).toNanos(), "Controlled source did not advance");
++            Thread.sleep(2);
++        }
++    }
++}

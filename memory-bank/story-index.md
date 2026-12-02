@@ -165,7 +165,7 @@ Sem Java/media/demo alterados no fecho,uploads,push ou novo IMP.
 
 ## 005-video/006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta.md ✅ GENERATED
 
-**Tarefa:** IMP-023. **Estado:** planned. **Bolt:** 028-video.
+**Tarefa:** IMP-023. **Estado:** planned, sem implemented=true. **Bolt:** 028-video in-progress, current_stage=test, Plan/Implement aprovados. [Test03](bolts/028-video/test-walkthrough.md): JAR990156…e6e3d0, 79 fontes/POM, regressão1721/0/0/0 preservada. **I23/G-GUI Luis9/9 aprovado**, com três gerações/duas retiradas e continuidade de autoridade; Test global pendente de TASK-020/LOCAL-01 (manual aplicável do produtor e Denji). [Reconciliação](../experiments/construction/028-video/test-03/human-acceptance-01/local-01-reconciliation.md). Waheed e integração para DONE; negativos preservados, recusa original/R17 sem causa exata. Sem novo ensaio, fecho, commits, push ou outro IMP.
 **Ficheiro:** [006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta](intents/001-ott-streaming/units/005-video/stories/006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta.md).
 
 ## 006-core/001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos.md ✅ GENERATED

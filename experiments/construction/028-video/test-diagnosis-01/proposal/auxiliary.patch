@@ -1,0 +1,101 @@
+--- a/experiments/construction/028-video/test-manual-tools/run-checks.py
++++ b/experiments/construction/028-video/test-manual-tools/run-checks.py
+@@ -101,8 +101,9 @@
+                     raise TimeoutError(self.identity + " observation deadline; inspect " + self.identity + ".log")
+                 self.condition.wait(min(remaining, 0.1))
+ 
+-    def query(self, command, predicate, seconds=15):
+-        deadline = time.monotonic() + seconds
++    def query(self, command, predicate, seconds=15, deadline=None):
++        if deadline is None:
++            deadline = time.monotonic() + seconds
+         next_query = time.monotonic()
+         start = self.sequence
+         while time.monotonic() < deadline:
+@@ -121,6 +122,21 @@
+                 if remaining > 0:
+                     self.condition.wait(remaining)
+         raise TimeoutError(self.identity + " query deadline: " + command)
++
++    def request_reply(self, command, predicate, deadline):
++        start = self.sequence
++        self.send(command)
++        with self.condition:
++            while True:
++                for sequence, line in self.rows:
++                    if sequence > start and predicate(line):
++                        return line
++                if self.process.poll() is not None:
++                    raise RuntimeError(self.identity + " exited before command response")
++                remaining = deadline - time.monotonic()
++                if remaining <= 0:
++                    raise TimeoutError(self.identity + " command response deadline: " + command)
++                self.condition.wait(remaining)
+ 
+     def finish(self, already_requested=False):
+         if self.stopped:
+@@ -330,7 +346,7 @@
+         self.report["catalogs"] = catalogs
+         self.confirm(2, "Seis JVMs reais, TCP v2/UDP localhost; catálogo A/B emS1 e C/D emS2. Human: janela real C1 com quatro entradas; C2 é headless.")
+ 
+-    def video(self, identity, alias, minimum=1):
++    def video(self, identity, alias, minimum=1, deadline=None):
+         item = self.media[alias]
+         def matches(line):
+             if not line.startswith("VIDEO phase=PLAYING"):
+@@ -339,14 +355,52 @@
+             return (state.get("selection") == item["stream_id"] and state.get("admitted") == item["stream_id"]
+                     and state.get("epoch") not in (None, "NONE") and int(state.get("frames", 0)) >= minimum
+                     and int(state.get("presented", 0)) > 0 and state.get("lastFrameSha256") in self.hashes[alias])
+-        line = self.nodes[identity].query("video", matches, 20)
++        line = self.nodes[identity].query("video", matches, 20, deadline=deadline)
+         self.event("video_observation", node=identity, alias=alias, status=line,
+                    scope="Real App TCP/UDP decoded frame sample; complete-file membership, not complete playback")
+         return fields(line)
+ 
+     def play(self, identity, alias):
+-        self.nodes[identity].send("play " + self.media[alias]["stream_id"])
+-        return self.video(identity, alias)
++        deadline = time.monotonic() + 20
++        node = self.nodes[identity]
++        stream = self.media[alias]["stream_id"]
++        response = node.request_reply("play " + stream,
++                                      lambda line: line.startswith("PLAY stream=" + stream + " requested="), deadline)
++        accepted = fields(response).get("requested") == "true"
++        self.event("play_response", node=identity, stream=stream, accepted=accepted, response=response)
++        if not accepted:
++            category = "REFUSED_UNCLASSIFIED"
++            state, route, catalog, diagnostic_failure = {}, None, None, None
++            try:
++                state = fields(node.query("video", lambda line: line.startswith("VIDEO "), deadline=deadline))
++                route = node.query("routes", lambda line: line.startswith("ROUTE stream=" + stream + " ")
++                                   or line == "ROUTES_END", deadline=deadline)
++                catalog = node.query("catalog", lambda line: line.startswith("CATALOG_STREAM stream=" + stream + " ")
++                                     or line == "CATALOG_END", deadline=deadline)
++                if state.get("phase") in ("FAILED", "CLOSED", "STOPPING"):
++                    category = "REFUSED_CLIENT_STATE"
++                elif catalog != "CATALOG_END" and fields(route).get("costMicros", "UNAVAILABLE") == "UNAVAILABLE":
++                    category = "REFUSED_TEMPORARY_ELIGIBILITY_EVIDENCE"
++            except (RuntimeError, TimeoutError) as problem:
++                diagnostic_failure = repr(problem)
++            self.event("play_refused", node=identity, stream=stream, category=category, video=state,
++                       route=route, catalog=catalog, diagnostic_failure=diagnostic_failure,
++                       classification_scope="Post-response observations;not an atomic refusal reason;never activation failure")
++            raise RuntimeError(category + ": " + response)
++        try:
++            return self.video(identity, alias, deadline=deadline)
++        except TimeoutError:
++            latest = next((fields(line) for _, line in reversed(node.rows) if line.startswith("VIDEO ")), {})
++            if latest.get("admitted") == "NONE":
++                category = "ADMISSION_NOT_CONFIRMED"
++            elif latest.get("authorityValid") == "false":
++                category = "ACTIVATION_UNAVAILABLE_BY_DEADLINE"
++            elif latest.get("authorityValid") == "true":
++                category = "DATA_OR_PRESENTATION_TIMEOUT_WITH_AUTHORITY"
++            else:
++                category = "ACCEPTED_PLAY_TIMEOUT_UNCLASSIFIED"
++            self.event("accepted_play_timeout", node=identity, stream=stream, category=category, video=latest)
++            raise TimeoutError(category + ": " + stream)
+ 
+     def stop(self, identity):
+         self.nodes[identity].send("stop")

@@ -1,0 +1,20 @@
+{
+  "version": "producer-supplement-01",
+  "expected_human_stages": 6,
+  "fixed_manifest_sha256": "e61f349a4982a4eaaf3f835295c0e0dd60784b65e83703679ce6c462827e53bb",
+  "sha256": {
+    "run-checks.py": "98869faa0fe5aecdaa3f3479f0e73129d6197f7fa64a379f203501d54f739a1d",
+    "ProducerManual.java": "2b6e5ac9ff001c22e64cd972d8d0dea5af065c43823914486d0b36a923296719"
+  },
+  "controls": {
+    "fixtures": "Generated 2x2 JPEGs: A4 distinct colors,loop=true;B2 distinct colors,loop=false;10fps;not approved A/B/C/D contents",
+    "clock": "AtomicLong starts1s;explicit jumps3s,5s,100ms,40periods;frozen during human prompts;real elapsed anchored only for single2s cleanup budget",
+    "owner": "One explicit bounded executor,capacity64;source demand/availability and FramePort serialized there",
+    "source": "Tracked SourceHandle.open delegates to VideoSource from approved JAR;no fake Frame or reflection/private access",
+    "FramePort": "Records seq/time/JPEG hash and returns local ADMITTED;no datagram or remote delivery",
+    "Session": "Controlled Session/confirmation/60s logical lease;endpoint19001/19002 is metadata only;no socket opened or network authority claimed",
+    "limits": "Source library workers/coordinator unchanged;helper3s observation cap,150ms stationary quiet window,15s stage protocol watchdog;event512/offer64 bounds",
+    "cleanup": "One2s real-elapsed budget for producer plus helper owner;all handles terminal/public states and close invocations logged;JVM exit0 required",
+    "human": "TTY and six personal confirmations;automated never qualifies manual;global Test never autoapproved"
+  }
+}

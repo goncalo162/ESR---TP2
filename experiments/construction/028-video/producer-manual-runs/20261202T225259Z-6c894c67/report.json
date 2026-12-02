@@ -1,0 +1,460 @@
+{
+  "started_at": "2026-12-02T22:52:59.614080+00:00",
+  "kind": "automated",
+  "operator_self_reported": "Codex",
+  "scope": "Producer library supplement;fixtures/clock/owner/demand/FramePort controlled;no TCP/UDP/GUI",
+  "stages": [
+    {
+      "stage": 1,
+      "description": "Qualificação real: fonte inexistente recusa preparação e fecha A; duas fontes válidas retêm um primeiro frame cada, sem binding/oferta.",
+      "technical_pass": true,
+      "human_confirmed": false,
+      "observed": {
+        "readsB": 1,
+        "readsA": 1,
+        "metrics": {
+          "refusedFrames": 0,
+          "eofs": 0,
+          "admittedFrames": 0,
+          "readFrames": 0,
+          "sourceErrors": 0,
+          "attemptedFrames": 0,
+          "loops": 0
+        },
+        "clockNanos": 1000000000,
+        "handles": [
+          {
+            "reads": 1,
+            "closes": 1,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": true,
+            "id": 1,
+            "state": "CLOSED"
+          },
+          {
+            "reads": 1,
+            "closes": 0,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": false,
+            "id": 2,
+            "state": "OPEN"
+          },
+          {
+            "reads": 1,
+            "closes": 0,
+            "stream": "22222222-2222-4222-8222-222222222222",
+            "negativeQualification": false,
+            "id": 3,
+            "state": "OPEN"
+          }
+        ],
+        "offersB": 0,
+        "offersA": 0,
+        "available": {}
+      },
+      "at": "2026-12-02T22:53:00.791900+00:00"
+    },
+    {
+      "stage": 2,
+      "description": "Sem procura: avançar 3 s lógicos; leituras A/B continuam 1/1 e ofertas 0/0.",
+      "technical_pass": true,
+      "human_confirmed": false,
+      "observed": {
+        "readsB": 1,
+        "readsA": 1,
+        "metrics": {
+          "refusedFrames": 0,
+          "eofs": 0,
+          "admittedFrames": 0,
+          "readFrames": 0,
+          "sourceErrors": 0,
+          "attemptedFrames": 0,
+          "loops": 0
+        },
+        "clockNanos": 4000000000,
+        "handles": [
+          {
+            "reads": 1,
+            "closes": 1,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": true,
+            "id": 1,
+            "state": "CLOSED"
+          },
+          {
+            "reads": 1,
+            "closes": 0,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": false,
+            "id": 2,
+            "state": "OPEN"
+          },
+          {
+            "reads": 1,
+            "closes": 0,
+            "stream": "22222222-2222-4222-8222-222222222222",
+            "negativeQualification": false,
+            "id": 3,
+            "state": "OPEN"
+          }
+        ],
+        "offersB": 0,
+        "offersA": 0,
+        "available": {
+          "11111111-1111-4111-8111-111111111111": true,
+          "22222222-2222-4222-8222-222222222222": true
+        }
+      },
+      "at": "2026-12-02T22:53:00.953696+00:00"
+    },
+    {
+      "stage": 3,
+      "description": "Cadência/cursor: A oferece seq0/time0 do frame retido e seq1/time100000000 do segundo JPEG; B não avança.",
+      "technical_pass": true,
+      "human_confirmed": false,
+      "observed": {
+        "readsB": 1,
+        "readsA": 2,
+        "metrics": {
+          "refusedFrames": 0,
+          "eofs": 0,
+          "admittedFrames": 2,
+          "readFrames": 1,
+          "sourceErrors": 0,
+          "attemptedFrames": 2,
+          "loops": 0
+        },
+        "clockNanos": 4100000000,
+        "handles": [
+          {
+            "reads": 1,
+            "closes": 1,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": true,
+            "id": 1,
+            "state": "CLOSED"
+          },
+          {
+            "reads": 2,
+            "closes": 0,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": false,
+            "id": 2,
+            "state": "OPEN"
+          },
+          {
+            "reads": 1,
+            "closes": 0,
+            "stream": "22222222-2222-4222-8222-222222222222",
+            "negativeQualification": false,
+            "id": 3,
+            "state": "OPEN"
+          }
+        ],
+        "offersB": 0,
+        "offersA": 2,
+        "available": {
+          "11111111-1111-4111-8111-111111111111": true,
+          "22222222-2222-4222-8222-222222222222": true
+        }
+      },
+      "at": "2026-12-02T22:53:01.350713+00:00"
+    },
+    {
+      "stage": 4,
+      "description": "Pausa de 5 s: nenhuma leitura/oferta; retoma no terceiro JPEG, seq2/time200000000, uma oferta; só após100 ms vem seq3.",
+      "technical_pass": true,
+      "human_confirmed": false,
+      "observed": {
+        "readsB": 1,
+        "readsA": 4,
+        "metrics": {
+          "refusedFrames": 0,
+          "eofs": 0,
+          "admittedFrames": 4,
+          "readFrames": 3,
+          "sourceErrors": 0,
+          "attemptedFrames": 4,
+          "loops": 0
+        },
+        "clockNanos": 9200000000,
+        "handles": [
+          {
+            "reads": 1,
+            "closes": 1,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": true,
+            "id": 1,
+            "state": "CLOSED"
+          },
+          {
+            "reads": 4,
+            "closes": 0,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": false,
+            "id": 2,
+            "state": "OPEN"
+          },
+          {
+            "reads": 1,
+            "closes": 0,
+            "stream": "22222222-2222-4222-8222-222222222222",
+            "negativeQualification": false,
+            "id": 3,
+            "state": "OPEN"
+          }
+        ],
+        "offersB": 0,
+        "offersA": 4,
+        "available": {
+          "11111111-1111-4111-8111-111111111111": true,
+          "22222222-2222-4222-8222-222222222222": true
+        }
+      },
+      "at": "2026-12-02T22:53:01.866163+00:00"
+    },
+    {
+      "stage": 5,
+      "description": "Loop A: seq/timestamp crescentes; B sem loop termina com duas ofertas e retira só B. Salto ativo de40 períodos produz apenas uma oferta.",
+      "technical_pass": true,
+      "human_confirmed": false,
+      "observed": {
+        "readsB": 3,
+        "readsA": 12,
+        "metrics": {
+          "refusedFrames": 0,
+          "eofs": 1,
+          "admittedFrames": 12,
+          "readFrames": 10,
+          "sourceErrors": 0,
+          "attemptedFrames": 12,
+          "loops": 2
+        },
+        "clockNanos": 13700000000,
+        "handles": [
+          {
+            "reads": 1,
+            "closes": 1,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": true,
+            "id": 1,
+            "state": "CLOSED"
+          },
+          {
+            "reads": 5,
+            "closes": 1,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": false,
+            "id": 2,
+            "state": "END"
+          },
+          {
+            "reads": 3,
+            "closes": 1,
+            "stream": "22222222-2222-4222-8222-222222222222",
+            "negativeQualification": false,
+            "id": 3,
+            "state": "END"
+          },
+          {
+            "reads": 5,
+            "closes": 1,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": false,
+            "id": 4,
+            "state": "END"
+          },
+          {
+            "reads": 2,
+            "closes": 0,
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "negativeQualification": false,
+            "id": 5,
+            "state": "OPEN"
+          }
+        ],
+        "offersB": 2,
+        "offersA": 10,
+        "available": {
+          "11111111-1111-4111-8111-111111111111": true,
+          "22222222-2222-4222-8222-222222222222": false
+        }
+      },
+      "at": "2026-12-02T22:53:03.428153+00:00"
+    },
+    {
+      "stage": 6,
+      "description": "Cleanup: produtor/coordenador/workers e owner terminados; handles END/CLOSED, inclusive substitutos; orçamento único de2 s.",
+      "technical_pass": true,
+      "human_confirmed": false,
+      "observed": {
+        "producerComplete": true,
+        "coordinatorStopped": true,
+        "workersAlive": 0,
+        "cleanupOutcomes": {
+          "22222222-2222-4222-8222-222222222222": "CLOSED",
+          "11111111-1111-4111-8111-111111111111": "CLOSED"
+        },
+        "ownerTerminated": true,
+        "handles": [
+          {
+            "id": 1,
+            "state": "CLOSED",
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "closeCalls": 1
+          },
+          {
+            "id": 2,
+            "state": "END",
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "closeCalls": 1
+          },
+          {
+            "id": 3,
+            "state": "END",
+            "stream": "22222222-2222-4222-8222-222222222222",
+            "closeCalls": 2
+          },
+          {
+            "id": 4,
+            "state": "END",
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "closeCalls": 1
+          },
+          {
+            "id": 5,
+            "state": "CLOSED",
+            "stream": "11111111-1111-4111-8111-111111111111",
+            "closeCalls": 1
+          }
+        ],
+        "allHandlesTerminal": true,
+        "globalBudgetNanos": 2000000000,
+        "remainingNanos": 1996921009,
+        "clockMode": "real elapsed anchored at last controlled time;single shutdown budget"
+      },
+      "at": "2026-12-02T22:53:03.434300+00:00"
+    }
+  ],
+  "technical_complete": true,
+  "manual_human_complete": false,
+  "global_Test_approved": false,
+  "TASK_020_LOCAL_01": "OPEN",
+  "Denji_review": "pending",
+  "Waheed_review": "pending",
+  "integration": "pending",
+  "wrapper_exit": 0,
+  "original_refusal_exact_cause": "UNKNOWN",
+  "historical_R17_exact_cause": "UNKNOWN",
+  "no_project_build_or_GUI_repeat": true,
+  "cleanup_secondary": [],
+  "jar": {
+    "path": "experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+    "sha256": "990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0"
+  },
+  "fixed_manifest_sha256": "e61f349a4982a4eaaf3f835295c0e0dd60784b65e83703679ce6c462827e53bb",
+  "source_POM_hashes_verified": 79,
+  "tools_sha256": {
+    "run-checks.py": "98869faa0fe5aecdaa3f3479f0e73129d6197f7fa64a379f203501d54f739a1d",
+    "ProducerManual.java": "2b6e5ac9ff001c22e64cd972d8d0dea5af065c43823914486d0b36a923296719"
+  },
+  "java_version": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-22.04.1-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-22.04.1-Ubuntu, mixed mode, sharing)\n",
+  "javac_version": "javac 21.0.13.1\n",
+  "controls": {
+    "fixtures": "Generated 2x2 JPEGs: A4 distinct colors,loop=true;B2 distinct colors,loop=false;10fps;not approved A/B/C/D contents",
+    "clock": "AtomicLong starts1s;explicit jumps3s,5s,100ms,40periods;frozen during human prompts;real elapsed anchored only for single2s cleanup budget",
+    "owner": "One explicit bounded executor,capacity64;source demand/availability and FramePort serialized there",
+    "source": "Tracked SourceHandle.open delegates to VideoSource from approved JAR;no fake Frame or reflection/private access",
+    "FramePort": "Records seq/time/JPEG hash and returns local ADMITTED;no datagram or remote delivery",
+    "Session": "Controlled Session/confirmation/60s logical lease;endpoint19001/19002 is metadata only;no socket opened or network authority claimed",
+    "limits": "Source library workers/coordinator unchanged;helper3s observation cap,150ms stationary quiet window,15s stage protocol watchdog;event512/offer64 bounds",
+    "cleanup": "One2s real-elapsed budget for producer plus helper owner;all handles terminal/public states and close invocations logged;JVM exit0 required",
+    "human": "TTY and six personal confirmations;automated never qualifies manual;global Test never autoapproved"
+  },
+  "compile_helper_only": {
+    "command": [
+      "/usr/lib/jvm/java-21-openjdk-amd64/bin/javac",
+      "--release",
+      "21",
+      "-cp",
+      "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+      "-d",
+      "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/producer-manual-runs/20261202T225259Z-6c894c67/classes",
+      "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/producer-manual-runs/20261202T225259Z-6c894c67/.input/ProducerManual.java"
+    ],
+    "exit": 0
+  },
+  "process": {
+    "pid": 2802520,
+    "command": [
+      "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+      "-Xmx128m",
+      "-Djava.awt.headless=true",
+      "-cp",
+      "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/producer-manual-runs/20261202T225259Z-6c894c67/classes:/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar",
+      "ProducerManual",
+      "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/producer-manual-runs/20261202T225259Z-6c894c67",
+      "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar"
+    ],
+    "termination": {
+      "exit": 0,
+      "alive": false,
+      "protocol_exit": {
+        "stagesExecuted": 6,
+        "exit": 0
+      }
+    }
+  },
+  "loaded_library": {
+    "stages": 6,
+    "controlledNetwork": "none;no sockets",
+    "classOrigin": "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-03/ott-streaming-1.0-SNAPSHOT.jar"
+  },
+  "producer_cleanup": {
+    "producerComplete": true,
+    "coordinatorStopped": true,
+    "workersAlive": 0,
+    "cleanupOutcomes": {
+      "22222222-2222-4222-8222-222222222222": "CLOSED",
+      "11111111-1111-4111-8111-111111111111": "CLOSED"
+    },
+    "ownerTerminated": true,
+    "handles": [
+      {
+        "id": 1,
+        "state": "CLOSED",
+        "stream": "11111111-1111-4111-8111-111111111111",
+        "closeCalls": 1
+      },
+      {
+        "id": 2,
+        "state": "END",
+        "stream": "11111111-1111-4111-8111-111111111111",
+        "closeCalls": 1
+      },
+      {
+        "id": 3,
+        "state": "END",
+        "stream": "22222222-2222-4222-8222-222222222222",
+        "closeCalls": 2
+      },
+      {
+        "id": 4,
+        "state": "END",
+        "stream": "11111111-1111-4111-8111-111111111111",
+        "closeCalls": 1
+      },
+      {
+        "id": 5,
+        "state": "CLOSED",
+        "stream": "11111111-1111-4111-8111-111111111111",
+        "closeCalls": 1
+      }
+    ],
+    "allHandlesTerminal": true,
+    "globalBudgetNanos": 2000000000,
+    "remainingNanos": 1996921009,
+    "clockMode": "real elapsed anchored at last controlled time;single shutdown budget"
+  },
+  "finished_at": "2026-12-02T22:53:03.442887+00:00"
+}

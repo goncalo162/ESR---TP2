@@ -1,0 +1,115 @@
+{
+  "current_expected_negative": {
+    "accepted": false,
+    "activation_timeout": false,
+    "outcome": {
+      "exception": "AssertionError",
+      "message": "FALSE_PLAY_MUST_NOT_WAIT_FOR_PLAYING"
+    },
+    "playing_waits": [
+      null
+    ],
+    "calls": [
+      "play S"
+    ],
+    "events": []
+  },
+  "proposal_checks": [
+    {
+      "accepted": false,
+      "activation_timeout": false,
+      "outcome": {
+        "exception": "RuntimeError",
+        "message": "REFUSED_TEMPORARY_ELIGIBILITY_EVIDENCE: PLAY stream=S requested=false"
+      },
+      "playing_waits": [],
+      "calls": [
+        "play S",
+        "video",
+        "routes",
+        "catalog"
+      ],
+      "events": [
+        {
+          "event": "play_response",
+          "node": "C",
+          "stream": "S",
+          "accepted": false,
+          "response": "PLAY stream=S requested=false"
+        },
+        {
+          "event": "play_refused",
+          "node": "C",
+          "stream": "S",
+          "category": "REFUSED_TEMPORARY_ELIGIBILITY_EVIDENCE",
+          "video": {
+            "phase": "IDLE",
+            "admitted": "NONE"
+          },
+          "route": "ROUTE stream=S costMicros=UNAVAILABLE",
+          "catalog": "CATALOG_STREAM stream=S state=UNAVAILABLE",
+          "diagnostic_failure": null,
+          "classification_scope": "Post-response observations;not an atomic refusal reason;never activation failure"
+        }
+      ]
+    },
+    {
+      "accepted": true,
+      "activation_timeout": false,
+      "outcome": {
+        "return": "PLAYING"
+      },
+      "playing_waits": [
+        20
+      ],
+      "calls": [
+        "play S"
+      ],
+      "events": [
+        {
+          "event": "play_response",
+          "node": "C",
+          "stream": "S",
+          "accepted": true,
+          "response": "PLAY stream=S requested=true"
+        }
+      ]
+    },
+    {
+      "accepted": true,
+      "activation_timeout": true,
+      "outcome": {
+        "exception": "TimeoutError",
+        "message": "ACTIVATION_UNAVAILABLE_BY_DEADLINE: S"
+      },
+      "playing_waits": [
+        20
+      ],
+      "calls": [
+        "play S"
+      ],
+      "events": [
+        {
+          "event": "play_response",
+          "node": "C",
+          "stream": "S",
+          "accepted": true,
+          "response": "PLAY stream=S requested=true"
+        },
+        {
+          "event": "accepted_play_timeout",
+          "node": "C",
+          "stream": "S",
+          "category": "ACTIVATION_UNAVAILABLE_BY_DEADLINE",
+          "video": {
+            "phase": "UNAVAILABLE",
+            "admitted": "S",
+            "authorityValid": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "refusal_preserved_when_diagnostics_timeout": true,
+  "scope": "Fake-clock/port diagnostic only;no human retry,no source mutation,no root cause asserted from boolean false"
+}

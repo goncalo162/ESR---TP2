@@ -1,0 +1,112 @@
+Compiled from "StreamingServer.java"
+public final class pt.uminho.esr.ott.server.StreamingServer implements java.lang.AutoCloseable {
+  public static final int DEFAULT_WORKERS;
+  public static pt.uminho.esr.ott.server.StreamingServer$PreparedSources prepare(java.util.List<pt.uminho.esr.ott.server.StreamingServer$SourcePlan>, pt.uminho.esr.ott.server.StreamingServer$SourceOpener, java.util.concurrent.atomic.AtomicBoolean, java.util.function.LongSupplier) throws pt.uminho.esr.ott.server.StreamingServer$PreparationException;
+  public static pt.uminho.esr.ott.server.StreamingServer$PreparedSources prepare(java.util.List<pt.uminho.esr.ott.server.StreamingServer$SourcePlan>, pt.uminho.esr.ott.server.StreamingServer$SourceOpener, java.util.concurrent.atomic.AtomicBoolean, java.util.function.LongSupplier, java.util.function.LongSupplier) throws pt.uminho.esr.ott.server.StreamingServer$PreparationException;
+  public pt.uminho.esr.ott.server.StreamingServer(pt.uminho.esr.ott.server.StreamingServer$PreparedSources, pt.uminho.esr.ott.server.StreamingServer$FramePort, pt.uminho.esr.ott.server.StreamingServer$FatalPort, java.util.function.LongSupplier);
+  public pt.uminho.esr.ott.overlay.OverlayNode$LocalSourceBinding localSourceBinding();
+  public void requestShutdown(pt.uminho.esr.ott.server.StreamingServer$ShutdownBudget);
+  public pt.uminho.esr.ott.server.StreamingServer$TerminationStatus awaitTermination(pt.uminho.esr.ott.server.StreamingServer$ShutdownBudget);
+  public void close();
+  public java.util.Optional<java.lang.Throwable> failure();
+  public pt.uminho.esr.ott.server.StreamingServer$Metrics metrics();
+}
+Compiled from "StreamingServer.java"
+public final class pt.uminho.esr.ott.server.StreamingServer$SourcePlan extends java.lang.Record {
+  public pt.uminho.esr.ott.server.StreamingServer$SourcePlan(java.nio.file.Path, java.nio.file.Path, java.util.UUID, java.lang.String, int, boolean, int);
+  public static java.util.List<pt.uminho.esr.ott.server.StreamingServer$SourcePlan> fromConfiguration(pt.uminho.esr.ott.config.NodeConfiguration);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public java.nio.file.Path mediaBase();
+  public java.nio.file.Path mediaFile();
+  public java.util.UUID streamId();
+  public java.lang.String serverId();
+  public int fps();
+  public boolean loop();
+  public int maxFrameBytes();
+}
+Compiled from "StreamingServer.java"
+public interface pt.uminho.esr.ott.server.StreamingServer$SourceHandle extends java.lang.AutoCloseable {
+  public abstract java.util.Optional<pt.uminho.esr.ott.server.VideoSource$Frame> nextFrame() throws pt.uminho.esr.ott.server.VideoSource$SourceException;
+  public abstract pt.uminho.esr.ott.server.VideoSource$State state();
+  public abstract void close() throws pt.uminho.esr.ott.server.VideoSource$SourceException;
+  public static pt.uminho.esr.ott.server.StreamingServer$SourceHandle open(pt.uminho.esr.ott.server.StreamingServer$SourcePlan) throws pt.uminho.esr.ott.server.VideoSource$SourceException;
+}
+Compiled from "StreamingServer.java"
+public final class pt.uminho.esr.ott.server.StreamingServer$FrameEmission extends java.lang.Record {
+  public pt.uminho.esr.ott.server.StreamingServer$FrameEmission(java.util.UUID, java.util.UUID, long, long, int, byte[], pt.uminho.esr.ott.routing.Route$Confirmation);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public java.util.UUID streamId();
+  public java.util.UUID serverEpoch();
+  public long frameSeq();
+  public long timestampNanos();
+  public int length();
+  public byte[] jpegBytes();
+  public pt.uminho.esr.ott.routing.Route$Confirmation confirmation();
+}
+Compiled from "StreamingServer.java"
+public final class pt.uminho.esr.ott.server.StreamingServer$ShutdownBudget extends java.lang.Record {
+  public pt.uminho.esr.ott.server.StreamingServer$ShutdownBudget(long, long);
+  public static pt.uminho.esr.ott.server.StreamingServer$ShutdownBudget start(long, java.time.Duration);
+  public long remainingNanos(long);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public long startNanos();
+  public long budgetNanos();
+}
+Compiled from "StreamingServer.java"
+public final class pt.uminho.esr.ott.server.StreamingServer$TerminationStatus extends java.lang.Record {
+  public pt.uminho.esr.ott.server.StreamingServer$TerminationStatus(boolean, boolean, int, java.util.Map<java.util.UUID, pt.uminho.esr.ott.server.StreamingServer$CleanupOutcome>);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public boolean complete();
+  public boolean coordinatorStopped();
+  public int workersAlive();
+  public java.util.Map<java.util.UUID, pt.uminho.esr.ott.server.StreamingServer$CleanupOutcome> cleanupOutcomes();
+}
+Compiled from "VideoSource.java"
+public final class pt.uminho.esr.ott.server.VideoSource$Frame {
+  public long index();
+  public long prefixOffset();
+  public int length();
+  public byte[] bytes();
+}
+Compiled from "OverlayNode.java"
+public interface pt.uminho.esr.ott.overlay.OverlayNode$OwnerAccess {
+  public abstract boolean isOwnerThread();
+  public abstract boolean offer(java.lang.Runnable);
+  public abstract void fail(java.lang.Throwable);
+}
+Compiled from "OverlayNode.java"
+public interface pt.uminho.esr.ott.overlay.OverlayNode$LocalSourceBinding {
+  public abstract pt.uminho.esr.ott.routing.RoutingService$LocalSourceListener bindOnOwner(pt.uminho.esr.ott.routing.RoutingService$LocalSourceAccess, pt.uminho.esr.ott.overlay.OverlayNode$OwnerAccess);
+}
+Compiled from "RoutingService.java"
+public final class pt.uminho.esr.ott.routing.RoutingService$SourceDemand extends java.lang.Record {
+  public pt.uminho.esr.ott.routing.RoutingService$SourceDemand(java.util.UUID, java.util.UUID, long, long, boolean, java.util.Optional<pt.uminho.esr.ott.routing.Route$Confirmation>);
+  public final java.lang.String toString();
+  public final int hashCode();
+  public final boolean equals(java.lang.Object);
+  public java.util.UUID streamId();
+  public java.util.UUID serverEpoch();
+  public long observedAtNanos();
+  public long version();
+  public boolean localAvailable();
+  public java.util.Optional<pt.uminho.esr.ott.routing.Route$Confirmation> confirmation();
+}
+Compiled from "RoutingService.java"
+public interface pt.uminho.esr.ott.routing.RoutingService$LocalSourceAccess {
+  public abstract java.util.UUID serverEpoch();
+  public abstract pt.uminho.esr.ott.routing.RoutingService$SourceDemand observeOnOwner(java.util.UUID);
+  public abstract pt.uminho.esr.ott.routing.RoutingService$AvailabilityOutcome setAvailableOnOwner(java.util.UUID, java.util.UUID, boolean);
+}
+Compiled from "RoutingService.java"
+public interface pt.uminho.esr.ott.routing.RoutingService$LocalSourceListener {
+  public abstract void onDemandChangedOnOwner(java.util.UUID);
+  public abstract void onStoppedOnOwner();
+}

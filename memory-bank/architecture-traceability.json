@@ -1,6 +1,6 @@
 {
   "version": "1.0.2",
-  "updated": "2026-11-12T00:04:01Z",
+  "updated": "2026-12-02T15:29:25.549302+00:00",
   "architecture_source": "add.md",
   "specification_source": "specs.md",
   "approval": {
@@ -1957,6 +1957,58 @@
       "design_approval_recorded_at": "2026-11-11T23:28:20Z",
       "scope_approved_paths": 21,
       "accepted_at": "2026-11-11T23:39:43Z"
+    },
+    {
+      "id": "ADR-036",
+      "title": "Consumidor integrado no owner e entrega local com contexto capturado",
+      "status": "Aceite",
+      "drivers": [
+        "INT-001",
+        "INT-002",
+        "REQ-007",
+        "REQ-012",
+        "REQ-013",
+        "REQ-015",
+        "REQ-016",
+        "REQ-023"
+      ],
+      "context": "V-024 exige composição TCP/UDP real. As APIs anteriores não confirmam retirada, não notificam consumidores e entregam apenas UUID/bytes, sem a autorização capturada. Drivers: INT-001, INT-002, REQ-007, REQ-012, REQ-013, REQ-015, REQ-016, REQ-023.",
+      "decision": "Q-C-57 B e Q-C-58 aprovadas: oito caminhos, binding no owner existente, admissão distinta de autorização, retirada confirmada depois de remoção/publicação, ClientGrant opaco na Snapshot e envelope local imutável. ClientRuntime separado coordena assembler/tick sem tráfego, CLI/GUI, filas limitadas e shutdown num orçamento global. Preservar construtores Snapshot4/5/6, factories, wire/caps/configuração e bibliotecas anteriores.",
+      "alternatives": "Manter três caminhos não satisfaz integração; polling/reflexão/owner paralelo e cancel void como ACK foram rejeitados. Alterar apenas App/OverlayNode/routing perde proveniência na entrega. Helper grande dentro da App contraria CODESTYLE.",
+      "consequences": "Mais contratos e corridas exigem testes de contexto/compatibilidade/limites. Apenas Implement autorizado; V-024/I01–I24, regressão JDK21, manual humano G-GUI pela integração TCP/UDP real, Waheed e integração para DONE. IMP-023-LOCAL-01/TASK-020 abertas, sem presumir manual/revisão Denji. ADR-025 e R17 sem causa preservados.",
+      "components": [
+        "app",
+        "overlay",
+        "routing",
+        "streaming",
+        "client"
+      ],
+      "files": [
+        "app/OttApplication.java",
+        "app/ClientRuntime.java",
+        "overlay/OverlayNode.java",
+        "routing/RoutingService.java",
+        "streaming/StreamForwarder.java",
+        "server/StreamingServer.java",
+        "Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java",
+        "Projeto/src/test/java/pt/uminho/esr/ott/integration/",
+        "Projeto/src/test/resources/",
+        "Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java",
+        "client/StreamingClient.java",
+        "client/VideoPlayer.java",
+        "Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java"
+      ],
+      "source_tasks": [
+        "TASK-024"
+      ],
+      "tests": [
+        "V-024",
+        "V-ADD"
+      ],
+      "accepted_at": "2026-12-02T15:01:49Z",
+      "scope_exception": "Q-C-59: ninth path server/StreamingServer.java, exclusive approved cleanup END patch; tenth path Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java, exclusive authorized forwarder wait-condition patch, recorded before application at 2026-12-02T17:09:29.047835+00:00; Q-C-60 approved scope10to13,explicit catalog/authority policy,exclusive2patches",
+      "q_c_60_accepted_at": "2026-12-02T21:46:30Z",
+      "q_c_60_contract": "Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e testes legados. O modo integrado explícito TRUST_CONFIRMED_CONTEXT mantém reprodução já admitida/confirmada apenas com ClientGrant atual,confirmação,Session/época/path e lease válidos. Catálogo continua obrigatório para novas seleções;perda de catálogo isolada não revoga autoridade válida,não cria Play,intenção,T/A nem prolonga lease/reinicia watermark. Revogação real,Stop,substituição deSession/época/path e fecho continuam efetivos. O adapter revalida antes de ofertas e por prazo. Diagnóstico video aditivo authorityValid/clientDetail,limitado e sem nova fila/thread. Auxiliar confirma resposta exata ao Play:requested=false não esperaPLAYING;recusa,evidência posterior de elegibilidade e ativação no prazo são estados distintos,sem inventar causa atómica. Uma só data-limite20s e consultas150ms;diagnóstico secundário não substitui recusa. Nenhuma aprovação Test/I23/G-GUI,LOCAL-01,Waheed,integração ou causa R17/recusa inferida."
     }
   ],
   "implementation_tasks": [
@@ -3359,7 +3411,8 @@
         "ADR-006",
         "ADR-008",
         "ADR-020",
-        "ADR-024"
+        "ADR-024",
+        "ADR-036"
       ],
       "test_ids": [
         "V-024"
@@ -3375,8 +3428,18 @@
       ],
       "files": [
         "app/OttApplication.java",
+        "app/ClientRuntime.java",
+        "overlay/OverlayNode.java",
+        "routing/RoutingService.java",
+        "streaming/StreamForwarder.java",
+        "server/StreamingServer.java",
+        "Projeto/src/test/java/pt/uminho/esr/ott/app/ClientRuntimeTest.java",
         "Projeto/src/test/java/pt/uminho/esr/ott/integration/",
-        "Projeto/src/test/resources/"
+        "Projeto/src/test/resources/",
+        "Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java",
+        "client/StreamingClient.java",
+        "client/VideoPlayer.java",
+        "Projeto/src/test/java/pt/uminho/esr/ott/client/VideoPlayerTest.java"
       ],
       "size": "M",
       "gates": [
@@ -3398,7 +3461,9 @@
         "030-core",
         "031-core"
       ],
-      "bolt_type": "simple-construction-bolt"
+      "bolt_type": "simple-construction-bolt",
+      "q_c_60_accepted_at": "2026-12-02T21:46:30Z",
+      "q_c_60_contract": "Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e testes legados. O modo integrado explícito TRUST_CONFIRMED_CONTEXT mantém reprodução já admitida/confirmada apenas com ClientGrant atual,confirmação,Session/época/path e lease válidos. Catálogo continua obrigatório para novas seleções;perda de catálogo isolada não revoga autoridade válida,não cria Play,intenção,T/A nem prolonga lease/reinicia watermark. Revogação real,Stop,substituição deSession/época/path e fecho continuam efetivos. O adapter revalida antes de ofertas e por prazo. Diagnóstico video aditivo authorityValid/clientDetail,limitado e sem nova fila/thread. Auxiliar confirma resposta exata ao Play:requested=false não esperaPLAYING;recusa,evidência posterior de elegibilidade e ativação no prazo são estados distintos,sem inventar causa atómica. Uma só data-limite20s e consultas150ms;diagnóstico secundário não substitui recusa. Nenhuma aprovação Test/I23/G-GUI,LOCAL-01,Waheed,integração ou causa R17/recusa inferida."
     },
     {
       "id": "IMP-024",
@@ -4360,7 +4425,8 @@
       "requirement": "REQ-007",
       "legacy_id": "RF-007",
       "adrs": [
-        "ADR-005"
+        "ADR-005",
+        "ADR-036"
       ],
       "components": [
         "routing"
@@ -4484,7 +4550,8 @@
       "legacy_id": "RF-012",
       "adrs": [
         "ADR-010",
-        "ADR-018"
+        "ADR-018",
+        "ADR-036"
       ],
       "components": [
         "config",
@@ -4522,7 +4589,8 @@
       "legacy_id": "RF-013",
       "adrs": [
         "ADR-010",
-        "ADR-018"
+        "ADR-018",
+        "ADR-036"
       ],
       "components": [
         "config",
@@ -4587,7 +4655,8 @@
       "legacy_id": "RF-015",
       "adrs": [
         "ADR-002",
-        "ADR-006"
+        "ADR-006",
+        "ADR-036"
       ],
       "components": [
         "client",
@@ -4973,7 +5042,8 @@
       "requirement": "REQ-016",
       "legacy_id": "RP-001",
       "adrs": [
-        "ADR-004"
+        "ADR-004",
+        "ADR-036"
       ],
       "components": [
         "monitoring",
@@ -5178,7 +5248,8 @@
       "legacy_id": "RP-008",
       "adrs": [
         "ADR-022",
-        "ADR-023"
+        "ADR-023",
+        "ADR-036"
       ],
       "components": [
         "app",
@@ -5285,7 +5356,8 @@
       "legacy_id": null,
       "adrs": [
         "ADR-013",
-        "ADR-024"
+        "ADR-024",
+        "ADR-036"
       ],
       "components": [
         "bootstrap",
@@ -5318,7 +5390,8 @@
       "legacy_id": null,
       "adrs": [
         "ADR-016",
-        "ADR-024"
+        "ADR-024",
+        "ADR-036"
       ],
       "components": [
         "app",
@@ -5369,7 +5442,7 @@
   ],
   "counts": {
     "requirements": 41,
-    "adrs": 29,
+    "adrs": 30,
     "implementation_tasks": 35,
     "bolts": 35,
     "stories": 35,

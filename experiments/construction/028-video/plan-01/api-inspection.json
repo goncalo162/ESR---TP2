@@ -1,0 +1,151 @@
+{
+  "recorded_at": "2026-12-02T14:46:06Z",
+  "method": "Read-only inspection of repository source; no build, Java tests or API edits",
+  "facts": [
+    {
+      "id": "APP_PLAY",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java",
+      "sha256": "6660293d63c977a43070b9ec397f28c433e6b30addcfbdb02a11758f504df4c9",
+      "line": 344,
+      "excerpt_first_line": 342,
+      "excerpt": "                    diagnostic.list(line, service);\n                else if(line.equals(\"play\") || line.startsWith(\"play \"))\n                    console.log(\"NOT_IMPLEMENTED \" + line.split(\" \", 2)[0], false);\n                else\n                    console.log(\"COMMAND_ERROR unknown command\", true);\n            }\n        }\n        catch(InterruptedException e)\n        {\n            console.stop(true);\n            interrupted = true; // Restore after bounded cleanup.\n        }\n        catch(Exception e)\n        {",
+      "finding": "CLI play not implemented; no stop/play control bridge."
+    },
+    {
+      "id": "APP_LOCAL_REFUSAL",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java",
+      "sha256": "6660293d63c977a43070b9ec397f28c433e6b30addcfbdb02a11758f504df4c9",
+      "line": 784,
+      "excerpt_first_line": 782,
+      "excerpt": "                        return current != null && current.send(session, datagram);\n                    },\n                    (streamId, datagram) -> false,\n                    config.runtime().video().egressCapacity(), clock,\n                    host ->\n                    {\n                        UdpTransport current = transportRef.get();\n                        return current == null ? Optional.empty() : current.cachedAddresses(host);\n                    });\n            try\n            {\n                transport = new UdpTransport(config.advertisedHost(), config.dataPort(),\n                        forwarder::acceptDatagram, shutdownTimeout);\n                transportRef.set(transport);",
+      "finding": "Local delivery deliberately refuses every packet."
+    },
+    {
+      "id": "OVERLAY_SOURCE_OWNER",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/overlay/OverlayNode.java",
+      "sha256": "c8cc40b5d17433a40716966e70e02342c716196570142eed0139e72515d7bd93",
+      "line": 294,
+      "excerpt_first_line": 292,
+      "excerpt": "    }\n\n    private void bindLocalSources()\n    {\n        var delegate = new AtomicReference<RoutingService.LocalSourceListener>();\n        var ownerAccess = new OwnerAccess()\n        {\n            @Override\n            public boolean isOwnerThread()\n            {\n                return owner.isOwnerThread();\n            }\n\n            @Override",
+      "finding": "Borrowed owner exists through source binding; not a public local-client binding."
+    },
+    {
+      "id": "SUBSCRIPTION_TICKET",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java",
+      "sha256": "1703bb685abd0424f53ce354a77bc7539e4241704ad7aae3eb87212d37953f57",
+      "line": 95,
+      "excerpt_first_line": 93,
+      "excerpt": "        }\n    }\n    public interface SubscriptionTicket {\n        UUID operationId(); Optional<SubscriptionOutcome> result(); void cancel();\n    }\n    public SubscriptionTicket requestSubscription(UUID streamId,UUID consumerToken) {\n        return activation.request(streamId,consumerToken,false);\n    }\n    /** Explicit new operation; a duplicate requestSubscription never restarts a round. */\n    public SubscriptionTicket retrySubscription(UUID streamId,UUID consumerToken) {\n        return activation.request(streamId,consumerToken,true);\n    }\n    void cancelPendingChild(Neighbor.Session session,UUID streamId,UUID subscriptionId,long revision) {\n        requireOwner();activation.cancelChild(session,streamId,subscriptionId,revision);drive();",
+      "finding": "Ticket exposes operationId/result/cancel only; no confirmed withdrawal callback."
+    },
+    {
+      "id": "SUBSCRIPTION_CANCEL",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java",
+      "sha256": "1703bb685abd0424f53ce354a77bc7539e4241704ad7aae3eb87212d37953f57",
+      "line": 1186,
+      "excerpt_first_line": 1184,
+      "excerpt": "            public UUID operationId(){return operation;}\n            public Optional<SubscriptionOutcome> result(){return Optional.ofNullable(outcome);}\n            public void cancel(){if(cancelled.compareAndSet(false,true)){changed.set(true);wake();}}\n        }\n        final class Tree\n        {\n            //* === Atributos e Variáveis === *\n            final UUID id;\n            UUID epoch;\n            final String origin;\n            final Map<UUID,Local> locals = new LinkedHashMap<>();\n            final Map<Neighbor.Session,Child> children = new LinkedHashMap<>();\n            final Set<UUID> confirmedLocals = new HashSet<>();\n",
+      "finding": "Cancel flags logical intent and wakes owner; cancellation return is not physical removal."
+    },
+    {
+      "id": "PUBLICATION",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java",
+      "sha256": "1703bb685abd0424f53ce354a77bc7539e4241704ad7aae3eb87212d37953f57",
+      "line": 874,
+      "excerpt_first_line": 872,
+      "excerpt": "        }\n    }\n    private void publish(long t){\n        var routes=new LinkedHashMap<UUID,Route>();var entries=new LinkedHashMap<UUID,StreamCatalog.Entry>();int refs=0,intents=0;\n        for(var row:rows.values()){\n            if(row.route!=null)routes.put(row.id,row.route);if(row.info==null)continue;refs++;\n            if(row.offered)entries.put(row.id,new StreamCatalog.Entry(row.info,row.route.state(),row.route.selectedMetric(),row.route.knownUpstream(),true,OptionalLong.empty()));\n            else{\n                long remaining=0;for(var c:row.route.candidates())remaining=Math.max(remaining,c.candidateTtlNanos()-(t-c.generationStartedAtNanos()));\n                if(remaining>0)entries.put(row.id,new StreamCatalog.Entry(row.info,row.route.state(),row.route.selectedMetric(),row.route.knownUpstream(),false,OptionalLong.of(remaining)));\n            }\n        }\n        for(var l:ledgers.values())if(l.cell){if(l.debt!=null)intents++;if(l.want!=null)intents++;}\n        var projection=new StreamCatalog.Snapshot(t,entries);catalog.replace(projection);",
+      "finding": "Immutable snapshot publication exists; no client projection subscriber callback."
+    },
+    {
+      "id": "OWNER_REMOVAL",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/routing/RoutingService.java",
+      "sha256": "1703bb685abd0424f53ce354a77bc7539e4241704ad7aae3eb87212d37953f57",
+      "line": 2489,
+      "excerpt_first_line": 2487,
+      "excerpt": "                    if(latest){synchronized(resources){localTickets.remove(l.key,l);}}\n                    var t=trees.get(l.key.stream);\n                    if(t!=null&&t.locals.remove(l.key.token,l)&&l.cancelled.get()&&t.confirmedLocals.remove(l.key.token))\n                        t.version=Math.incrementExact(t.version);\n                    outcome(l,SubscriptionState.CANCELLED,null,\"CANCELLED\");\n                }\n            }\n            treeSweep=Math.min(treeSweep,treeOrder.size());childSweep=Math.min(childSweep,childOrder.size());localSweep=Math.min(localSweep,localOrder.size());\n            boolean ready;synchronized(resources){ready=sends.stream().anyMatch(s->s.ready&&!s.continuationDone);}\n            if(treeSweep>0||childSweep>0||localSweep>0||ready||changed.get())wake();\n        }\n        long futureDelay(long remaining){return remaining>0?remaining:Long.MAX_VALUE;}\n        long nextDelay(long at){\n            long delay=Long.MAX_VALUE;",
+      "finding": "Owner sweep removes local membership asynchronously."
+    },
+    {
+      "id": "LOCAL_PORT",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java",
+      "sha256": "dbdbf717f1b8ea3129d75d56b531a20a64488a282227bf1abe8e19d251a94221",
+      "line": 56,
+      "excerpt_first_line": 54,
+      "excerpt": "\n    @FunctionalInterface\n    public interface LocalDeliveryPort {\n        boolean deliver(UUID streamId, byte[] datagram);\n    }\n\n    @FunctionalInterface\n    public interface CachedAddressLookup {\n        Optional<List<InetAddress>> cachedAddresses(String host);\n    }\n\n    private record FrameKey(UUID streamId, UUID epoch) { }\n\n    private record Pending(UUID streamId, UUID epoch, byte[] datagram) { }",
+      "finding": "UUID + byte[] omits validated confirmation/lineage."
+    },
+    {
+      "id": "LOCAL_DELIVER",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java",
+      "sha256": "dbdbf717f1b8ea3129d75d56b531a20a64488a282227bf1abe8e19d251a94221",
+      "line": 372,
+      "excerpt_first_line": 370,
+      "excerpt": "        if (!confirmation.localConsumers().isEmpty()) {\n            try {\n                if (localDelivery.deliver(packet.streamId(), datagram.clone())) {\n                    counts.localDelivered.incrementAndGet();\n                    accepted = true;\n                } else {\n                    counts.discard(DiscardReason.LOCAL_DELIVERY_FAILED);\n                }\n            } catch (RuntimeException failure) {\n                counts.discard(DiscardReason.LOCAL_DELIVERY_FAILED);\n                recordFailure(failure);\n            }\n        }\n        for (Subscription subscription : confirmation.downstreams().values()) {",
+      "finding": "Forwarder has a validated Confirmation here but does not pass it to local sink."
+    },
+    {
+      "id": "PRESENTER",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java",
+      "sha256": "4a4176fdcd2af71cdd6e09462671880965d353dd9f31f0ca7af5903caf418697",
+      "line": 148,
+      "excerpt_first_line": 146,
+      "excerpt": "\n    @FunctionalInterface\n    public interface ControlPort\n    {\n        /** Nonblocking. RELEASED means the actual local intention was removed, not cancel requested. */\n        void request(Operation operation, Consumer<Reply> completion);\n    }\n\n\n    public interface UiPort\n    {\n        boolean isUiThread();\n        /** Enqueue asynchronously, never run inline; false means no runnable was accepted. */\n        boolean execute(Runnable action);",
+      "finding": "Nonblocking typed port; RELEASED must prove actual local removal."
+    },
+    {
+      "id": "PRESENTER_CONTEXT",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/client/StreamingClient.java",
+      "sha256": "4a4176fdcd2af71cdd6e09462671880965d353dd9f31f0ca7af5903caf418697",
+      "line": 324,
+      "excerpt_first_line": 322,
+      "excerpt": "\n    /** Called only after authoritative forwarding confirmation for this admitted intention. */\n    public Optional<Context> confirm(Selection selection, long revision, UUID epoch)\n    {\n        Objects.requireNonNull(selection);\n        Objects.requireNonNull(epoch);\n        synchronized(lock)\n        {\n            mutation();\n            if(closing || failure != null || unavailable && !available(selection.streamId())\n                    || !selection.equals(admitted) || !selection.equals(desired)\n                    || revision < 0 || revision <= contextRevision)\n                return Optional.empty();\n            invalidate();",
+      "finding": "Requires admitted selection and monotonic control revision; opaque context."
+    },
+    {
+      "id": "ASSEMBLER_TIME",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/client/FrameAssembler.java",
+      "sha256": "8b6208dda05714cf12b15a541d895a1ac37f1c7cb1e5ee153938a11b696f9ad7",
+      "line": 145,
+      "excerpt_first_line": 143,
+      "excerpt": "\n\n    public StepResult advanceTime(ContextHandle expected)\n    {\n        return mutate(() -> { }, () ->\n        {\n            Reason gate = gate(expected);\n            if(gate != Reason.NONE)\n                return result(Disposition.REJECTED, gate);\n\n            maintainAndDrain();\n            return result(Disposition.TICK, Reason.NONE);\n        });\n    }",
+      "finding": "Standalone library; caller must advance time without datagrams."
+    },
+    {
+      "id": "ASSEMBLER_DEADLINE",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/client/FrameAssembler.java",
+      "sha256": "8b6208dda05714cf12b15a541d895a1ac37f1c7cb1e5ee153938a11b696f9ad7",
+      "line": 187,
+      "excerpt_first_line": 185,
+      "excerpt": "\n\n    public Optional<Deadline> nextDeadline()\n    {\n        return view.deadline();\n    }\n\n\n    public Optional<Throwable> failure()\n    {\n        return view.primary();\n    }\n\n",
+      "finding": "No integrated scheduler."
+    },
+    {
+      "id": "UDP_RECEIVER",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java",
+      "sha256": "815ad748053852c78fbc5e568d65b6c0f4f440111e1a5c5b45d99c08d5dc581e",
+      "line": 330,
+      "excerpt_first_line": 328,
+      "excerpt": "                        receiveBuffer.flip();\n                        receiveBuffer.get(datagram);\n                        handler.received(datagram, inetRemote);\n                    }\n                }\n            }\n        } catch (IOException error) {\n            if (!stopping) failure.compareAndSet(null, error);\n        } catch (RuntimeException unexpected) {\n            if (!stopping) failure.compareAndSet(null, unexpected);\n            stopping = true;\n        } finally {\n            try {\n                selector.close();",
+      "finding": "UDP ingress invokes supplied callback on receiver; callback must remain bounded."
+    },
+    {
+      "id": "SOURCE_COMPOSED",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java",
+      "sha256": "6660293d63c977a43070b9ec397f28c433e6b30addcfbdb02a11758f504df4c9",
+      "line": 542,
+      "excerpt_first_line": 540,
+      "excerpt": "            try\n            {\n                server = new StreamingServer(prepared, video.framePort(), cause ->\n                {\n                    fatalRef.compareAndSet(null, cause);\n                    console.stop(true);\n                }, clock);\n            }\n            catch(RuntimeException | Error failure)\n            {\n                video.close();\n                prepared.close();\n                throw failure;\n            }",
+      "finding": "Source preparation, pacing/forwarder and owner demand already composed on SERVER."
+    },
+    {
+      "id": "DNS_WARMUP",
+      "path": "Projeto/src/main/java/pt/uminho/esr/ott/app/OttApplication.java",
+      "sha256": "6660293d63c977a43070b9ec397f28c433e6b30addcfbdb02a11758f504df4c9",
+      "line": 878,
+      "excerpt_first_line": 876,
+      "excerpt": "                    }\n                    transport.refreshActiveHosts(activeHosts);\n                    Thread.sleep(100);\n                }\n                catch(InterruptedException interrupted)\n                {\n                    if(stopping.get()) return;\n                    transport.reportFailure(interrupted);\n                    return;\n                }\n                catch(RuntimeException failure)\n                {\n                    transport.reportFailure(failure);\n                    return;",
+      "finding": "Existing endpoint warmup checks active hosts every100ms; this is not a client control notification API."
+    }
+  ],
+  "existing_vs_proposed": "All new contracts in Plan/ADR proposal remain unimplemented and unapproved."
+}

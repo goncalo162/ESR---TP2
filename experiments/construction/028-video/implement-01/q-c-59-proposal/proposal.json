@@ -1,0 +1,16 @@
+{
+  "recorded_at": "2026-12-02T15:26:51.382262+00:00",
+  "question": "Q-C-59",
+  "status": "PROPOSED_NOT_AUTHORIZED",
+  "new_scope_path": "Projeto/src/main/java/pt/uminho/esr/ott/server/StreamingServer.java",
+  "approved_paths_before": 8,
+  "proposed_paths_after": 9,
+  "reproduction": "SourceLoopLifecycleTest.I24_loopEofMustNotPreventCleanupOfTheReplacementHandle",
+  "negative": "source-loop-negative-01.log",
+  "negative_result": "1 test,1 failure,0 errors,0 skips",
+  "observed": "emitted2,handles2,firstEND,replacementOPEN,closeEND->END,workers0,coordinatorStopped,CLEANUP_UNCERTAIN",
+  "cause": "VideoSource.END already guarantees EOF/input cleanup. closeHandle incorrectly accepts only CLOSED. On loop this sets CLEANUP_UNCERTAIN and later awaitTermination skips closing the replacement handle because the outcome is sticky.",
+  "exclusive_patch": "Accept END as successfully cleaned after calling close, while preserving wasFailed/FAILED/CLOSE_FAILED handling and all timing/bounds.",
+  "not_changed": "VideoSource, tests/assertions/deadlines/caps/wire/POM/config and original evidence",
+  "applied": false
+}

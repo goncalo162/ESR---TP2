@@ -1,0 +1,104 @@
+{
+  "applied_source": "/home/luis/ESR/ESR---TP2/experiments/construction/028-video/test-manual-tools/run-checks.py",
+  "controls_passed": 6,
+  "cases": [
+    {
+      "accepted": false,
+      "activation_timeout": false,
+      "outcome": {
+        "exception": "RuntimeError",
+        "message": "REFUSED_TEMPORARY_ELIGIBILITY_EVIDENCE: PLAY stream=S requested=false"
+      },
+      "playing_waits": [],
+      "calls": [
+        "play S",
+        "video",
+        "routes",
+        "catalog"
+      ],
+      "events": [
+        {
+          "event": "play_response",
+          "node": "C",
+          "stream": "S",
+          "accepted": false,
+          "response": "PLAY stream=S requested=false"
+        },
+        {
+          "event": "play_refused",
+          "node": "C",
+          "stream": "S",
+          "category": "REFUSED_TEMPORARY_ELIGIBILITY_EVIDENCE",
+          "video": {
+            "phase": "IDLE",
+            "admitted": "NONE"
+          },
+          "route": "ROUTE stream=S costMicros=UNAVAILABLE",
+          "catalog": "CATALOG_STREAM stream=S state=UNAVAILABLE",
+          "diagnostic_failure": null,
+          "classification_scope": "Post-response observations;not an atomic refusal reason;never activation failure"
+        }
+      ]
+    },
+    {
+      "accepted": true,
+      "activation_timeout": false,
+      "outcome": {
+        "return": "PLAYING"
+      },
+      "playing_waits": [
+        20
+      ],
+      "calls": [
+        "play S"
+      ],
+      "events": [
+        {
+          "event": "play_response",
+          "node": "C",
+          "stream": "S",
+          "accepted": true,
+          "response": "PLAY stream=S requested=true"
+        }
+      ]
+    },
+    {
+      "accepted": true,
+      "activation_timeout": true,
+      "outcome": {
+        "exception": "TimeoutError",
+        "message": "ACTIVATION_UNAVAILABLE_BY_DEADLINE: S"
+      },
+      "playing_waits": [
+        20
+      ],
+      "calls": [
+        "play S"
+      ],
+      "events": [
+        {
+          "event": "play_response",
+          "node": "C",
+          "stream": "S",
+          "accepted": true,
+          "response": "PLAY stream=S requested=true"
+        },
+        {
+          "event": "accepted_play_timeout",
+          "node": "C",
+          "stream": "S",
+          "category": "ACTIVATION_UNAVAILABLE_BY_DEADLINE",
+          "video": {
+            "phase": "UNAVAILABLE",
+            "admitted": "S",
+            "authorityValid": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "refusal_preserved_when_diagnostics_timeout": true,
+  "actual_request_reply_once_under_notifications": true,
+  "missing_reply_single_deadline_no_resend": true,
+  "current_original_refusal_cause": "unknown"
+}

@@ -1,0 +1,6 @@
+{
+  "negative": "focused-04.log",
+  "case": "I15_runtimeSecondaryIsAlsoPreserved",
+  "cause": "Coordinator may have run its default warmup before callback installation; replacing callback only unparks but did not make DNS deadline due with a frozen controlled clock.",
+  "fix": "One coalesced dirty bit requests initial refresh after installing callback; existing recurring period and DNS retry policy unchanged. No added queue/thread or deadline/assertion changes."
+}

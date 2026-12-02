@@ -5,7 +5,7 @@
 - ID: TASK-020
 - Fase: [PHASE-05 — Vídeo, replicação e reprodução](../../phases/PHASE-05-STREAMING.md)
 - Prioridade: P0
-- Estado: IN PROGRESS
+- Estado: DONE
 - Responsável: [Fillmore](../../team/FILLMORE.md).
 - Revisor: [Denji](../../team/DENJI.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-002](../PHASE-01/TASK-002.md), [TASK-003](../PHASE-01/TASK-003.md), [TASK-019](../PHASE-05/TASK-019.md).
@@ -39,8 +39,8 @@ Os caminhos de pacotes Java acima são relativos a Projeto/src/main/java/pt/umin
 
 - [x] Parte A/IMP-017:recurso docente preservado por hash,quatro conteúdos preparados,proveniência/créditos/condições pendentes registados no manifesto.
 - [x] Parte B/IMP-018:leitura de um frame com EOF e truncatura explícitos.
-- [ ] Configurar dois vídeos distintos por cada servidor e registar hashes.
-- [ ] Agendar emissão ao FPS sem catch-up ilimitado e só com procura confirmada.
+- [x] Configurar dois vídeos distintos por cada servidor e registar hashes.
+- [x] Agendar emissão ao FPS sem catch-up ilimitado e só com procura confirmada.
 
 ## 8. Regras e restrições
 
@@ -58,10 +58,10 @@ Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). Estado inicial da valida�
 
 ## 11. Critérios de aceitação
 
-- [ ] Formato real está documentado e testado.
-- [ ] Há dois conteúdos diferentes por origem na configuração de entrega.
-- [ ] Ritmo, EOF e loop têm comportamento determinado.
-- [ ] Validação V-020 executada e evidência ligada no progresso.
+- [x] Formato real está documentado e testado.
+- [x] Há dois conteúdos diferentes por origem na configuração de entrega.
+- [x] Ritmo, EOF e loop têm comportamento determinado.
+- [x] Validação V-020 executada e evidência ligada no progresso.
 
 ## 12. Definition of Done
 
@@ -230,3 +230,61 @@ bundle 7573/8252 (91,77%) e linhas executáveis novas 673/825 (81,58%), ambos >8
 bolt da parte C, **não** a TASK-020: A/B/C, revisão/integração e restantes
 critérios do pai permanecem sujeitos ao fluxo próprio. Não se marca TASK-020
 DONE, PHASE-05 concluída ou unidade 005-video completa.
+
+## IMP-023 — I23/G-GUI aprovado; Test pendente de LOCAL-01 (2026-12-02T22:36:05Z)
+
+As nove etapas de Luis estão aprovadas em I23/G-GUI, com o JAR
+`990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`.
+Na continuidade: 41 amostras em 6 s, anúncios 28/29/30, duas retiradas reais,
+`PLAYING` e `authorityValid=true`, mesma seleção/admissão/consumidor/época/grant;
+frames 401→459, sem novo Play. Os tempos internos da lease não foram
+serializados e não se alega monitorização contínua entre amostras.
+A recuperação após matar/reiniciar S1 conservou o consumidor, mudou época/grant
+e manteve Play 6→6; D/S2 continuou. Partilha/isolamento e Stop passaram.
+Seis JVMs finais terminaram com exit 0/readers fechados e 11 portas reutilizáveis;
+a S1 original tem exit -9 por falha injetada, em log separado.
+
+Test global continua pendente de TASK-020/LOCAL-01: faltam evidência humana
+aplicável do produtor da parte C e aprovação final Denji dessa versão.
+Os testes históricos de 026 e a sua integração não comprovam essas duas
+obrigações. Waheed e integração da versão IMP-023 permanecem para DONE.
+Recusa original e R17 continuam sem causa exata estabelecida.
+Não repetir I23 sem alteração relevante de código/artefactos ou nova falha.
+Sem fecho, commits, push, outro IMP ou gates externos adicionais.
+
+[Nove etapas e aprovação](../../../experiments/construction/028-video/test-03/human-acceptance-01/README.md);
+[reconciliação concreta de TASK-020](../../../experiments/construction/028-video/test-03/human-acceptance-01/local-01-reconciliation.md).
+
+Estado atual: `status=in-progress`, `current_stage=test`,
+`stages_completed=[plan,implement]`, `completed=null`. TASK-020/TASK-024
+IN PROGRESS; PHASE-06/07 inalteradas. A aprovação parcial não conclui Test.
+
+## IMP-023 — complemento humano C e pacote Denji preparados (2026-12-02T22:56:00Z)
+
+Reconciliação aprovada pelo utilizador; sem alterações de produção, repetição da GUI
+ou rebuild do projeto/JAR (`990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`).
+Preparados o [roteiro do produtor](../../../memory-bank/bolts/028-video/manual-produtor.md)
+(auxiliar `ProducerManual.java`/`run-checks.py`, ensaio automático `20261202T225259Z-6c894c67`,
+4 controlos verdes, execução pessoal pendente) e o [pacote de revisão Denji](../../../experiments/construction/028-video/test-03/denji-review-01/README.md)
+(deltas desde `9cabc12`, `Q-C-59`, hashes/evidências e `verify-package.py` verde,
+`review_approved=false`). TASK-020 continua `IN PROGRESS`; Test global, Waheed e
+integração continuam pendentes. Sem fecho, commits, push ou outro IMP.
+
+## TASK-020 — DONE após complemento humano do produtor e aprovação Denji (2026-12-02T23:12:00Z)
+
+- **Parte A (`011-video`):** concluída e integrada (`8a91d9fbf0bd1de60f1d29e5576625c9b8320c81`).
+- **Parte B (`025-video`):** concluída e integrada (`e896643`).
+- **Parte C (`026-video` + versão aplicável `IMP-023`):** oráculos `StreamingServerTest` (`8/8`)
+  e `SourceLoopLifecycleTest` (`1/1`) na regressão aprovada `1721/0/0/0`, mais execução
+  pessoal do complemento do produtor por Luis (`6/6` `"sim"`,
+  [report.json](../../../experiments/construction/028-video/producer-manual-runs/20261202T225911Z-b3866132/report.json),
+  SHA-256 `4d87480b7f85db53cc39b7e92966a58539287d0ef6163332684b85ce9d5ec85c`,
+  `WRAPPER_EXIT=0`, `technical_complete=true`, `manual_human_complete=true`, cleanup completo).
+- **Pacote Denji e aprovação explícita:** [verify-package.py](../../../experiments/construction/028-video/test-03/denji-review-01/verify-package.py)
+  (`package_verified=true`, `delta_reconstructs_current_sources=true`, `79` hashes fonte/POM,
+  JAR `990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`, incluindo `Q-C-59`);
+  aprovação explícita Denji registada em [denji-review-approval.json](../../../experiments/construction/028-video/test-03/producer-acceptance-01/denji-review-approval.json).
+- **Fecho:** `TASK-020` marcada **DONE** e `IMP-023-LOCAL-01` **CLOSED**
+  ([local-01-closure.json](../../../experiments/construction/028-video/test-03/producer-acceptance-01/local-01-closure.json)),
+  preservando originais, `LOCAL-04`/`G-MEDIA-DISTRIBUTION` para `TASK-030`, e sem causa
+  exata estabelecida para a recusa original/`R17`.

@@ -1255,3 +1255,87 @@ planned e desbloqueado pelas dependências,sem iniciar outro IMP.
 Integração funcional App/UDP/assembler/tick fica IMP-023;prova com portas
 controladas,UNWIRED recusa. R17 inicial sem causa conhecida. Sem push nem
 novos gates externos; remoções da demo e históricos mantidos.
+
+## IMP-023 — contratos de composição propostos, não implementados (2026-12-02T14:51:04Z)
+
+[Plan](../memory-bank/bolts/028-video/implementation-plan.md), [ADR-036 proposta local](../memory-bank/bolts/028-video/adr-proposal.md), Q-C-57/58 por aprovar.
+O contrato atual continua sem consumidor público em OverlayNode, ACK de
+retirada e notificações gerais no routing; LocalDeliveryPort só leva UUID/bytes.
+Propõem-se LocalClientAccess/Listener e LocalClientBinding, recibos correlacionados,
+ClientGrant opaco e snapshot atómico com grants, preservando construtores4/5/6.
+Factory aditiva de TrustedLocalDeliveryPort transporta a autorização validada,
+preservando porta/constructores antigos. Nenhuma dessas APIs existe ainda.
+ClientRuntime separado coordenará tick/assembler/presenter e fecho; catálogo/
+rotas não autorizam dados, cancel void não confirma retirada. A aplicação atual
+mantém Play NOT_IMPLEMENTED e entrega local recusada até Implement aprovado.
+Não há mudança de wire, configuração ou POM. ADD/índices só incorporam a decisão
+após aprovação; sem sucesso fictício, polling ou alterações Java nesta etapa.
+
+## IMP-023 — Plan/Q-C-57 B/Q-C-58/ADR-036 aprovados — 2026-12-02T15:01:49Z
+
+Incorporados primeiro no ADD/índices: oito caminhos e contratos de admissão,
+retirada confirmada, grant capturado, tick sem tráfego e orçamento global.
+Somente Implement autorizado. Propostas anteriores são históricas. LOCAL-01/
+TASK-020 abertas; não presume manual/revisão Denji. Sem Test/fecho/commits/push;
+G-GUI humano TCP/UDP antes de aprovação Test, Waheed/integração para DONE.
+
+## IMP-023 — Q-C-59 aprovada — 2026-12-02T15:29:25.549302+00:00
+
+Nono caminho server/StreamingServer.java autorizado exclusivamente para o patch
+END de q-c-59-proposal/resolution.patch, registado no ADD/índices antes de Java.
+FAILED/CLOSE_FAILED e testes/asserções/prazos/negativos preservados. Provar
+replacement CLOSED/sem recursos pendentes. TASK-020/LOCAL-01 abertas; só Implement.
+
+## IMP-023 — contratos implementados para revisão (2026-12-02T16:09:23Z)
+
+[Walkthrough](../memory-bank/bolts/028-video/implementation-walkthrough.md). LocalClientAccess/Listener
+registados no owner real, factory withLocalClient aditiva; recibos ADMITTED/
+RELEASED depois do efeito local, sem equiparar cancel void a retirada.
+Snapshot conserva6 componentes/construtores4/5/6. Grants são parte da projeção
+privada/imutável de forwarding, expostos por accessor aditivo e publicados na
+mesma atribuição atómica; sem registry global. ClientProjection.revision dirige
+notificações, não igualdade/timestamp de Snapshot.
+
+TrustedLocalDeliveryPort/factory nomeada preservam porta/construtores anteriores.
+Envelope conserva bytes, confirmação e grant da validação original; nova seleção
+não se apropria de callbacks antigos. Revalidação atual não descobre negócio
+por polling. ClientRuntime serializa tick/contexto/assembler e delega decode/
+EDT à biblioteca existente, com filas finitas/fairness e orçamento global.
+No CLIENT composto Play/Stop/video funcionam; sem display, HEADLESS_NO_GUI não
+é G-GUI. Diagnósticos/falhas fatais preservados; log temporário global removido
+para conservar a saída limitada histórica.
+
+Q-C-59: só o patch END autorizado em StreamingServer, mantendoFAILED/CLOSE_FAILED.
+I01–I24 automáticos e regressão1709/0/0/0 disponíveis; I23/manual integrado dos
+quatro conteúdos completos pendente, LOCAL-01/TASK-020 abertas. Implement não
+aprovado e sem etapa Test,Waheed,integração,fecho,commits ou push inferidos.
+
+## IMP-023 — consulta de shutdown com saldo zero
+
+ClientRuntime.awaitTermination(ZERO) é uma consulta de terminação física sem
+espera; não invoca StreamingClient.awaitTermination, que conserva o contrato
+positivo. Se o join do coordenador consumir o orçamento, apenas consulta a prova
+física. A App mantém o primeiro prazo e tenta sinalizar overlay/vídeo mesmo
+quando a espera do cliente falha/esgota o saldo; conserva a primeira falha.
+Testes e limites anteriores intactos; Implement pendente. A regressão atual tem
+uma falha histórica de observação, descrita no
+[walkthrough](../memory-bank/bolts/028-video/implementation-walkthrough.md).
+
+## IMP-023 — regressão após a exceção exclusiva StreamForwarderTest
+
+Contratos/produção e correção I24/Q-C-58 intactos nesta iteração. Só a condição
+de espera do teste histórico foi alterada,por autorização expressa e registo
+prévio do décimo caminho no ADD; asserções e limites anteriores preservados.
+Regressão JDK21 atual1716/0/0/0 e JAR/fontes identificados no
+[walkthrough](../memory-bank/bolts/028-video/implementation-walkthrough.md).
+Negativos preservados; Implement/Test não aprovados,I23/G-GUI humano,
+TASK-020/LOCAL-01,Waheed e integração pendentes. R17 inicial sem causa conhecida.
+
+## Q-C-60 aprovada — revisão antes de código (2026-12-02T21:46:30Z)
+
+Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e testes legados. O modo integrado explícito TRUST_CONFIRMED_CONTEXT mantém reprodução já admitida/confirmada apenas com ClientGrant atual,confirmação,Session/época/path e lease válidos. Catálogo continua obrigatório para novas seleções;perda de catálogo isolada não revoga autoridade válida,não cria Play,intenção,T/A nem prolonga lease/reinicia watermark. Revogação real,Stop,substituição deSession/época/path e fecho continuam efetivos. O adapter revalida antes de ofertas e por prazo. Diagnóstico video aditivo authorityValid/clientDetail,limitado e sem nova fila/thread. Auxiliar confirma resposta exata ao Play:requested=false não esperaPLAYING;recusa,evidência posterior de elegibilidade e ativação no prazo são estados distintos,sem inventar causa atómica. Uma só data-limite20s e consultas150ms;diagnóstico secundário não substitui recusa. Nenhuma aprovação Test/I23/G-GUI,LOCAL-01,Waheed,integração ou causa R17/recusa inferida.
+
+Âmbito10→13:StreamingClient.java,VideoPlayer.java eclient/VideoPlayerTest.java
+acrescentados exclusivamente. Apenas patcheslibrary-contract.patch/auxiliary.patch
+de test-diagnosis-01/proposal. RevisãoADR-036/ADD/Design/contratos/índices
+formalizada antes da aplicação. Histórico preservado;somente Implement.

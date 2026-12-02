@@ -1,0 +1,160 @@
+---
+id: "028-video"
+unit: "005-video"
+intent: "001-ott-streaming"
+type: "simple-construction-bolt"
+status: "in-progress"
+stories: ["006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta"]
+created: "2026-11-02T15:36:48Z"
+updated: "2026-12-02T16:34:25Z"
+started: "2026-12-02T14:39:29Z"
+completed: null
+current_stage: "implement"
+stages_completed: [{"name": "plan", "completed": "2026-12-02T15:01:49Z", "artifact": "implementation-plan.md"}]
+requires_bolts: ["009-arvores", "013-video", "026-video"]
+enables_bolts: ["014-core", "015-core", "016-core", "029-core", "030-core", "031-core"]
+requires_units: ["004-arvores"]
+blocks: false
+complexity:
+  avg_complexity: 2
+  avg_uncertainty: 2
+  max_dependencies: 3
+  testing_scope: 2
+execution_agent: "construction"
+source_phase: "PHASE-05"
+source_tasks: ["TASK-024"]
+source_task_order: ["TASK-024"]
+implementation_tasks: ["IMP-023"]
+size: "M"
+validation_ids: ["V-024"]
+test_ids: ["V-024"]
+external_gates: ["G-GUI"]
+adr_ids: ["ADR-006", "ADR-008", "ADR-020", "ADR-024", "ADR-036"]
+requirements: ["INT-001", "INT-002", "REQ-007", "REQ-012", "REQ-013", "REQ-015", "REQ-016", "REQ-023"]
+architecture_source: "add.md"
+---
+# Bolt 028-video — Integrar duas origens e quatro streams
+
+## Fonte normativa e âmbito
+
+Ler [IMP-023](../../../add.md#imp-023) e as ADR aí indicadas antes de qualquer etapa. Este bolt executa **uma** tarefa atómica; o ADD define o que construir, como e porquê. Fonte legada: [TASK-024](../../../docs/tasks/PHASE-05/TASK-024.md).
+
+## História, dependências e gates
+
+- [ ] [006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta](../../intents/001-ott-streaming/units/005-video/stories/006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta.md).
+- Dependências: [009-arvores](../009-arvores/bolt.md), [013-video](../013-video/bolt.md), [026-video](../026-video/bolt.md).
+- Unidade: [005-video](../../intents/001-ott-streaming/units/005-video/unit-brief.md).
+- Gates: G-GUI.
+
+## Etapas e validação
+
+1. [x] **plan** → `implementation-plan.md`; validar a etapa contra IMP-023 e as ADR do ADD.
+2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-023 e as ADR do ADD.
+3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-023 e as ADR do ADD.
+
+Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.
+
+## Critérios de aceitação
+
+- [ ] Quatro fluxos distintos são utilizáveis.
+- [ ] Partilha e isolamento passam a validação local.
+- [ ] Versão integrada encerra sem threads/sockets pendentes.
+- [ ] Validação V-024 executada e evidência ligada no progresso.
+
+## Evidência e fecho
+
+- Testes: V-024, detalhados no ADD; guardar comandos, ambiente, resultados e limites.
+- Outputs e ficheiros: consultar [IMP-023](../../../add.md#imp-023).
+- Prova futura: `experiments/construction/028-video/` e relatório local do bolt.
+- Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
+- A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
+
+## IMP-023 / 028-video — Plan para revisão (2026-12-02T14:51:04Z)
+
+[Plan](../../../memory-bank/bolts/028-video/implementation-plan.md), Q-C-57/58 propostas; [ADR-036 proposta local](../../../memory-bank/bolts/028-video/adr-proposal.md).
+Oito caminhos propostos antes de código: cinco ficheiros de produção, um teste
+específico e dois diretórios. ADD mantém três entradas vigentes; ampliação não
+aplicada. Pontes owner/admissão/retirada e contexto de entrega ausentes estão
+identificadas por [APIs/linhas/hashes](../../../experiments/construction/028-video/plan-01/api-inspection.json).
+
+Coordenador/assembler/tick/CLI/GUI e grants/retirada reais propostos; sem polling
+ou sucesso fictício. V-024/I01–I24/G-GUI não executados; baseline histórico
+JDK21 1686/0/0/0,29XML não foi repetido. Nenhum Java/POM, build/teste/GUI,
+Implement/Test,commit/push/fecho/outro IMP. Regressão JDK21/manual humano antes
+de Test, revisão final Waheed/integração para DONE; nenhum novo gate externo.
+
+status=in-progress,current_stage=plan,stages_completed=[],completed=null.
+História006 planned,TASK-024 IN PROGRESS,unidade005/PHASE-05 em progresso.
+24 bolts complete,1 in-progress,10 planned. PHASE-06/07 TODO; IMP-022 DONE,
+originais/manuais/capturas/hashes/negativos e R17 inicial sem causa preservados.
+
+## IMP-023 / 028-video — Implement para revisão (2026-12-02T16:09:23Z)
+
+[Walkthrough](../../../memory-bank/bolts/028-video/implementation-walkthrough.md) e [I01–I24](../../../experiments/construction/028-video/implement-01/I01-I24-matrix.md).
+Plan/Q-C-57 B/Q-C-58/ADR-036 incorporados no ADD/índices antes de Java;
+Q-C-59 autoriza apenas o patch END em StreamingServer.java como nono caminho.
+Admissão/retirada no owner, grant capturado, coordenador/assembler/tick sem
+tráfego e CLI/GUI compostos; wire/caps/configuração e bibliotecas anteriores
+preservados. Snapshot mantém6 componentes e construtores4/5/6.
+
+[Clean verify JDK21 final](../../../experiments/construction/028-video/implement-01/regression-03/result.json):1709/0/0/0,
+33XML,1686 históricos+23 novos; fontes/POM79 por hash. JAR SHA-256
+`054226a9553546b1a49054e75c2899f8bca572b04f89d75fe252c7f78045a6d4`. Oito JVMs para quatro streams e nove para recuperação
+canónica, TCP/UDP reais; partilha por aresta/seq/fragmento e poda observadas.
+Fixtures pequenas independentes identificadas; não substituem os quatro vídeos
+aprovados nem manual humano. I23/G-GUI pendente pela composição TCP/UDP real.
+
+Negativos de catálogo/cleanup/contexto/fixtures/compatibilidade e regressão
+1708/3/0/0 preservados; nenhuma asserção/prazo histórico removido. Q-C-59
+confirma handle substituto CLOSED,coordenador parado,workers0,complete=true,
+preservando FAILED/CLOSE_FAILED. Sem avanço a Test ou V-024 global aceite.
+
+IMP-023-LOCAL-01/TASK-020 continuam abertas, sem presumir manual/revisão Denji;
+[reconciliação factual](../../../experiments/construction/028-video/implement-01/local-01-reconciliation.json). R17 inicial
+continua sem causa conhecida. Revisão final Waheed e integração para DONE;
+manual humano antes de aprovar Test, sem gate externo novo. Sem fecho,commits,
+push,outro IMP ou alteração de estado de PHASE-06/07.
+
+status=in-progress,current_stage=implement,stages_completed=[plan],completed=null.
+24 bolts complete,1 in-progress,10 planned; história006 planned,TASK-024 e
+unidade005/PHASE-05 em progresso.
+
+## IMP-023 — I24/Q-C-58 corrigido; regressão pendente (2026-12-02T16:34:25Z)
+
+[Walkthrough](implementation-walkthrough.md) e [evidência nova](../../../experiments/construction/028-video/implement-budget-01/diagnosis.md).
+Apenas ClientRuntime.java, OttApplication.java e ClientRuntimeTest.java mudaram
+nesta correção. Zero é consulta sem espera,com prova física; o saldo esgotado
+não chega à API positiva do presenter. App conserva o prazo original e o erro
+primário e sinaliza os outros recursos mesmo após falha/timeout do cliente.
+Retirada confirmada,limites,asserções/prazos históricos e Q-C-59 preservados.
+
+Negativo6/5/0/0 preservado; sete novos oráculos verdes,ClientRuntimeTest26/26.
+[Testes pertinentes](../../../experiments/construction/028-video/implement-budget-01/pertinent-01/result.json):92/0/0/0 em seis classes.
+[Clean verify JDK21 atual](../../../experiments/construction/028-video/implement-budget-01/regression-01/result.json):1716 testes,1 falha,
+0 erros/skips,33XML;79 fontes/POM por hash. Falha histórica em StreamForwarderTest,
+sent esperado1/observado0. Não é regressão aprovada e não produziu novo JAR.
+O1709/0/0/0 e o artefacto anterior continuam históricos,preservados.
+
+[Diagnóstico controlado](../../../experiments/construction/028-video/implement-budget-01/forwarder-diagnostic-01/result.json) prova a janela
+senderCount=1 antes de sent=1; não existe trace do interleaving original.
+[Patch exclusivo proposto](../../../experiments/construction/028-video/implement-budget-01/forwarder-proposal/resolution.patch) passou
+apply--check e apenas alinha a condição de espera com a métrica verificada,
+conservando todas as asserções,50×10ms e timeout15s. Teste fora dos nove caminhos;
+patch por aplicar/autorizar. Não houve repetição até verde ou correção fora do âmbito.
+
+Implement pendente,current_stage=implement,stages_completed=[plan],completed=null.
+I23/G-GUI humano,TASK-020/LOCAL-01,revisão final Waheed e integração pendentes;
+R17 histórico sem causa conhecida. Sem Test,fecho,commits,push,outro IMP ou
+novo gate externo. Testes/manuais/negativos e evidências anteriores preservados.
+
+## IMP-023 — exceção exclusiva StreamForwarderTest autorizada (2026-12-02T17:09:29.047835+00:00)
+
+Décimo caminho: `Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java`. Apenas o patch
+em experiments/construction/028-video/implement-budget-01/forwarder-proposal/resolution.patch,
+autoridade expressa do utilizador, registada no ADD/índices antes de aplicar.
+Condição aguarda também metrics.sent; mantém todas as asserções,50×10ms e
+@Timeout(15). Nenhuma produção ou outro teste alterado nesta correção.
+Negativos/fontes/evidência anterior preservados; executar teste afetado,classe
+e clean verify JDK21 separadamente. Novo JAR só de build aprovado destas fontes.
+Implement pendente; I23/G-GUI humano,TASK-020/LOCAL-01,Waheed e integração
+pendentes. Sem Test,fecho,commits,push,outro IMP ou gate externo adicional.

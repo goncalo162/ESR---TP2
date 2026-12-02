@@ -1,5 +1,59 @@
 # Índice derivado de decisões
 
+## IMP-023 / 028-video — Implement para revisão (2026-12-02T16:09:23Z)
+
+[Walkthrough](../../memory-bank/bolts/028-video/implementation-walkthrough.md) e [I01–I24](../../experiments/construction/028-video/implement-01/I01-I24-matrix.md).
+Plan/Q-C-57 B/Q-C-58/ADR-036 incorporados no ADD/índices antes de Java;
+Q-C-59 autoriza apenas o patch END em StreamingServer.java como nono caminho.
+Admissão/retirada no owner, grant capturado, coordenador/assembler/tick sem
+tráfego e CLI/GUI compostos; wire/caps/configuração e bibliotecas anteriores
+preservados. Snapshot mantém6 componentes e construtores4/5/6.
+
+[Clean verify JDK21 final](../../experiments/construction/028-video/implement-01/regression-03/result.json):1709/0/0/0,
+33XML,1686 históricos+23 novos; fontes/POM79 por hash. JAR SHA-256
+`054226a9553546b1a49054e75c2899f8bca572b04f89d75fe252c7f78045a6d4`. Oito JVMs para quatro streams e nove para recuperação
+canónica, TCP/UDP reais; partilha por aresta/seq/fragmento e poda observadas.
+Fixtures pequenas independentes identificadas; não substituem os quatro vídeos
+aprovados nem manual humano. I23/G-GUI pendente pela composição TCP/UDP real.
+
+Negativos de catálogo/cleanup/contexto/fixtures/compatibilidade e regressão
+1708/3/0/0 preservados; nenhuma asserção/prazo histórico removido. Q-C-59
+confirma handle substituto CLOSED,coordenador parado,workers0,complete=true,
+preservando FAILED/CLOSE_FAILED. Sem avanço a Test ou V-024 global aceite.
+
+IMP-023-LOCAL-01/TASK-020 continuam abertas, sem presumir manual/revisão Denji;
+[reconciliação factual](../../experiments/construction/028-video/implement-01/local-01-reconciliation.json). R17 inicial
+continua sem causa conhecida. Revisão final Waheed e integração para DONE;
+manual humano antes de aprovar Test, sem gate externo novo. Sem fecho,commits,
+push,outro IMP ou alteração de estado de PHASE-06/07.
+
+status=in-progress,current_stage=implement,stages_completed=[plan],completed=null.
+24 bolts complete,1 in-progress,10 planned; história006 planned,TASK-024 e
+unidade005/PHASE-05 em progresso.
+
+**Checkpoints anteriores, históricos:**
+
+## IMP-023 / 028-video — Plan para revisão (2026-12-02T14:51:04Z)
+
+[Plan](../../memory-bank/bolts/028-video/implementation-plan.md), Q-C-57/58 propostas; [ADR-036 proposta local](../../memory-bank/bolts/028-video/adr-proposal.md).
+Oito caminhos propostos antes de código: cinco ficheiros de produção, um teste
+específico e dois diretórios. ADD mantém três entradas vigentes; ampliação não
+aplicada. Pontes owner/admissão/retirada e contexto de entrega ausentes estão
+identificadas por [APIs/linhas/hashes](../../experiments/construction/028-video/plan-01/api-inspection.json).
+
+Coordenador/assembler/tick/CLI/GUI e grants/retirada reais propostos; sem polling
+ou sucesso fictício. V-024/I01–I24/G-GUI não executados; baseline histórico
+JDK21 1686/0/0/0,29XML não foi repetido. Nenhum Java/POM, build/teste/GUI,
+Implement/Test,commit/push/fecho/outro IMP. Regressão JDK21/manual humano antes
+de Test, revisão final Waheed/integração para DONE; nenhum novo gate externo.
+
+status=in-progress,current_stage=plan,stages_completed=[],completed=null.
+História006 planned,TASK-024 IN PROGRESS,unidade005/PHASE-05 em progresso.
+24 bolts complete,1 in-progress,10 planned. PHASE-06/07 TODO; IMP-022 DONE,
+originais/manuais/capturas/hashes/negativos e R17 inicial sem causa preservados.
+
+**Decisões/checkpoints anteriores, históricos:**
+
 ## IMP-022 — DONE após revisão e integração local (2026-12-01T15:16:14Z)
 
 [Fecho](../../memory-bank/bolts/013-video/closure-walkthrough.md), [Fillmore confirmado pelo utilizador](../../experiments/construction/013-video/closure-01/review-confirmation.json)
@@ -771,3 +825,98 @@ transitórios fora dos commits, mantidos no disco. Commit de fecho posterior;
 nenhum hash autorreferente ou resultado de publicação inventado.
 Fecho: memory-bank/bolts/006-rotas/closure-walkthrough.md.
 Prova: experiments/construction/006-rotas/closure/integration-proof.json.
+
+## IMP-023 — Plan/Q-C-57 B/Q-C-58/ADR-036 aprovados — 2026-12-02T15:01:49Z
+
+Incorporados primeiro no ADD/índices: oito caminhos e contratos de admissão,
+retirada confirmada, grant capturado, tick sem tráfego e orçamento global.
+Somente Implement autorizado. Propostas anteriores são históricas. LOCAL-01/
+TASK-020 abertas; não presume manual/revisão Denji. Sem Test/fecho/commits/push;
+G-GUI humano TCP/UDP antes de aprovação Test, Waheed/integração para DONE.
+
+## IMP-023 — Q-C-59 aprovada — 2026-12-02T15:29:25.549302+00:00
+
+Nono caminho server/StreamingServer.java autorizado exclusivamente para o patch
+END de q-c-59-proposal/resolution.patch, registado no ADD/índices antes de Java.
+FAILED/CLOSE_FAILED e testes/asserções/prazos/negativos preservados. Provar
+replacement CLOSED/sem recursos pendentes. TASK-020/LOCAL-01 abertas; só Implement.
+
+## IMP-023 — exceção exclusiva StreamForwarderTest autorizada (2026-12-02T17:09:29.047835+00:00)
+
+Décimo caminho: `Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java`. Apenas o patch
+em experiments/construction/028-video/implement-budget-01/forwarder-proposal/resolution.patch,
+autoridade expressa do utilizador, registada no ADD/índices antes de aplicar.
+Condição aguarda também metrics.sent; mantém todas as asserções,50×10ms e
+@Timeout(15). Nenhuma produção ou outro teste alterado nesta correção.
+Negativos/fontes/evidência anterior preservados; executar teste afetado,classe
+e clean verify JDK21 separadamente. Novo JAR só de build aprovado destas fontes.
+Implement pendente; I23/G-GUI humano,TASK-020/LOCAL-01,Waheed e integração
+pendentes. Sem Test,fecho,commits,push,outro IMP ou gate externo adicional.
+
+## IMP-023 — resultado da exceção StreamForwarderTest (2026-12-02T17:12:56Z)
+
+Exceção registada antes da aplicação; só o patch autorizado foi aplicado.
+Teste afetado1/1,classe6/6,clean verify JDK21 1716/0/0/0.
+[Resultado e JAR por hash](../../experiments/construction/028-video/implement-forwarder-01/regression-01/result.json).
+Produção/outros testes/asserções/50×10ms/timeout15s intactos,negativos preservados.
+Implement pendente; sem Test,fecho,commits,push,outro IMP. I23/G-GUI humano,
+TASK-020/LOCAL-01,Waheed e integração pendentes;R17 desconhecido.
+
+## Q-C-60 — proposta:continuidade com autoridade válida e resposta Play (2026-12-02T21:34:22Z)
+
+Test não aprovado. Run20261202T211349Z-7c60f7b7 preservada integralmente e copiada,
+sem alterar conclusões. [Diagnóstico/proposta](../../experiments/construction/028-video/test-diagnosis-01/README.md):dois problemas
+separados.3oscilações de catálogo reproduzidas no JAR aprovado,mesmo grant,
+confirmação,Session/época elease6s válida;contexto é removido e reprodução corta.
+Lease realmente expirada continua a revogar. A run real não regista cada lease
+ancorada/grant do owner;essa prova precisa vem do diagnóstico controlado.
+
+[Positivo parcial](../../experiments/construction/028-video/test-diagnosis-01/positive-restart-recovery.json):Luis confirmou etapa5,
+retoma após morte/reinício deS1 com mesmo consumidor e sem Play adicional;
+não é aprovação global. Relatos de cortes A/B/C/D e falha posterior preservados.
+Auxiliar ignorou requested=false e esperouPLAYING;isso prova recusa anterior
+à admissão,sem estabelecer a causa atómica/falha de ativação.
+
+[Patch de contrato proposto](../../experiments/construction/028-video/test-diagnosis-01/proposal/library-contract.patch):modo
+TRUST_CONFIRMED_CONTEXT na composição,preservando construtores/factories legados
+REQUIRE_CATALOG e testes U08/I07 antigos. Catálogo continua a limitar novas
+seleções;reprodução confirmada depende da autoridade real/lease. Revisão
+ADR-036/ADD/Design/contratos e10→13caminhos exigem aprovação prévia:acrescentar
+StreamingClient.java,VideoPlayer.java eclient/VideoPlayerTest.java.
+[Patch do auxiliar](../../experiments/construction/028-video/test-diagnosis-01/proposal/auxiliary.patch):uma resposta Play exata,
+false sem esperaPLAYING,recusa/elegibilidade/ativação distintos e20s globais,
+150ms entre consultas;diagnóstico posterior não é causa atómica.
+
+Ambos passaram git apply--check,só em proposta,não aplicados. Validação isolada
+javacJDK21 e5métodos de asserção da proposta passaram;4controlos do auxiliar
+passaram. Não é regressão/JAR novo nem aprovação de Implement/Test.
+Nenhum Java/POM/teste aprovado/auxiliar em uso/artefacto fixado foi alterado;
+nenhuma repetição humana. Roteiro suspenso até decisão sobre proposta/âmbito.
+I23/G-GUI,TASK-020/LOCAL-01,Waheed,integração pendentes;R17 sem causa estabelecida.
+Sem fecho,commits,push,outro IMP ou gate externo adicional.
+
+## Q-C-60 aprovada — revisão antes de código (2026-12-02T21:46:30Z)
+
+Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e testes legados. O modo integrado explícito TRUST_CONFIRMED_CONTEXT mantém reprodução já admitida/confirmada apenas com ClientGrant atual,confirmação,Session/época/path e lease válidos. Catálogo continua obrigatório para novas seleções;perda de catálogo isolada não revoga autoridade válida,não cria Play,intenção,T/A nem prolonga lease/reinicia watermark. Revogação real,Stop,substituição deSession/época/path e fecho continuam efetivos. O adapter revalida antes de ofertas e por prazo. Diagnóstico video aditivo authorityValid/clientDetail,limitado e sem nova fila/thread. Auxiliar confirma resposta exata ao Play:requested=false não esperaPLAYING;recusa,evidência posterior de elegibilidade e ativação no prazo são estados distintos,sem inventar causa atómica. Uma só data-limite20s e consultas150ms;diagnóstico secundário não substitui recusa. Nenhuma aprovação Test/I23/G-GUI,LOCAL-01,Waheed,integração ou causa R17/recusa inferida.
+
+Âmbito10→13:StreamingClient.java,VideoPlayer.java eclient/VideoPlayerTest.java
+acrescentados exclusivamente. Apenas patcheslibrary-contract.patch/auxiliary.patch
+de test-diagnosis-01/proposal. RevisãoADR-036/ADD/Design/contratos/índices
+formalizada antes da aplicação. Histórico preservado;somente Implement.
+
+## IMP-023 — autorização adicional exclusiva U13 (2026-12-02T21:56:18Z)
+
+Utilizador autoriza exclusivamente experiments/construction/028-video/implement-q-c-60-01/u13-proposal/resolution.patch. Registo antes de aplicar;só U13 em
+VideoPlayerTest.java,preserva produção/outros testes/asserções e2s totais de
+cleanup,sem prazo novo. Âmbito mantém13entradas. Executar U13,classe e novo
+clean verify JDK21,com resultados/JAR separados. Negativo150/0/1/0,diagnóstico
+da janela e todos os anteriores preservados. Não aprova Implement/Test nem
+permite repetição humana. I23/G-GUI,TASK-020/LOCAL-01,Waheed,integração pendentes;
+recusa original eR17 sem causa exata estabelecida.Sem fecho,commits,push,outro IMP.
+
+## IMP-023 — verificação do patch U13 (2026-12-02T22:04:53Z)
+
+Autorização adicional antes de aplicar,só U13,produção/outros testes intactos.
+U13 1/1,classe35/35,clean verify JDK21 1721/0/0/0.
+[Resultado/JAR porhash](../../experiments/construction/028-video/implement-u13-01/regression-01/result.json).
+Negativos/contratos/2s cleanup preservados;Implement por aprovar,sem Test/manual.
