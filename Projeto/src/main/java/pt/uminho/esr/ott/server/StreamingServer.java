@@ -1154,7 +1154,8 @@ public final class StreamingServer implements AutoCloseable
             handle.close();
             if(wasFailed || handle.state() == VideoSource.State.FAILED)
                 return CleanupOutcome.CLEANUP_UNCERTAIN;
-            return handle.state() == VideoSource.State.CLOSED ? CleanupOutcome.CLOSED : CleanupOutcome.CLEANUP_UNCERTAIN;
+            return handle.state() == VideoSource.State.CLOSED || handle.state() == VideoSource.State.END
+                    ? CleanupOutcome.CLOSED : CleanupOutcome.CLEANUP_UNCERTAIN;
         }
         catch(Throwable ignored)
         {

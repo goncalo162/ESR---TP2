@@ -17,6 +17,9 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.LongSupplier;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /** Validated CLI composition. Blocking console work never runs on the node owner. */
 public final class OttApplication
@@ -90,6 +93,12 @@ public final class OttApplication
         {
             return Optional.empty();
         }
+
+        default boolean supportsPlayback() { return false; }
+        default boolean play(UUID stream) { return false; }
+        default void stopPlayback() { }
+        default String videoStatus() { return "VIDEO UNWIRED"; }
+        default boolean stopRequested() { return false; }
 
         void requestShutdown(int reason, Duration remainingBudget);
         boolean awaitTermination(Duration remainingBudget);
@@ -305,6 +314,11 @@ public final class OttApplication
                     break;
                 }
 
+                if(service.stopRequested())
+                {
+                    console.stop(false);
+                    break;
+                }
                 var command = console.commands.poll(20, TimeUnit.MILLISECONDS);
 
                 if(command == null)
@@ -341,7 +355,29 @@ public final class OttApplication
                 else if(line.equals("routes") || line.equals("catalog") || line.equals("metrics"))
                     diagnostic.list(line, service);
                 else if(line.equals("play") || line.startsWith("play "))
-                    console.log("NOT_IMPLEMENTED " + line.split(" ", 2)[0], false);
+                {
+                    if(!service.supportsPlayback())
+                        console.log("NOT_IMPLEMENTED play", false);
+                    else
+                    {
+                        try
+                        {
+                            UUID stream = UUID.fromString(line.substring(4).strip());
+                            console.log("PLAY stream=" + stream + " requested=" + service.play(stream), false);
+                        }
+                        catch(IllegalArgumentException invalid)
+                        {
+                            console.log("COMMAND_ERROR play requires a catalog UUID", true);
+                        }
+                    }
+                }
+                else if(line.equals("stop") && service.supportsPlayback())
+                {
+                    service.stopPlayback();
+                    console.log("STOP requested=true", false);
+                }
+                else if(line.equals("video") && service.supportsPlayback())
+                    console.log(service.videoStatus(), false);
                 else
                     console.log("COMMAND_ERROR unknown command", true);
             }
@@ -622,6 +658,10 @@ public final class OttApplication
                         var serverDone = server.awaitTermination(sb);
                         long videoRemaining = sb.remainingNanos(clock.getAsLong());
                         boolean videoDone = video.awaitTermination(Duration.ofNanos(videoRemaining));
+                        if(!nodeDone || !serverDone.complete() || !videoDone || failure().isPresent())
+                            console.log("RESOURCE_STATUS node=" + config.nodeId() + " overlay=" + nodeDone
+                                    + " source=" + serverDone + " video=" + videoDone
+                                    + " failure=" + failure(), false);
                         return nodeDone && serverDone.complete() && videoDone;
                     }
 
@@ -671,17 +711,38 @@ public final class OttApplication
         }
 
         var reference = new AtomicReference<OverlayNode>();
-        var video = new VideoRuntime(config,
-                () -> reference.get() == null ? RoutingService.emptySnapshot() : reference.get().routingSnapshot(),
-                clock);
+        final ClientRuntime consumer = config.role() == NodeRole.CLIENT
+                ? new ClientRuntime(config, clock, cause -> console.stop(true)) : null;
+        final VideoRuntime video;
+        try
+        {
+            video = new VideoRuntime(config,
+                    () -> reference.get() == null ? RoutingService.emptySnapshot() : reference.get().routingSnapshot(),
+                    clock, consumer);
+        }
+        catch(IOException | RuntimeException | Error cause)
+        {
+            if(consumer != null)
+                consumer.close();
+            throw cause;
+        }
+        if(consumer != null)
+        {
+            consumer.authorization(() -> reference.get() == null ? RoutingService.emptySnapshot()
+                    : reference.get().routingSnapshot());
+            console.log(consumer.graphical() ? "GUI_READY" : "HEADLESS_NO_GUI", false);
+        }
 
         final OverlayNode node;
         try
         {
-            node = OverlayNode.withRoutingObserver(config, instance,
-                    neighborObserver(config, console, instance, reference),
-                    event -> event.routeSwitch().ifPresent(change ->
-                            console.log(switchLog(config.nodeId(), instance, change), false)));
+            RoutingService.Observer events = event -> event.routeSwitch().ifPresent(change ->
+                    console.log(switchLog(config.nodeId(), instance, change), false));
+            node = consumer == null
+                    ? OverlayNode.withRoutingObserver(config, instance,
+                            neighborObserver(config, console, instance, reference), events)
+                    : OverlayNode.withLocalClient(config, instance,
+                            neighborObserver(config, console, instance, reference), events, consumer);
 
             reference.set(node);
 
@@ -694,11 +755,27 @@ public final class OttApplication
         catch(RuntimeException | Error e)
         {
             video.close();
+            if(consumer != null)
+                consumer.close();
             throw e;
         }
 
         return new RunningService()
         {
+            private int shutdownReason;
+            private boolean shutdownRequested;
+            private StreamingServer.ShutdownBudget shutdownBudget;
+            private final ShutdownFailures shutdownFailures = new ShutdownFailures();
+
+            public boolean supportsPlayback() { return consumer != null; }
+            public boolean play(UUID stream) { return consumer != null && consumer.client().play(stream); }
+            public void stopPlayback() { if(consumer != null) consumer.client().stop(); }
+            public String videoStatus() { return consumer == null ? "VIDEO UNWIRED" : consumer.status(); }
+            public boolean stopRequested()
+            {
+                return consumer != null && consumer.client().snapshot().closeRequested();
+            }
+
             public Map<String, Neighbor> neighbors()
             {
                 return node.diagnostics();
@@ -726,40 +803,167 @@ public final class OttApplication
 
             public void requestShutdown(int reason, Duration budget)
             {
-                node.requestShutdown(reason, budget);
-                video.requestShutdown();
+                if(shutdownRequested)
+                    return;
+                shutdownBudget = StreamingServer.ShutdownBudget.start(System.nanoTime(), budget);
+                shutdownReason = reason;
+                shutdownRequested = true;
+                if(consumer == null)
+                {
+                    node.requestShutdown(reason, budget);
+                    video.requestShutdown();
+                }else{
+                    shutdownFailures.capture(consumer::failure);
+                    try
+                    {
+                        consumer.requestShutdown();
+                    }
+                    catch(RuntimeException | Error cause)
+                    {
+                        shutdownFailures.record(cause);
+                    }
+                }
             }
 
             public boolean awaitTermination(Duration budget)
             {
-                long deadline = System.nanoTime() + budget.toNanos();
-                boolean nodeDone = node.awaitTermination(budget);
-                long remaining = deadline - System.nanoTime();
-                boolean videoDone = remaining > 0
-                        ? video.awaitTermination(Duration.ofNanos(remaining))
-                        : video.awaitTermination(Duration.ZERO);
+                long began = System.nanoTime();
+                long total = budget.toNanos();
+                if(total < 0)
+                    throw new IllegalArgumentException("Negative shutdown budget");
+                if(consumer != null)
+                {
+                    var callBudget = StreamingServer.ShutdownBudget.start(began, budget);
+                    var activeBudget = shutdownBudget != null && shutdownBudget.remainingNanos(began) <= total
+                            ? shutdownBudget : callBudget;
+                    var result = awaitClientShutdown(activeBudget,
+                            new ShutdownActions(ignored -> { }, consumer::awaitTermination, consumer::failure),
+                            new ShutdownActions(left -> node.requestShutdown(shutdownReason, left),
+                                    node::awaitTermination, node::failure),
+                            new ShutdownActions(ignored -> video.requestShutdown(),
+                                    video::awaitTermination, video::failure), System::nanoTime, shutdownFailures.primary);
+                    shutdownFailures.record(result.failure());
+                    shutdownFailures.record(result.secondary());
+                    return result.complete();
+                }
+                long remaining = Math.max(0, total - (System.nanoTime() - began));
+                boolean nodeDone = node.awaitTermination(Duration.ofNanos(remaining));
+                remaining = Math.max(0, total - (System.nanoTime() - began));
+                boolean videoDone = video.awaitTermination(Duration.ofNanos(remaining));
                 return nodeDone && videoDone;
             }
 
             public Optional<Throwable> failure()
             {
-                return node.failure().or(video::failure);
+                return Optional.ofNullable(shutdownFailures.primary).or(node::failure).or(video::failure)
+                        .or(() -> consumer == null ? Optional.empty() : consumer.failure());
             }
 
             public void close()
             {
-                video.requestShutdown();
-                try
-                {
-                    node.close();
-                }
-                finally
-                {
-                    video.close();
-                }
+                if(!shutdownRequested)
+                    requestShutdown(0, config.runtime().control().shutdownTimeout());
+                awaitTermination(Duration.ZERO);
             }
         };
     }
+
+    record ShutdownActions(Consumer<Duration> stop, Predicate<Duration> await,
+            Supplier<Optional<Throwable>> failure) { }
+
+    record ShutdownOutcome(boolean complete, Throwable failure, Throwable secondary) { }
+
+    static ShutdownOutcome awaitClientShutdown(Duration budget, ShutdownActions client,
+            ShutdownActions overlay, ShutdownActions video, LongSupplier clock, Throwable original)
+    {
+        return awaitClientShutdown(StreamingServer.ShutdownBudget.start(clock.getAsLong(), budget),
+                client, overlay, video, clock, original);
+    }
+
+
+    static ShutdownOutcome awaitClientShutdown(StreamingServer.ShutdownBudget budget, ShutdownActions client,
+            ShutdownActions overlay, ShutdownActions video, LongSupplier clock, Throwable original)
+    {
+        var failures = new ShutdownFailures();
+        failures.record(original);
+        failures.capture(client.failure());
+        boolean clientDone;
+        try
+        {
+            clientDone = awaitShutdown(client, budget, clock, failures);
+        }
+        finally
+        {
+            signalShutdown(overlay, budget, clock, failures);
+            signalShutdown(video, budget, clock, failures);
+        }
+        boolean overlayDone = awaitShutdown(overlay, budget, clock, failures);
+        boolean videoDone = awaitShutdown(video, budget, clock, failures);
+        return new ShutdownOutcome(clientDone && overlayDone && videoDone, failures.primary, failures.secondary);
+    }
+
+
+    private static void signalShutdown(ShutdownActions resource, StreamingServer.ShutdownBudget budget,
+            LongSupplier clock, ShutdownFailures failures)
+    {
+        try
+        {
+            resource.stop().accept(Duration.ofNanos(budget.remainingNanos(clock.getAsLong())));
+        }
+        catch(RuntimeException | Error cause)
+        {
+            failures.record(cause);
+        }
+    }
+
+
+    private static boolean awaitShutdown(ShutdownActions resource, StreamingServer.ShutdownBudget budget,
+            LongSupplier clock, ShutdownFailures failures)
+    {
+        try
+        {
+            return resource.await().test(Duration.ofNanos(budget.remainingNanos(clock.getAsLong())));
+        }
+        catch(RuntimeException | Error cause)
+        {
+            failures.record(cause);
+            return false;
+        }
+        finally
+        {
+            failures.capture(resource.failure());
+        }
+    }
+
+
+    private static final class ShutdownFailures
+    {
+        private Throwable primary;
+        private Throwable secondary;
+
+        private void record(Throwable cause)
+        {
+            if(cause == null || cause == primary)
+                return;
+            if(primary == null)
+                primary = cause;
+            else if(secondary == null)
+                secondary = cause;
+        }
+
+        private void capture(Supplier<Optional<Throwable>> source)
+        {
+            try
+            {
+                source.get().ifPresent(this::record);
+            }
+            catch(RuntimeException | Error cause)
+            {
+                record(cause);
+            }
+        }
+    }
+
 
     /** Owns the video-only UDP transport and forwarder as one bounded lifecycle. */
     private static final class VideoRuntime implements AutoCloseable
@@ -773,21 +977,29 @@ public final class OttApplication
         private VideoRuntime(NodeConfiguration config, java.util.function.Supplier<RoutingService.Snapshot> snapshots,
                 LongSupplier clock) throws IOException
         {
+            this(config, snapshots, clock, null);
+        }
+
+        private VideoRuntime(NodeConfiguration config, java.util.function.Supplier<RoutingService.Snapshot> snapshots,
+                LongSupplier clock, ClientRuntime consumer) throws IOException
+        {
             shutdownTimeout = config.runtime().control().shutdownTimeout();
             var transportRef = new AtomicReference<UdpTransport>();
-            forwarder = new StreamForwarder(snapshots,
-                    (session, datagram) ->
-                    {
-                        UdpTransport current = transportRef.get();
-                        return current != null && current.send(session, datagram);
-                    },
-                    (streamId, datagram) -> false,
-                    config.runtime().video().egressCapacity(), clock,
-                    host ->
-                    {
-                        UdpTransport current = transportRef.get();
-                        return current == null ? Optional.empty() : current.cachedAddresses(host);
-                    });
+            StreamForwarder.DatagramSender sender = (session, datagram) ->
+            {
+                UdpTransport current = transportRef.get();
+                return current != null && current.send(session, datagram);
+            };
+            StreamForwarder.CachedAddressLookup addresses = host ->
+            {
+                UdpTransport current = transportRef.get();
+                return current == null ? Optional.empty() : current.cachedAddresses(host);
+            };
+            forwarder = consumer == null
+                    ? new StreamForwarder(snapshots, sender, (streamId, datagram) -> false,
+                            config.runtime().video().egressCapacity(), clock, addresses)
+                    : StreamForwarder.withTrustedLocalDelivery(snapshots, sender, consumer::deliver,
+                            config.runtime().video().egressCapacity(), clock, addresses);
             try
             {
                 transport = new UdpTransport(config.advertisedHost(), config.dataPort(),
@@ -798,6 +1010,12 @@ public final class OttApplication
             {
                 forwarder.close();
                 throw failure;
+            }
+            if(consumer != null)
+            {
+                endpointWarmup = null;
+                consumer.warmup(transport::refreshActiveHosts);
+                return;
             }
             endpointWarmup = new Thread(() -> warmEndpointHosts(snapshots, clock), "ott-video-endpoint-warmup");
             endpointWarmup.setDaemon(true);
@@ -822,7 +1040,8 @@ public final class OttApplication
         private void requestShutdown()
         {
             if (!stopping.compareAndSet(false, true)) return;
-            endpointWarmup.interrupt();
+            if(endpointWarmup != null)
+                endpointWarmup.interrupt();
             forwarder.requestShutdown();
             transport.requestShutdown();
         }
@@ -832,7 +1051,7 @@ public final class OttApplication
             Objects.requireNonNull(budget);
             if (budget.isNegative()) throw new IllegalArgumentException("Negative shutdown budget");
             long deadline = System.nanoTime() + budget.toNanos();
-            boolean warmupDone = awaitWorker(endpointWarmup, deadline);
+            boolean warmupDone = endpointWarmup == null || awaitWorker(endpointWarmup, deadline);
             long remaining = Math.max(0, deadline - System.nanoTime());
             boolean udpDone = transport.awaitTermination(Duration.ofNanos(remaining));
             remaining = Math.max(0, deadline - System.nanoTime());

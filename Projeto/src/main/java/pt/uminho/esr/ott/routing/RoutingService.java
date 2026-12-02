@@ -149,6 +149,101 @@ public final class RoutingService implements AutoCloseable {
         AvailabilityOutcome setAvailableOnOwner(UUID streamId, UUID expectedEpoch, boolean available);
     }
 
+    public enum ClientAction { SUBSCRIBE, RELEASE }
+    public enum ClientReplyKind { ADMITTED, RELEASED, REFUSED }
+
+    public record ClientCommand(UUID operationId, ClientAction action, UUID streamId,
+            UUID consumerToken, long generation)
+    {
+        public ClientCommand
+        {
+            Objects.requireNonNull(operationId);
+            Objects.requireNonNull(action);
+            Objects.requireNonNull(streamId);
+            Objects.requireNonNull(consumerToken);
+            if(generation < 0)
+                throw new IllegalArgumentException("Negative client generation");
+        }
+    }
+
+    public record ClientReceipt(UUID operationId, ClientReplyKind kind, String detail) { }
+    public record ClientProjection(long revision, Snapshot snapshot) { }
+
+    public interface LocalClientListener
+    {
+        void onProjectionOnOwner(ClientProjection projection);
+        void onReceiptOnOwner(ClientReceipt receipt);
+        void onStoppedOnOwner();
+    }
+
+    public interface LocalClientAccess
+    {
+        void requestOnOwner(ClientCommand command);
+    }
+
+    public static final class ClientGrant
+    {
+        private final UUID streamId;
+        private final UUID consumerToken;
+        private final long generation;
+        private final UUID serverEpoch;
+        private final long revision;
+        private final Optional<Neighbor.Session> upstream;
+        private final List<String> path;
+
+        private ClientGrant(ClientCommand command, Route.Confirmation confirmation, long revision)
+        {
+            streamId = command.streamId();
+            consumerToken = command.consumerToken();
+            generation = command.generation();
+            serverEpoch = confirmation.serverEpoch();
+            this.revision = revision;
+            upstream = confirmation.upstream();
+            path = confirmation.path();
+        }
+
+        public UUID streamId()
+
+        {
+
+            return streamId;
+
+        }
+        public UUID consumerToken()
+        {
+            return consumerToken;
+        }
+        public long generation()
+        {
+            return generation;
+        }
+        public UUID serverEpoch()
+        {
+            return serverEpoch;
+        }
+        public long revision()
+        {
+            return revision;
+        }
+
+        public boolean matches(Route.Confirmation confirmation)
+        {
+            return confirmation != null && streamId.equals(confirmation.streamId())
+                    && serverEpoch.equals(confirmation.serverEpoch())
+                    && upstream.equals(confirmation.upstream()) && path.equals(confirmation.path())
+                    && confirmation.localConsumers().contains(consumerToken);
+        }
+
+        public boolean validAt(Snapshot snapshot, long now)
+        {
+            if(snapshot.clientGrants().get(streamId) != this)
+                return false;
+            var confirmation = snapshot.forwarding().get(streamId);
+            return matches(confirmation) && confirmation.visibleAt(now).isPresent();
+        }
+    }
+
+
     public enum Phase { NEW, RUNNING, STOPPED }
     public enum Reason { NONE, INVALID_INPUT, METADATA_CONFLICT, CAPACITY, CLOSED, OUTPUT_OVERFLOW,
         INVALID_LOCAL_MESSAGE, OWNER_REJECTED, CLOCK_ERROR, SEQUENCE_EXHAUSTED, STOPPED }
@@ -212,8 +307,24 @@ public final class RoutingService implements AutoCloseable {
             Objects.requireNonNull(catalog);
             Objects.requireNonNull(diagnostics);
             routes = Map.copyOf(routes);
-            forwarding = Map.copyOf(forwarding);
+            forwarding = forwarding instanceof ForwardingProjection ? forwarding : Map.copyOf(forwarding);
             recoveries = Map.copyOf(recoveries);
+        }
+
+
+        public Snapshot(long capturedAtNanos, StreamCatalog.Snapshot catalog,
+                Map<UUID,Route> routes, Diagnostics diagnostics,
+                Map<UUID,Route.Confirmation> forwarding, Map<UUID,Route.Recovery> recoveries,
+                Map<UUID,ClientGrant> clientGrants)
+        {
+            this(capturedAtNanos, catalog, routes, diagnostics,
+                    clientGrants.isEmpty() ? forwarding : new ForwardingProjection(forwarding, clientGrants), recoveries);
+        }
+
+
+        public Map<UUID,ClientGrant> clientGrants()
+        {
+            return forwarding instanceof ForwardingProjection projection ? projection.grants : Map.of();
         }
 
 
@@ -231,6 +342,30 @@ public final class RoutingService implements AutoCloseable {
             this(capturedAtNanos, catalog, routes, diagnostics, Map.of(), Map.of());
         }
     }
+    private static final class ForwardingProjection extends AbstractMap<UUID,Route.Confirmation>
+    {
+        private final Map<UUID,Route.Confirmation> forwarding;
+        private final Map<UUID,ClientGrant> grants;
+
+        private ForwardingProjection(Map<UUID,Route.Confirmation> forwarding, Map<UUID,ClientGrant> grants)
+        {
+            this.forwarding = Map.copyOf(forwarding);
+            this.grants = Map.copyOf(grants);
+        }
+
+        @Override
+        public Set<Map.Entry<UUID,Route.Confirmation>> entrySet()
+        {
+            return forwarding.entrySet();
+        }
+
+        @Override
+        public Route.Confirmation get(Object key)
+        {
+            return forwarding.get(key);
+        }
+    }
+
     private static final long WINDOW=1_000_000_000L;
     private final NodeConfiguration config;
     private final UUID instance;
@@ -328,7 +463,7 @@ public final class RoutingService implements AutoCloseable {
             LongSupplier clock,Scheduler scheduler){
         this(c,id,o,p,v,clock,scheduler,RoutingTable.Limits.forNode(c.runtime().control().maxConnections()));
     }
-    RoutingService(NodeConfiguration c,UUID id,NeighborManager.SerialOwner o,ControlPort p,Observer v,
+    public RoutingService(NodeConfiguration c,UUID id,NeighborManager.SerialOwner o,ControlPort p,Observer v,
             LongSupplier clock,Scheduler scheduler,RoutingTable.Limits limits){
         config=Objects.requireNonNull(c);instance=Objects.requireNonNull(id);owner=Objects.requireNonNull(o);
         control=Objects.requireNonNull(p);observer=Objects.requireNonNull(v);this.clock=Objects.requireNonNull(clock);
@@ -558,6 +693,163 @@ public final class RoutingService implements AutoCloseable {
             row.version=Math.incrementExact(row.version);dirty();drive();
         }catch(ArithmeticException e){note(Reason.SEQUENCE_EXHAUSTED,true);}
     }
+
+    private ClientBridge clientBridge;
+
+    public LocalClientAccess bindLocalClientOnOwner(LocalClientListener listener)
+    {
+        requireOwner();
+        Objects.requireNonNull(listener);
+        if(clientBridge != null || phase != Phase.RUNNING || stopping.get())
+            throw new IllegalStateException("Client binding unavailable");
+        clientBridge = new ClientBridge(listener);
+        publish(now());
+        return clientBridge;
+    }
+
+
+    private final class ClientBridge implements LocalClientAccess
+    {
+        private final LocalClientListener listener;
+        private ClientCommand intent;
+        private ActivationEngine.Local local;
+        private ClientGrant grant;
+        private long grantRevision;
+        private long publication;
+        private boolean stopped;
+
+        private ClientBridge(LocalClientListener listener)
+        {
+            this.listener = listener;
+        }
+
+        @Override
+        public void requestOnOwner(ClientCommand command)
+        {
+            requireOwner();
+            Objects.requireNonNull(command);
+            ClientReplyKind kind = ClientReplyKind.REFUSED;
+            String detail = "NOT_RUNNING";
+            if(!stopped && phase == Phase.RUNNING && !stopping.get())
+            {
+                if(command.action() == ClientAction.SUBSCRIBE)
+                {
+                    if(intent != null)
+                    {
+                        if(sameIntent(command))
+                            kind = ClientReplyKind.ADMITTED;
+                        detail = "CLIENT_INTENTION_PRESENT";
+                    }else{
+                        var key = new ActivationEngine.LocalKey(command.streamId(), command.consumerToken());
+                        var candidate = activation.new Local(key, now());
+                        boolean reserved;
+                        synchronized(resources)
+                        {
+                            long count = activation.localTickets.keySet().stream()
+                                    .filter(k -> k.stream.equals(command.streamId())).count();
+                            reserved = !activation.localTickets.containsKey(key)
+                                    && activation.localTickets.size() < activation.localLimit && count < 4;
+                            if(reserved)
+                                activation.localTickets.put(key, candidate);
+                        }
+                        if(reserved)
+                        {
+                            intent = command;
+                            local = candidate;
+                            activation.admit(candidate);
+                            var tree = activation.existing(command.streamId());
+                            if(tree != null && tree.locals.get(command.consumerToken()) == candidate)
+                            {
+                                kind = ClientReplyKind.ADMITTED;
+                                detail = "LOCAL_INTENTION_ADMITTED";
+                            }else{
+                                intent = null;
+                                local = null;
+                                detail = candidate.outcome == null ? "NOT_ADMITTED" : candidate.outcome.detail();
+                            }
+                        }else{
+                            detail = "LOCAL_CAPACITY";
+                        }
+                    }
+                }else if(intent == null){
+                    kind = ClientReplyKind.RELEASED;
+                    detail = "NO_LOCAL_INTENTION";
+                }else if(sameIntent(command)){
+                    local.cancelled.set(true);
+                    synchronized(resources)
+                    {
+                        activation.localTickets.remove(local.key, local);
+                    }
+                    activation.localOrder.remove(local);
+                    activation.localSweep = Math.min(activation.localSweep, activation.localOrder.size());
+                    var tree = activation.existing(command.streamId());
+                    if(tree != null)
+                    {
+                        tree.locals.remove(command.consumerToken(), local);
+                        if(tree.confirmedLocals.remove(command.consumerToken()))
+                            tree.version = Math.incrementExact(tree.version);
+                    }
+                    activation.outcome(local, SubscriptionState.CANCELLED, null, "CLIENT_RELEASED");
+                    intent = null;
+                    local = null;
+                    grant = null;
+                    activation.kick();
+                    kind = ClientReplyKind.RELEASED;
+                    detail = "LOCAL_INTENTION_REMOVED";
+                }else{
+                    detail = "STALE_SELECTION";
+                }
+                drive();
+                publish(now());
+            }
+            listener.onReceiptOnOwner(new ClientReceipt(command.operationId(), kind, detail));
+        }
+
+        private boolean sameIntent(ClientCommand command)
+        {
+            return intent.streamId().equals(command.streamId())
+                    && intent.consumerToken().equals(command.consumerToken())
+                    && intent.generation() == command.generation();
+        }
+
+        private Map<UUID,ClientGrant> grants(Map<UUID,Route.Confirmation> forwarding, long at)
+        {
+            var confirmation = intent == null ? null : forwarding.get(intent.streamId());
+            if(stopping.get() || confirmation == null || confirmation.visibleAt(at).isEmpty()
+                    || !confirmation.localConsumers().contains(intent.consumerToken()))
+            {
+                grant = null;
+                return Map.of();
+            }
+            if(grant == null || !grant.matches(confirmation))
+            {
+                grantRevision = Math.incrementExact(grantRevision);
+                grant = new ClientGrant(intent, confirmation, grantRevision);
+            }
+            return Map.of(grant.streamId(), grant);
+        }
+
+        private void published(Snapshot snapshot)
+        {
+            if(publication != Long.MAX_VALUE)
+                publication++;
+            else if(snapshot.diagnostics().phase() != Phase.STOPPED)
+                throw new IllegalStateException("Client publication exhausted");
+            listener.onProjectionOnOwner(new ClientProjection(publication, snapshot));
+        }
+
+        private void stopped()
+        {
+            if(stopped)
+                return;
+            stopped = true;
+            intent = null;
+            local = null;
+            grant = null;
+            listener.onStoppedOnOwner();
+        }
+    }
+
 
     private LocalSourceListener localSourceListener;
     private final Map<UUID, DemandSignature> localDemandVersions = new HashMap<>();
@@ -884,7 +1176,11 @@ public final class RoutingService implements AutoCloseable {
         for(var l:ledgers.values())if(l.cell){if(l.debt!=null)intents++;if(l.want!=null)intents++;}
         var projection=new StreamCatalog.Snapshot(t,entries);catalog.replace(projection);
         int physical;synchronized(resources){physical=admissions.size();}
-        view=new Snapshot(t,projection,routes,new Diagnostics(phase,sessions.size(),rows.size(),refs,cache.size(),ledgers.size(),pending,intents,quotas.size(),physical,scheduler.physicalJobs(),failures,countersSaturated,lastReason),activation.forwarding(t),activation.recoveries(t));
+        var forwarding = activation.forwarding(t);
+        var grants = clientBridge == null ? Map.<UUID,ClientGrant>of() : clientBridge.grants(forwarding, t);
+        view=new Snapshot(t,projection,routes,new Diagnostics(phase,sessions.size(),rows.size(),refs,cache.size(),ledgers.size(),pending,intents,quotas.size(),physical,scheduler.physicalJobs(),failures,countersSaturated,lastReason),forwarding,activation.recoveries(t),grants);
+        if(clientBridge != null)
+            clientBridge.published(view);
     }
     private static boolean traceText(String text,int maximum) {
         if (text==null || text.length()>maximum) return false;
@@ -1139,6 +1435,7 @@ public final class RoutingService implements AutoCloseable {
         rows.clear();streamIndex.clear();originCounts.clear();epochs.clear();sessions.clear();peerIndex.clear();costs.clear();metricStamps.clear();ledgers.clear();cache.clear();quotas.clear();quotaSweep.clear();pending=0;scanRemaining=0;phase=Phase.STOPPED;
         synchronized(resources){for(var a:List.copyOf(admissions)){a.continuationDone=true;release(a);}}
         publish(clock.getAsLong());cleaned.complete(null);
+        if(clientBridge != null) clientBridge.stopped();
         if(localSourceListener!=null){try{localSourceListener.onStoppedOnOwner();}catch(RuntimeException|Error ignored){}localSourceListener=null;}
         localDemandVersions.clear();
         if(registration!=null){registration.remove();registration=null;}

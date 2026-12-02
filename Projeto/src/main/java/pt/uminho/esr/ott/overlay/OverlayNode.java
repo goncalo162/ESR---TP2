@@ -30,6 +30,12 @@ public final class OverlayNode implements AutoCloseable
 
     //* === Atributos e Variáveis === *
 
+    public interface LocalClientBinding
+    {
+        RoutingService.LocalClientListener listener();
+        void bindOnOwner(RoutingService.LocalClientAccess access, OwnerAccess ownerAccess);
+    }
+
     private final NodeConfiguration configuration;
     private final UUID instance;
     private final NeighborManager.Observer observer;
@@ -38,6 +44,7 @@ public final class OverlayNode implements AutoCloseable
     private final RoutingService.Factory routingFactory;
     private final RoutingService.Observer routingObserver;
     private final LocalSourceBinding localSourceBinding;
+    private LocalClientBinding localClientBinding;
     private volatile RoutingService routing;
     private final AtomicReference<Throwable> failure = new AtomicReference<>();
     private final CompletableFuture<Void> started = new CompletableFuture<>();
@@ -102,6 +109,15 @@ public final class OverlayNode implements AutoCloseable
     {
         return new OverlayNode(configuration, instanceId, observer, NetworkMonitor::new,
                 RoutingService::new, routingObserver);
+    }
+
+    public static OverlayNode withLocalClient(NodeConfiguration configuration, UUID instanceId,
+            NeighborManager.Observer observer, RoutingService.Observer routingObserver,
+            LocalClientBinding binding)
+    {
+        var node = withRoutingObserver(configuration, instanceId, observer, routingObserver);
+        node.localClientBinding = Objects.requireNonNull(binding);
+        return node;
     }
 
     public static OverlayNode withLocalSources(NodeConfiguration configuration, UUID instanceId,
@@ -209,6 +225,8 @@ public final class OverlayNode implements AutoCloseable
                         routing.start();
                         if(localSourceBinding != null)
                             bindLocalSources();
+                        if(localClientBinding != null)
+                            bindLocalClient();
                     }
                     catch(RuntimeException | Error e)
                     {
@@ -289,6 +307,32 @@ public final class OverlayNode implements AutoCloseable
         {
             observer.onEvent(event);
         }
+    }
+
+    private void bindLocalClient()
+    {
+        var access = routing.bindLocalClientOnOwner(localClientBinding.listener());
+        localClientBinding.bindOnOwner(access, new OwnerAccess()
+        {
+            public boolean isOwnerThread()
+            {
+                return owner.isOwnerThread();
+            }
+
+            public boolean offer(Runnable task)
+            {
+                if(owner.offer(Objects.requireNonNull(task)))
+                    return true;
+                failMonitoring(new RejectedExecutionException("Client owner rejected"));
+                return false;
+            }
+
+            public void fail(Throwable cause)
+            {
+                failMonitoring(Objects.requireNonNull(cause));
+                owner.fail(cause);
+            }
+        });
     }
 
     private void bindLocalSources()

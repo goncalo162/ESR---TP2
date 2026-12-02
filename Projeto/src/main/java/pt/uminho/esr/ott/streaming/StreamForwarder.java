@@ -58,6 +58,41 @@ public final class StreamForwarder implements AutoCloseable {
     }
 
     @FunctionalInterface
+    public interface TrustedLocalDeliveryPort
+    {
+        boolean deliver(LocalDatagram datagram);
+    }
+
+    public static final class LocalDatagram
+    {
+        private final RoutingService.ClientGrant grant;
+        private final Route.Confirmation confirmation;
+        private final byte[] bytes;
+
+        private LocalDatagram(RoutingService.ClientGrant grant, Route.Confirmation confirmation, byte[] bytes)
+        {
+            if(bytes.length > StreamPacket.MAX_DATAGRAM_BYTES || !grant.matches(confirmation))
+                throw new IllegalArgumentException("Invalid local envelope");
+            this.grant = grant;
+            this.confirmation = confirmation;
+            this.bytes = bytes.clone();
+        }
+
+        public RoutingService.ClientGrant grant()
+
+        {
+
+            return grant;
+
+        }
+        public Route.Confirmation confirmation()
+        {
+            return confirmation;
+        }
+        public byte[] bytes() { return bytes.clone(); }
+    }
+
+    @FunctionalInterface
     public interface CachedAddressLookup {
         Optional<List<InetAddress>> cachedAddresses(String host);
     }
@@ -105,6 +140,7 @@ public final class StreamForwarder implements AutoCloseable {
     private final Supplier<RoutingService.Snapshot> snapshots;
     private final DatagramSender sender;
     private final LocalDeliveryPort localDelivery;
+    private TrustedLocalDeliveryPort trustedLocalDelivery;
     private final CachedAddressLookup addressLookup;
     private final int egressCapacity;
     private final LongSupplier clock;
@@ -147,6 +183,28 @@ public final class StreamForwarder implements AutoCloseable {
         localWorker = new Thread(this::localFrameLoop, "ott-video-local-source");
         localWorker.setDaemon(true);
         localWorker.start();
+    }
+
+    public static StreamForwarder withTrustedLocalDelivery(Supplier<RoutingService.Snapshot> snapshots,
+            DatagramSender sender, TrustedLocalDeliveryPort delivery, int egressCapacity,
+            LongSupplier clock, CachedAddressLookup addresses)
+    {
+        Objects.requireNonNull(delivery);
+        var forwarder = new StreamForwarder(snapshots, sender, (stream, bytes) -> false,
+                egressCapacity, clock, addresses);
+        forwarder.trustedLocalDelivery = delivery;
+        return forwarder;
+    }
+
+    private boolean deliverLocal(StreamPacket packet, byte[] bytes, Route.Confirmation confirmation,
+            RoutingService.Snapshot snapshot)
+    {
+        if(trustedLocalDelivery == null)
+            return localDelivery.deliver(packet.streamId(), bytes.clone());
+        var grant = snapshot.clientGrants().get(packet.streamId());
+        if(grant == null || !grant.matches(confirmation) || !grant.validAt(snapshot, clock.getAsLong()))
+            return false;
+        return trustedLocalDelivery.deliver(new LocalDatagram(grant, confirmation, bytes));
     }
 
     /** Receives one complete UDP datagram and returns whether it entered the forwarding path. */
@@ -369,7 +427,7 @@ public final class StreamForwarder implements AutoCloseable {
         boolean accepted = false;
         if (!confirmation.localConsumers().isEmpty()) {
             try {
-                if (localDelivery.deliver(packet.streamId(), datagram.clone())) {
+                if (deliverLocal(packet, datagram, confirmation, snapshot)) {
                     counts.localDelivered.incrementAndGet();
                     accepted = true;
                 } else {

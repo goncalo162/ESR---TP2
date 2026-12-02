@@ -208,6 +208,37 @@ final class VideoPlayerTest
 
 
     @Test
+    void U08_trustedContextSurvivesCatalogLossButNotExplicitRevocation()
+    {
+        try(Rig r = new Rig(VideoPlayerTest::reader, CatalogPolicy.TRUST_CONFIRMED_CONTEXT))
+        {
+            Context first = r.activate(A);
+            r.client.offer(first, frame(A, EPOCH, 0, GRAY));
+            r.client.decodeOne();
+            r.ui.drain();
+            var image = r.image;
+            r.client.publishCatalog(1, catalog(false));
+            r.ui.drain();
+            assertSame(image, r.image);
+            assertEquals(Phase.PLAYING, r.client.snapshot().phase());
+            assertFalse(r.client.play(B), "Catalog still gates new selection");
+            assertTrue(r.client.offer(first, frame(A, EPOCH, 1, GRAY)));
+            r.client.decodeOne();
+            r.ui.drain();
+            assertEquals(1, r.client.snapshot().lastPresented());
+            assertTrue(r.client.revoke(first));
+            r.ui.drain();
+            assertEquals(Phase.UNAVAILABLE, r.client.snapshot().phase());
+            assertFalse(r.client.offer(first, frame(A, EPOCH, 2, GRAY)));
+            Context replacement = r.client.confirm(r.client.snapshot().selection().orElseThrow(), 1, EPOCH).orElseThrow();
+            assertFalse(r.client.offer(first, frame(A, EPOCH, 3, GRAY)));
+            assertFalse(r.client.offer(replacement, frame(A, EPOCH, 1, GRAY)));
+            assertEquals(1, r.control.calls.size());
+        }
+    }
+
+
+    @Test
     void U09_headlessCannotClaimGuiAndOpeningOffEdtCannotCreateWindow()
     {
         IllegalStateException failure = assertThrows(IllegalStateException.class,
@@ -332,10 +363,17 @@ final class VideoPlayerTest
     void U13_realSwingDispatchAndDecodeUseDifferentThreads() throws Exception
     {
         Control control = new Control();
+        CountDownLatch releaseRegistered = new CountDownLatch(1);
+        ControlPort observedControl = (operation, callback) ->
+        {
+            control.request(operation, callback);
+            if(operation.action() == Action.RELEASE)
+                releaseRegistered.countDown();
+        };
         CountDownLatch displayed = new CountDownLatch(1);
         StubReader stub = new StubReader();
         stub.onRead = () -> assertFalse(SwingUtilities.isEventDispatchThread());
-        StreamingClient client = new StreamingClient(control, VideoPlayer.swingUi(), (snapshot, image) ->
+        StreamingClient client = new StreamingClient(observedControl, VideoPlayer.swingUi(), (snapshot, image) ->
         {
             assertTrue(SwingUtilities.isEventDispatchThread());
             if(image != null)
@@ -352,10 +390,15 @@ final class VideoPlayerTest
         }
         finally
         {
+            long began = System.nanoTime();
+            long budget = Duration.ofSeconds(2).toNanos();
             client.close();
+            assertTrue(releaseRegistered.await(Math.max(0, budget - (System.nanoTime() - began)), TimeUnit.NANOSECONDS));
             control.reply(1, ReplyKind.RELEASED);
             SwingUtilities.invokeAndWait(() -> { });
-            assertTrue(client.awaitTermination(Duration.ofSeconds(2)));
+            long remaining = budget - (System.nanoTime() - began);
+            assertTrue(remaining > 0);
+            assertTrue(client.awaitTermination(Duration.ofNanos(remaining)));
         }
     }
 
@@ -964,8 +1007,13 @@ final class VideoPlayerTest
 
         Rig(ReaderFactory factory)
         {
+            this(factory, CatalogPolicy.REQUIRE_CATALOG);
+        }
+
+        Rig(ReaderFactory factory, CatalogPolicy policy)
+        {
             client = new StreamingClient(control, ui, (snapshot, value) -> image = value,
-                    Duration.ofSeconds(1), time::get, factory, false);
+                    Duration.ofSeconds(1), time::get, factory, false, policy);
             client.publishCatalog(0, catalog(true));
         }
 

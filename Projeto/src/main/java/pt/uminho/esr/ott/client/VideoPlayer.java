@@ -42,6 +42,13 @@ public final class VideoPlayer implements AutoCloseable
 
     private VideoPlayer(StreamingClient.ControlPort control, Duration shutdownBudget)
     {
+        this(control, shutdownBudget, StreamingClient.CatalogPolicy.REQUIRE_CATALOG);
+    }
+
+
+    private VideoPlayer(StreamingClient.ControlPort control, Duration shutdownBudget,
+            StreamingClient.CatalogPolicy catalogPolicy)
+    {
         window = new JFrame("OTT — catálogo e vídeo");
         window.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         catalog.setRenderer(renderer());
@@ -56,7 +63,7 @@ public final class VideoPlayer implements AutoCloseable
         window.pack();
         try
         {
-            client = new StreamingClient(control, swingUi(), this::render, shutdownBudget);
+            client = new StreamingClient(control, swingUi(), this::render, shutdownBudget, catalogPolicy);
         }
         catch(RuntimeException | Error cause)
         {
@@ -97,6 +104,14 @@ public final class VideoPlayer implements AutoCloseable
 
     public static VideoPlayer openOnEdt(StreamingClient.ControlPort control, Duration shutdownBudget)
     {
+        return openOnEdt(control, shutdownBudget, StreamingClient.CatalogPolicy.REQUIRE_CATALOG);
+    }
+
+
+    public static VideoPlayer openOnEdt(StreamingClient.ControlPort control, Duration shutdownBudget,
+            StreamingClient.CatalogPolicy catalogPolicy)
+    {
+        Objects.requireNonNull(catalogPolicy);
         if(GraphicsEnvironment.isHeadless())
             throw new IllegalStateException("GUI_UNAVAILABLE: a real graphical display is required");
         requireEdt();
@@ -105,7 +120,7 @@ public final class VideoPlayer implements AutoCloseable
         if(shutdownBudget.isNegative() || shutdownBudget.isZero())
             throw new IllegalArgumentException("Positive shutdown budget required");
         shutdownBudget.toNanos();
-        VideoPlayer player = new VideoPlayer(control, shutdownBudget);
+        VideoPlayer player = new VideoPlayer(control, shutdownBudget, catalogPolicy);
         player.window.setVisible(true);
         return player;
     }

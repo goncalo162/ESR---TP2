@@ -34,6 +34,7 @@ public final class StreamingClient implements AutoCloseable
     private final ControlPort control;
     private final UiPort ui;
     private final View view;
+    private final CatalogPolicy catalogPolicy;
     private final ReaderFactory readers;
     private final LongSupplier clock;
     private final long shutdownNanos;
@@ -84,9 +85,24 @@ public final class StreamingClient implements AutoCloseable
     }
 
 
+    public StreamingClient(ControlPort control, UiPort ui, View view, Duration shutdownBudget,
+            CatalogPolicy catalogPolicy)
+    {
+        this(control, ui, view, shutdownBudget, System::nanoTime, StreamingClient::jpegReader, true, catalogPolicy);
+    }
+
+
     StreamingClient(ControlPort control, UiPort ui, View view, Duration shutdownBudget,
             LongSupplier clock, ReaderFactory readers, boolean threaded)
     {
+        this(control, ui, view, shutdownBudget, clock, readers, threaded, CatalogPolicy.REQUIRE_CATALOG);
+    }
+
+
+    StreamingClient(ControlPort control, UiPort ui, View view, Duration shutdownBudget,
+            LongSupplier clock, ReaderFactory readers, boolean threaded, CatalogPolicy catalogPolicy)
+    {
+        this.catalogPolicy = Objects.requireNonNull(catalogPolicy);
         this.control = Objects.requireNonNull(control);
         this.ui = Objects.requireNonNull(ui);
         this.view = Objects.requireNonNull(view);
@@ -104,6 +120,9 @@ public final class StreamingClient implements AutoCloseable
 
 
     //* === Contratos === *
+
+    public enum CatalogPolicy { REQUIRE_CATALOG, TRUST_CONFIRMED_CONTEXT }
+
 
     public enum Phase { IDLE, WAITING, PLAYING, UNAVAILABLE, STOPPING, CLOSED, FAILED }
     public enum Action { SUBSCRIBE, RELEASE }
@@ -263,7 +282,8 @@ public final class StreamingClient implements AutoCloseable
                 return false;
             catalogRevision = revision;
             catalog = value.entries();
-            if(desired != null && !available(desired.streamId()))
+            if(desired != null && !available(desired.streamId())
+                    && (catalogPolicy == CatalogPolicy.REQUIRE_CATALOG || !current(context)))
             {
                 unavailable = true;
                 invalidate();
@@ -328,7 +348,8 @@ public final class StreamingClient implements AutoCloseable
         synchronized(lock)
         {
             mutation();
-            if(closing || failure != null || unavailable && !available(selection.streamId())
+            if(closing || failure != null
+                    || catalogPolicy == CatalogPolicy.REQUIRE_CATALOG && unavailable && !available(selection.streamId())
                     || !selection.equals(admitted) || !selection.equals(desired)
                     || revision < 0 || revision <= contextRevision)
                 return Optional.empty();
