@@ -416,3 +416,20 @@ Sem fecho, commits, push, outro IMP ou gates externos adicionais.
 Estado atual: `status=in-progress`, `current_stage=test`,
 `stages_completed=[plan,implement]`, `completed=null`. TASK-020/TASK-024
 IN PROGRESS; PHASE-06/07 inalteradas. A aprovação parcial não conclui Test.
+
+## TASK-024 — DONE após Test global, revisão Waheed e integração (2026-12-02T23:14:35Z)
+
+- Test/V-024 aprovado: I23/G-GUI humano `9/9`, complemento humano do produtor
+  `6/6`, clean verify JDK21 `1721/0/0/0`, 33 XML, 79 hashes fonte/POM e JAR
+  `990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`.
+- `TASK-020` DONE e `IMP-023-LOCAL-01` CLOSED; aprovação explícita de Denji para
+  parte C e revisão final de Waheed registadas nos artefactos de fecho do bolt.
+- Versão IMP-023 integrada localmente por fast-forward em `main`, commit
+  `2867c0dc2564d1b9bce8017f953234c08bed3f06`
+  ([prova](../../../experiments/construction/028-video/integration-01/integration-proof.json)).
+  Sem push. O bolt/história/unidade foram fechados pela cascata oficial
+  `bolt-complete.cjs`; a saída está preservada em
+  [bolt-complete.log](../../../experiments/construction/028-video/closure-01/bolt-complete.log).
+
+PHASE-05 continua IN PROGRESS devido a TASK-022/023 e outros trabalhos pendentes;
+este fecho não declara a fase inteira concluída.

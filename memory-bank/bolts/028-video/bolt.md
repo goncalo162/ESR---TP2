@@ -1,37 +1,76 @@
 ---
-id: "028-video"
-unit: "005-video"
-intent: "001-ott-streaming"
-type: "simple-construction-bolt"
-status: "in-progress"
-stories: ["006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta"]
+id: 028-video
+unit: 005-video
+intent: 001-ott-streaming
+type: simple-construction-bolt
+status: complete
+stories:
+  - 006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta
 created: "2026-11-02T15:36:48Z"
-updated: "2026-12-02T23:12:00Z"
+updated: "2026-12-02T23:14:35Z"
 started: "2026-12-02T14:39:29Z"
-completed: null
-current_stage: "test"
-stages_completed: [{"name": "plan", "completed": "2026-12-02T15:01:49Z", "artifact": "implementation-plan.md"}, {"name": "implement", "completed": "2026-12-02T22:10:21Z", "artifact": "implementation-walkthrough.md"}, {"name": "test", "completed": "2026-12-02T23:12:00Z", "artifact": "test-walkthrough.md"}]
-requires_bolts: ["009-arvores", "013-video", "026-video"]
-enables_bolts: ["014-core", "015-core", "016-core", "029-core", "030-core", "031-core"]
-requires_units: ["004-arvores"]
+completed: "2026-12-02T23:14:35Z"
+current_stage: null
+stages_completed:
+  - name: plan
+    completed: "2026-12-02T15:01:49Z"
+    artifact: implementation-plan.md
+  - name: implement
+    completed: "2026-12-02T22:10:21Z"
+    artifact: implementation-walkthrough.md
+  - name: test
+    completed: "2026-12-02T23:12:00Z"
+    artifact: test-walkthrough.md
+requires_bolts:
+  - 009-arvores
+  - 013-video
+  - 026-video
+enables_bolts:
+  - 014-core
+  - 015-core
+  - 016-core
+  - 029-core
+  - 030-core
+  - 031-core
+requires_units:
+  - 004-arvores
 blocks: false
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2
   max_dependencies: 3
   testing_scope: 2
-execution_agent: "construction"
-source_phase: "PHASE-05"
-source_tasks: ["TASK-024"]
-source_task_order: ["TASK-024"]
-implementation_tasks: ["IMP-023"]
-size: "M"
-validation_ids: ["V-024"]
-test_ids: ["V-024"]
-external_gates: ["G-GUI"]
-adr_ids: ["ADR-006", "ADR-008", "ADR-020", "ADR-024", "ADR-036"]
-requirements: ["INT-001", "INT-002", "REQ-007", "REQ-012", "REQ-013", "REQ-015", "REQ-016", "REQ-023"]
-architecture_source: "add.md"
+execution_agent: construction
+source_phase: PHASE-05
+source_tasks:
+  - TASK-024
+source_task_order:
+  - TASK-024
+implementation_tasks:
+  - IMP-023
+size: M
+validation_ids:
+  - V-024
+test_ids:
+  - V-024
+external_gates:
+  - G-GUI
+adr_ids:
+  - ADR-006
+  - ADR-008
+  - ADR-020
+  - ADR-024
+  - ADR-036
+requirements:
+  - INT-001
+  - INT-002
+  - REQ-007
+  - REQ-012
+  - REQ-013
+  - REQ-015
+  - REQ-016
+  - REQ-023
+architecture_source: add.md
 ---
 # Bolt 028-video — Integrar duas origens e quatro streams
 
@@ -423,3 +462,29 @@ Sem fecho, commits, push ou outro IMP.
   reutilizando `I23/G-GUI` (`9/9`) e clean verify `1721/0/0/0`, `33` XML, `79` fontes/POM,
   JAR `990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`.
   Pronto para integração local da versão, cascata oficial e fecho do bolt.
+
+## IMP-023 — Test fechado e integração local concluída (2026-12-02T23:14:35Z)
+
+As aprovações registadas acima foram conferidas contra os artefactos associados:
+complemento humano do produtor (`6/6`, relatório SHA-256
+`4d87480b7f85db53cc39b7e92966a58539287d0ef6163332684b85ce9d5ec85c`),
+aprovação explícita Denji para TASK-020/parte C, aprovação global de Test/V-024
+e revisão final Waheed. O pacote aprovado corresponde ao JAR
+`990156cde93500d9065522200bce777e98659810cb621379d745b6c9a8e6e3d0`,
+79 hashes fonte/POM e clean verify `1721/0/0/0`, 33 XML. A execução read-only de
+`verify-package.py` confirmou `package_verified=true` e
+`delta_reconstructs_current_sources=true`; os estados `false/pending` impressos
+por esse verificador são campos históricos fixos do pacote, não substituem as
+aprovações posteriores aqui referenciadas.
+
+`TASK-020` está DONE e `IMP-023-LOCAL-01` CLOSED conforme os registos ligados
+acima. O script oficial `bolt-complete.cjs 028-video` terminou com exit 0 e
+atualizou bolt, história e unidade; saída preservada em
+[bolt-complete.log](../../../experiments/construction/028-video/closure-01/bolt-complete.log).
+`Test` é a etapa final concluída; datas e estado estruturado foram sincronizados.
+
+A versão IMP-023 já está integrada localmente por fast-forward em `main`:
+commit `2867c0dc2564d1b9bce8017f953234c08bed3f06`, confirmado pela
+[prova de integração](../../../experiments/construction/028-video/integration-01/integration-proof.json).
+Não foi feito push (`push_authorized=false`). PHASE-05 permanece em progresso
+devido a outros trabalhos pendentes; não se declara a fase inteira concluída.

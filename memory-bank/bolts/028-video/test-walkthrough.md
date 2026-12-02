@@ -130,3 +130,19 @@ pessoalmente o complemento do produtor e confirmou as aprovações finais:
   [waheed-review-confirmation.json](../../../experiments/construction/028-video/closure-01/waheed-review-confirmation.json).
   Relatórios originais preservados sem reescrita; recusa original e `R17` sem causa
   exata estabelecida.
+
+## Fecho de Test e do bolt — 2026-12-02T23:14:35Z
+
+O registo intermédio de 22:36 acima foi supersedido pelas confirmações finais
+de 23:12. A aprovação global de `Test`/`V-024`, o fecho de `TASK-020` e
+`IMP-023-LOCAL-01`, a aprovação explícita de Denji para a parte C e a revisão
+final de Waheed estão documentados em
+[producer-acceptance-01](../../../experiments/construction/028-video/test-03/producer-acceptance-01/README.md)
+e [waheed-review-confirmation.json](../../../experiments/construction/028-video/closure-01/waheed-review-confirmation.json).
+Foi concluído o script oficial `bolt-complete.cjs 028-video` (exit 0), com
+cascata para a história e unidade. A versão aprovada está integrada localmente
+em `main` no commit `2867c0dc2564d1b9bce8017f953234c08bed3f06`; não houve push.
+
+`Test` concluído; `status=complete`, `current_stage=null`,
+`stages_completed=[plan, implement, test]`. PHASE-05 continua em progresso
+por outros trabalhos pendentes; a conclusão deste bolt não fecha a fase global.

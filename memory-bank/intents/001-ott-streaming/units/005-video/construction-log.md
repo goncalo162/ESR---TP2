@@ -1181,3 +1181,13 @@ Reconciliação aprovada pelo utilizador. Sem alterações de produção, repeti
 
 Test global, `TASK-020/LOCAL-01`, Waheed e integração continuam pendentes; recusa
 original e R17 sem causa exata estabelecida. Sem fecho, commits, push ou outro IMP.
+
+## 2026-12-02T23:14:35Z — 028-video / IMP-023 concluído localmente
+
+Test/V-024 aprovado globalmente; complemento humano do produtor `6/6`,
+aprovação Denji para TASK-020/parte C e revisão final Waheed registados nos
+artefactos ligados ao bolt. TASK-020 DONE e IMP-023-LOCAL-01 CLOSED.
+O `bolt-complete.cjs 028-video` terminou com exit 0: bolt e história complete,
+unidade 005-video complete. IMP-023 integrado localmente em main no commit
+`2867c0dc2564d1b9bce8017f953234c08bed3f06`; sem push, não autorizado.
+PHASE-05 permanece em progresso; não se alteram PHASE-06/07.

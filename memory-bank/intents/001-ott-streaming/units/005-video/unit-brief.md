@@ -1,15 +1,23 @@
 ---
-unit: "005-video"
-intent: "001-ott-streaming"
-phase: "construction"
-source_phase: "PHASE-05"
-status: "in-progress"
+unit: 005-video
+intent: 001-ott-streaming
+phase: construction
+source_phase: PHASE-05
+status: complete
 created: "2026-11-02T15:02:08Z"
-updated: "2026-11-28T19:55:07Z"
-unit_type: "backend"
-default_bolt_type: "ddd-construction-bolt"
-owned_requirements: ["REQ-010", "REQ-012", "REQ-013", "REQ-015", "NFR-001", "REQ-016", "REQ-018"]
-requires_units: ["004-arvores"]
+updated: "2026-12-02T23:14:35Z"
+unit_type: backend
+default_bolt_type: ddd-construction-bolt
+owned_requirements:
+  - REQ-010
+  - REQ-012
+  - REQ-013
+  - REQ-015
+  - NFR-001
+  - REQ-016
+  - REQ-018
+requires_units:
+  - 004-arvores
 ---
 # Unidade — 005-video
 
