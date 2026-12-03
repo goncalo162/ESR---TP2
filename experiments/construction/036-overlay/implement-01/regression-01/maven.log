@@ -1,0 +1,182 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] --------------------< pt.uminho.esr:ott-streaming >---------------------
+[INFO] Building ESR - Serviço OTT de Streaming 1.0-SNAPSHOT
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- maven-clean-plugin:3.4.1:clean (default-clean) @ ott-streaming ---
+[INFO] Deleting /home/luis/ESR/ESR---TP2/Projeto/target
+[INFO] 
+[INFO] --- maven-resources-plugin:3.3.1:resources (default-resources) @ ott-streaming ---
+[INFO] Copying 14 resources from src/main/resources to target/classes
+[INFO] 
+[INFO] --- maven-compiler-plugin:3.13.0:compile (default-compile) @ ott-streaming ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 45 source files with javac [debug release 21] to target/classes
+[INFO] 
+[INFO] --- maven-resources-plugin:3.3.1:testResources (default-testResources) @ ott-streaming ---
+[INFO] Copying 161 resources from src/test/resources to target/test-classes
+[INFO] 
+[INFO] --- maven-compiler-plugin:3.13.0:testCompile (default-testCompile) @ ott-streaming ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 33 source files with javac [debug release 21] to target/test-classes
+[INFO] 
+[INFO] --- maven-surefire-plugin:3.5.4:test (default-test) @ ott-streaming ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running pt.uminho.esr.ott.overlay.CandidateCacheTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.120 s -- in pt.uminho.esr.ott.overlay.CandidateCacheTest
+[INFO] Running pt.uminho.esr.ott.overlay.NeighborManagerTest
+[INFO] Tests run: 58, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.539 s -- in pt.uminho.esr.ott.overlay.NeighborManagerTest
+[INFO] Running pt.uminho.esr.ott.overlay.OverlayNodeRoutingTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.266 s -- in pt.uminho.esr.ott.overlay.OverlayNodeRoutingTest
+[INFO] Running pt.uminho.esr.ott.overlay.OverlayNodeMonitoringTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.252 s -- in pt.uminho.esr.ott.overlay.OverlayNodeMonitoringTest
+[INFO] Running pt.uminho.esr.ott.overlay.OverlayRecoveryTest
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.729 s -- in pt.uminho.esr.ott.overlay.OverlayRecoveryTest
+[INFO] Running pt.uminho.esr.ott.overlay.NeighborManagerLifecycleTest
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.048 s -- in pt.uminho.esr.ott.overlay.NeighborManagerLifecycleTest
+[INFO] Running pt.uminho.esr.ott.overlay.NeighborDiscoveryTest
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.289 s -- in pt.uminho.esr.ott.overlay.NeighborDiscoveryTest
+[INFO] Running pt.uminho.esr.ott.app.ClientRuntimeTest
+[INFO] Tests run: 30, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.258 s -- in pt.uminho.esr.ott.app.ClientRuntimeTest
+[INFO] Running pt.uminho.esr.ott.app.OttApplicationTest
+[ERROR] Tests run: 54, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 17.06 s <<< FAILURE! -- in pt.uminho.esr.ott.app.OttApplicationTest
+[ERROR] pt.uminho.esr.ott.app.OttApplicationTest.D11aIncompatibleInputRejectsOnlyPeerWhileCliAndDiscoveryRemainUsable -- Time elapsed: 7.484 s <<< FAILURE!
+org.opentest4j.AssertionFailedError: 
+child log condition deadline: STARTED node=N0 role=SERVER pid=845516
+READY node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Diagnostic[phase=READY, reason=REQUIRED_DISCOVERY_MISSING, attemptId=Optional[a6ced8ec-9a4c-400c-818f-ed2cadd8b788], connectionId=Optional[1aa86538-0b08-4bd0-91d6-263cc58dac21], session=Optional.empty, remoteMessage=Optional[ControlMessage[version=2, type=HELLO_OK, requestId=8f814c5e-a833-4c39-a50a-4faa4de38176, senderId=N2, senderInstance=db09b9e4-0258-4f90-b3bd-bbe85c014b9c, payload=HelloOk[selectedMask=0]]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 NeighborUp[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=d60284cf-9ef9-46ee-9290-0903742cb07e, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=0]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=fc19ea50-a463-40be-ae9d-9bbd7a96e69a, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=0]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=0f8e144b-72a7-48bd-855e-31afdf5d8136, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=1]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=8d1c95a4-fe39-4d9e-b3fe-af9fe3d510f5, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=1]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=50ba09b1-ef3a-4d96-a2f4-9a607fc1b6bc, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=2]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=ec9ebbb0-4a02-4296-a049-f6269f912361, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=2]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=35cc907b-c9be-4e92-85a2-f1ead89eaf50, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=3]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=638bfd60-f9ec-4d6e-8369-adb4821e2dcd, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=3]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Diagnostic[phase=READY, reason=TIMEOUT, attemptId=Optional[62e27e7d-e78f-4f7d-9b70-5ff1decc0ed2], connectionId=Optional[e592f390-d47c-4a2d-a767-3da63d3ba1f3], session=Optional.empty, remoteMessage=Optional.empty]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=611b9015-b09c-4131-a3ca-581fb913309e, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=4]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=423b64ab-df31-4bd8-9ca9-d7b10ea9757c, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=4]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=d7aa1a6a-cb3b-4988-9bc1-9f808de9fac2, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=5]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=d6e0c650-b4ff-4441-a77e-bd4254bd5076, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=5]]]
+ ==> expected: <true> but was: <false>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertTrue.failNotTrue(AssertTrue.java:63)
+	at org.junit.jupiter.api.AssertTrue.assertTrue(AssertTrue.java:36)
+	at org.junit.jupiter.api.Assertions.assertTrue(Assertions.java:214)
+	at pt.uminho.esr.ott.app.OttApplicationTest$LiveChild.await(OttApplicationTest.java:380)
+	at pt.uminho.esr.ott.app.OttApplicationTest.D11aIncompatibleInputRejectsOnlyPeerWhileCliAndDiscoveryRemainUsable(OttApplicationTest.java:797)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[INFO] Running pt.uminho.esr.ott.routing.RoutingTableTest
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.062 s -- in pt.uminho.esr.ott.routing.RoutingTableTest
+[INFO] Running pt.uminho.esr.ott.routing.SubscriptionLeaseTest
+[INFO] Tests run: 51, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.917 s -- in pt.uminho.esr.ott.routing.SubscriptionLeaseTest
+[INFO] Running pt.uminho.esr.ott.routing.RecoveryTest
+TCP_REPAIR_RECOVERY path=[S, C] session=Session[nodeId=S, instanceId=bf7ea1de-2833-476d-9ba7-3be7047d5603, connectionId=4747c12c-f798-4202-ac41-4fc00e690ccf, endpoint=Endpoint[nodeId=S, instanceId=bf7ea1de-2833-476d-9ba7-3be7047d5603, host=127.0.0.1, controlPort=44029, dataPort=42597, role=SERVER]] epoch=bf7ea1de-2833-476d-9ba7-3be7047d5603
+TCP_PREFIX_RECOVERY old=Activation[streamId=00000000-0000-0001-0000-000000000001, serverEpoch=18a39ad1-317c-44f4-a418-94815a0b686d, subscriptionId=b67e6e95-53ee-41ca-8249-896db77d37fb, revision=0, leaseMs=3000, expectedPath=[S, A, R, C]] new=Activation[streamId=00000000-0000-0001-0000-000000000001, serverEpoch=18a39ad1-317c-44f4-a418-94815a0b686d, subscriptionId=b67e6e95-53ee-41ca-8249-896db77d37fb, revision=1, leaseMs=3000, expectedPath=[S, B, R, C]] upstream=Session[nodeId=R, instanceId=c4986bcd-e65b-43ac-8a48-46be14ee7e4b, connectionId=ceec5314-6432-4fb7-9624-07dae0614c4c, endpoint=Endpoint[nodeId=R, instanceId=c4986bcd-e65b-43ac-8a48-46be14ee7e4b, host=127.0.0.1, controlPort=32819, dataPort=45305, role=RELAY]]
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.205 s -- in pt.uminho.esr.ott.routing.RecoveryTest
+[INFO] Running pt.uminho.esr.ott.routing.RouteTraceTest
+RouteTraceTest UDP observer: strace -- version 5.16
+RouteTraceTest UDP observer: strace -- version 5.16
+RouteTraceTest UDP observer: strace -- version 5.16
+[INFO] Tests run: 41, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.144 s -- in pt.uminho.esr.ott.routing.RouteTraceTest
+[INFO] Running pt.uminho.esr.ott.routing.RouteSwitchTest
+APPLICATION_SWITCH_OUTPUT ROUTE_SWITCH node=R instance=e8f84789-9a80-475c-aae7-908b175f7dbb stream=00000000-0000-0001-0000-000000000001 origin=S epoch=052b2ba0-3f27-4c40-8e68-7e6cc31d8e0e operation=7322c01d-2830-4588-93aa-8c68f2dcac25 phase=STARTED previous=A/2f6cd626-7275-4c5c-aa6f-d7a1e547b431/e9d0a5c5-3a4b-47f0-b769-6dede760517e replacement=B/0380d6fa-2993-4c87-ac1d-2037ee351e87/673dfd2f-86f4-4bde-8e09-eb7eafc0d05c previousRevision=0 replacementRevision=-1 previousCostMicros=20 replacementCostMicros=11 reason=SUSTAINED_IMPROVEMENT elapsedNanos=0 previousPath=[S, A, R] replacementPath=[S, B, R] | ROUTE_SWITCH node=R instance=e8f84789-9a80-475c-aae7-908b175f7dbb stream=00000000-0000-0001-0000-000000000001 origin=S epoch=052b2ba0-3f27-4c40-8e68-7e6cc31d8e0e operation=7322c01d-2830-4588-93aa-8c68f2dcac25 phase=SUCCESS previous=A/2f6cd626-7275-4c5c-aa6f-d7a1e547b431/e9d0a5c5-3a4b-47f0-b769-6dede760517e replacement=B/0380d6fa-2993-4c87-ac1d-2037ee351e87/673dfd2f-86f4-4bde-8e09-eb7eafc0d05c previousRevision=0 replacementRevision=0 previousCostMicros=20 replacementCostMicros=11 reason=CONFIRMED elapsedNanos=2272876 previousPath=[S, A, R] replacementPath=[S, B, R]
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.759 s -- in pt.uminho.esr.ott.routing.RouteSwitchTest
+[INFO] Running pt.uminho.esr.ott.routing.RoutingServiceTest
+[INFO] Tests run: 41, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.066 s -- in pt.uminho.esr.ott.routing.RoutingServiceTest
+[INFO] Running pt.uminho.esr.ott.routing.ActivationTest
+M07_BEFORE_CANCEL destinations=[C2]
+M07_AFTER_CANCEL destinations=[C2]
+M07_AFTER_LATE_ACCEPTED destinations=[C2]
+[INFO] Tests run: 31, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.043 s -- in pt.uminho.esr.ott.routing.ActivationTest
+[INFO] Running pt.uminho.esr.ott.client.FrameAssemblerTest
+[INFO] Tests run: 40, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.066 s -- in pt.uminho.esr.ott.client.FrameAssemblerTest
+[INFO] Running pt.uminho.esr.ott.client.VideoPlayerTest
+CLEANUP_ORACLE type=IllegalStateException phase=FAILED primary=true secondary=true nextOffered=false nextDecode=false disposals=1
+CLEANUP_ORACLE type=AssertionError phase=FAILED primary=true secondary=true nextOffered=false nextDecode=false disposals=1
+[INFO] Tests run: 35, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.053 s -- in pt.uminho.esr.ott.client.VideoPlayerTest
+[INFO] Running pt.uminho.esr.ott.monitoring.NetworkMonitorTest
+[INFO] Tests run: 52, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.077 s -- in pt.uminho.esr.ott.monitoring.NetworkMonitorTest
+[INFO] Running pt.uminho.esr.ott.transport.UdpTransportTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.489 s -- in pt.uminho.esr.ott.transport.UdpTransportTest
+[INFO] Running pt.uminho.esr.ott.transport.TransportTest
+[INFO] Tests run: 38, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.487 s -- in pt.uminho.esr.ott.transport.TransportTest
+[INFO] Running pt.uminho.esr.ott.server.VideoSourceTest
+[INFO] Tests run: 45, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.086 s -- in pt.uminho.esr.ott.server.VideoSourceTest
+[INFO] Running pt.uminho.esr.ott.server.StreamingServerTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.452 s -- in pt.uminho.esr.ott.server.StreamingServerTest
+[INFO] Running pt.uminho.esr.ott.config.ConfigurationLoaderTest
+[INFO] Tests run: 741, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.574 s -- in pt.uminho.esr.ott.config.ConfigurationLoaderTest
+[INFO] Running pt.uminho.esr.ott.protocol.DiscoveryCodecTest
+[INFO] Tests run: 26, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in pt.uminho.esr.ott.protocol.DiscoveryCodecTest
+[INFO] Running pt.uminho.esr.ott.protocol.MessageCodecTest
+[INFO] Tests run: 94, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.044 s -- in pt.uminho.esr.ott.protocol.MessageCodecTest
+[INFO] Running pt.uminho.esr.ott.bootstrap.BootstrapServerTest
+Bootstrap control processing failed; stopping bounded service
+[INFO] Tests run: 20, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.108 s -- in pt.uminho.esr.ott.bootstrap.BootstrapServerTest
+[INFO] Running pt.uminho.esr.ott.integration.MultiStreamIntegrationTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 19.80 s -- in pt.uminho.esr.ott.integration.MultiStreamIntegrationTest
+[INFO] Running pt.uminho.esr.ott.integration.SourceLoopLifecycleTest
+SOURCE_LOOP_DIAGNOSTIC emitted=2 handles=2 first=END replacement=CLOSED closes=[END->END, OPEN->CLOSED] status=TerminationStatus[complete=true, coordinatorStopped=true, workersAlive=0, cleanupOutcomes={780224b3-7ea7-40ce-9dfc-1419da7d19c9=CLOSED}]
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.114 s -- in pt.uminho.esr.ott.integration.SourceLoopLifecycleTest
+[INFO] Running pt.uminho.esr.ott.integration.VideoForwardingIntegrationTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.630 s -- in pt.uminho.esr.ott.integration.VideoForwardingIntegrationTest
+[INFO] Running pt.uminho.esr.ott.integration.TreeSharingIntegrationTest
+WIRE_SHARING_PASS commonFrames=5 sourceEdgeCopies=1 relayEdgeCopies=1 actualTCP=true actualUDP=true lastPrune=true
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.847 s -- in pt.uminho.esr.ott.integration.TreeSharingIntegrationTest
+[INFO] Running pt.uminho.esr.ott.streaming.StreamForwarderTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.047 s -- in pt.uminho.esr.ott.streaming.StreamForwarderTest
+[INFO] Running pt.uminho.esr.ott.streaming.StreamPacketTest
+[INFO] Tests run: 78, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.058 s -- in pt.uminho.esr.ott.streaming.StreamPacketTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[ERROR] Failures: 
+[ERROR]   OttApplicationTest.D11aIncompatibleInputRejectsOnlyPeerWhileCliAndDiscoveryRemainUsable:797 child log condition deadline: STARTED node=N0 role=SERVER pid=845516
+READY node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Diagnostic[phase=READY, reason=REQUIRED_DISCOVERY_MISSING, attemptId=Optional[a6ced8ec-9a4c-400c-818f-ed2cadd8b788], connectionId=Optional[1aa86538-0b08-4bd0-91d6-263cc58dac21], session=Optional.empty, remoteMessage=Optional[ControlMessage[version=2, type=HELLO_OK, requestId=8f814c5e-a833-4c39-a50a-4faa4de38176, senderId=N2, senderInstance=db09b9e4-0258-4f90-b3bd-bbe85c014b9c, payload=HelloOk[selectedMask=0]]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 NeighborUp[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=d60284cf-9ef9-46ee-9290-0903742cb07e, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=0]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=fc19ea50-a463-40be-ae9d-9bbd7a96e69a, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=0]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=0f8e144b-72a7-48bd-855e-31afdf5d8136, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=1]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=8d1c95a4-fe39-4d9e-b3fe-af9fe3d510f5, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=1]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=50ba09b1-ef3a-4d96-a2f4-9a607fc1b6bc, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=2]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=ec9ebbb0-4a02-4296-a049-f6269f912361, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=2]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=35cc907b-c9be-4e92-85a2-f1ead89eaf50, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=3]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=638bfd60-f9ec-4d6e-8369-adb4821e2dcd, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=3]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Diagnostic[phase=READY, reason=TIMEOUT, attemptId=Optional[62e27e7d-e78f-4f7d-9b70-5ff1decc0ed2], connectionId=Optional[e592f390-d47c-4a2d-a767-3da63d3ba1f3], session=Optional.empty, remoteMessage=Optional.empty]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=611b9015-b09c-4131-a3ca-581fb913309e, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=4]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=423b64ab-df31-4bd8-9ca9-d7b10ea9757c, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=4]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PING, requestId=d7aa1a6a-cb3b-4988-9bc1-9f808de9fac2, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=5]]]
+EVENT node=N0 instance=63cfb628-32c6-45e9-b6d3-4da99bba8ce9 Received[session=Session[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, connectionId=92dfded6-08f5-471b-8a3a-1d4bbb1c02e1, endpoint=Endpoint[nodeId=N1, instanceId=2e58244f-39d9-4534-b54b-188d089c8414, host=127.0.0.1, controlPort=36541, dataPort=43067, role=RELAY]], message=ControlMessage[version=2, type=PROBE_PONG, requestId=d6e0c650-b4ff-4441-a77e-bd4254bd5076, senderId=N1, senderInstance=2e58244f-39d9-4534-b54b-188d089c8414, payload=Probe[probeId=5]]]
+ ==> expected: <true> but was: <false>
+[INFO] 
+[ERROR] Tests run: 1736, Failures: 1, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:22 min
+[INFO] Finished at: 2026-12-03T12:39:40Z
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.4:test (default-test) on project ott-streaming: There are test failures.
+[ERROR] 
+[ERROR] See /home/luis/ESR/ESR---TP2/Projeto/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

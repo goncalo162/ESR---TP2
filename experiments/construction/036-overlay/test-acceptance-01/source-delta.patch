@@ -1,0 +1,1164 @@
+diff --git a/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborDiscovery.java b/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborDiscovery.java
+index fa2199f..f8533c1 100644
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborDiscovery.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborDiscovery.java
+@@ -39,6 +39,10 @@ public final class NeighborDiscovery
+ 
+         void diagnostic(Issue issue);
+ 
++        default void accepted(NeighborManager.DiscoveryAccepted event)
++        {
++        }
++
+         default void recoveryTick(long now)
+         {
+         }
+@@ -52,14 +56,30 @@ public final class NeighborDiscovery
+     {
+         final UUID id = UUID.randomUUID();
+         final long started;
++        final LearningContext authorization;
+ 
+ 
+ 
+         //* === Construtor === *
+ 
+-        Query(long started)
++        Query(long started, LearningContext authorization)
+         {
+             this.started = started;
++            this.authorization = authorization;
++        }
++    }
++
++    static final class LearningContext
++    {
++        final CandidateCache.SourceKey lost, survivor;
++        final long lostAt;
++
++
++        LearningContext(CandidateCache.SourceKey lost, CandidateCache.SourceKey survivor, long lostAt)
++        {
++            this.lost = Objects.requireNonNull(lost);
++            this.survivor = Objects.requireNonNull(survivor);
++            this.lostAt = lostAt;
+         }
+     }
+ 
+@@ -128,6 +148,7 @@ public final class NeighborDiscovery
+     private boolean closed, globalSent;
+     private long globalAt;
+     private int cursor;
++    private LearningContext authorization;
+ 
+ 
+ 
+@@ -222,6 +243,31 @@ public final class NeighborDiscovery
+         return p != null && p.session.equals(session) ? p : null;
+     }
+ 
++    CandidateCache.SourceKey source(Neighbor.Session session)
++    {
++        var p = peer(session);
++        return p == null ? null : p.source;
++    }
++
++
++    void authorize(LearningContext context)
++    {
++        if(authorization == context)
++            return;
++        authorization = context;
++        for(var p : peers.values())
++            p.query = null;
++    }
++
++
++    private boolean authorized(Peer p)
++    {
++        if(!current(p) || authorization == null || !p.source.equals(authorization.survivor))
++            return false;
++        var active = host.active();
++        return active.size() == 1 && p.session.equals(active.get(p.session.nodeId()));
++    }
++
+     private boolean identity(Peer p, String sender, UUID senderInstance, String recipient,
+             UUID recipientInstance)
+     {
+@@ -316,13 +362,20 @@ public final class NeighborDiscovery
+             return;
+         }
+ 
++        if(query.authorization != authorization || !authorized(p)
++                || query.started - authorization.lostAt <= 0)
++        {
++            diagnostic(Issue.STALE);
++            return;
++        }
++
+         if(snapshot.generation() <= p.watermark)
+         {
+             diagnostic(Issue.STALE);
+             return;
+         }
+ 
+-        if(now - query.started >= QUERY_BUDGET)
++        if(now - query.started < 0 || now - query.started >= QUERY_BUDGET)
+         {
+             fail(p, Issue.TIMEOUT);
+             return;
+@@ -343,6 +396,16 @@ public final class NeighborDiscovery
+         p.watermark = snapshot.generation();
+         p.query = null;
+         p.eligibleAt = now + REFRESH;
++        var learned = cache.snapshot(now).stream()
++                .filter(c -> c.state() == CandidateCache.CandidateState.AVAILABLE
++                        && c.sources().stream().anyMatch(proof -> proof.source().equals(p.source)
++                                && proof.generation() == snapshot.generation()
++                                && proof.queryStartedNanos() == query.started))
++                .map(CandidateCache.CandidateView::nodeId).sorted().toList();
++        if(query.authorization == authorization && authorized(p))
++            host.accepted(new NeighborManager.DiscoveryAccepted(p.source, query.id,
++                    authorization.lost.connectionId(), authorization.lostAt, query.started, now,
++                    snapshot.generation(), learned));
+     }
+ 
+     private void respond(Peer p, ControlMessage query, long observedAt)
+@@ -444,10 +507,11 @@ public final class NeighborDiscovery
+             int index = (cursor + i) % count;
+             var p = eligible.get(index);
+ 
+-            if(p.query != null || now - p.eligibleAt < 0)
++            if(p.query != null || now - p.eligibleAt < 0 || !authorized(p)
++                    || now - authorization.lostAt <= 0)
+                 continue;
+ 
+-            var query = new Query(now);
++            var query = new Query(now, authorization);
+             p.query = query;
+             var message = new ControlMessage(MessageType.DISCOVERY_QUERY, query.id,
+                     localId, instance,
+@@ -511,6 +575,7 @@ public final class NeighborDiscovery
+             return;
+ 
+         closed = true;
++        authorization = null;
+ 
+         if(tick != null)
+         {
+diff --git a/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborManager.java b/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborManager.java
+index 5d383ef..c280369 100644
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborManager.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/overlay/NeighborManager.java
+@@ -62,6 +62,7 @@ public final class NeighborManager implements AutoCloseable {
+         return shutdownView;
+     }
+     private void beginShutdown(int reason) {
++        learningAuthorization = null;
+         if(recovery!=null)recovery.requestClose(0);
+         if(learner!=null)learner.close();
+         cancel(initialSlot); initialSlot = null;
+@@ -119,7 +120,31 @@ public final class NeighborManager implements AutoCloseable {
+         shutdownResult.complete(new ShutdownReport(attempts, notificationTimedOut));
+     }
+     public interface Observer { void onEvent(Event event); }
+-    public sealed interface Event permits NeighborUp, NeighborDown, Received, Diagnostic, RepairStarted {}
++    public sealed interface Event permits NeighborUp, NeighborDown, Received, Diagnostic, RepairStarted, DiscoveryAccepted {}
++
++    public record DiscoveryAccepted(CandidateCache.SourceKey source, UUID queryId, UUID lostConnectionId,
++            long lossAtNanos, long queryStartedNanos, long learnedNanos, long generation,
++            List<String> availableCandidateIds) implements Event
++    {
++        public DiscoveryAccepted
++        {
++            Objects.requireNonNull(source);
++            Objects.requireNonNull(queryId);
++            Objects.requireNonNull(lostConnectionId);
++            Objects.requireNonNull(availableCandidateIds);
++            if(availableCandidateIds.size() > 63 || generation <= 0
++                    || queryStartedNanos - lossAtNanos <= 0 || learnedNanos - queryStartedNanos < 0
++                    || learnedNanos - queryStartedNanos >= NeighborDiscovery.QUERY_BUDGET)
++                throw new IllegalArgumentException("Discovery observation bounds");
++            var unique = new HashSet<String>();
++            for(String id : availableCandidateIds)
++            {
++                if(id == null || !id.matches("[A-Za-z0-9_-]{1,32}") || !unique.add(id))
++                    throw new IllegalArgumentException("Discovery candidate identity");
++            }
++            availableCandidateIds = List.copyOf(availableCandidateIds);
++        }
++    }
+     /** One bounded provenance event per admitted local repair operation, never a cache dump. */
+     public record RepairStarted(OverlayRecovery.RepairAttempt attempt) implements Event {
+         public RepairStarted { Objects.requireNonNull(attempt); }
+@@ -221,6 +246,7 @@ public final class NeighborManager implements AutoCloseable {
+     private volatile Map<String, Neighbor> diagnosticView = Map.of();
+     private volatile Map<String,PeerStatus> peerStatusView=Map.of();
+     private NeighborDiscovery learner;
++    private NeighborDiscovery.LearningContext learningAuthorization;
+     private OverlayRecovery recovery;
+     private volatile OverlayRecovery.RecoveryStatus recoveryView=new OverlayRecovery.RecoveryStatus(OverlayRecovery.Phase.WAITING,OverlayRecovery.RecoveryReason.NONE,0,Optional.empty(),0);
+     public OverlayRecovery.RecoveryStatus recoveryStatus(){return recoveryView;}
+@@ -506,6 +532,12 @@ public final class NeighborManager implements AutoCloseable {
+             }
+             armConnectPhase(a);
+             if (nativeDials.size() >= plan.options.maxConnections()) { attemptFailed(a, Reason.RESOURCE_LIMIT, null); return; }
++            long checkedAt = now();
++            if(a.repair != null && !recovery.eligible(a.repair, checkedAt))
++            {
++                rejectResolvedRepair(a, checkedAt);
++                return;
++            }
+             nativeDials.put(a.id, a);
+             io.network().connect(new InetSocketAddress(address, port)).whenComplete((ch, dialError) -> {
+                 long observed = now();
+@@ -514,6 +546,25 @@ public final class NeighborManager implements AutoCloseable {
+             });
+         }));
+     }
++
++    private void rejectResolvedRepair(Attempt a, long checkedAt)
++    {
++        if(recovery.isCurrent(a.repair))
++        {
++            if(!activeView.isEmpty())
++                recovery.maintain(checkedAt);
++            else
++            {
++                var reason = checkedAt - a.repair.selectedAtNanos() >= OverlayRecovery.TOTAL_BUDGET
++                        ? OverlayRecovery.RecoveryReason.TIMEOUT
++                        : checkedAt - a.repair.queryStartedNanos() < 0
++                                || checkedAt - a.repair.queryStartedNanos() >= a.repair.ttlNanos()
++                                ? OverlayRecovery.RecoveryReason.EXPIRED : OverlayRecovery.RecoveryReason.CONFLICT;
++                recovery.onAttemptTerminal(a.repair, reason);
++            }
++        }
++        attemptFailed(a, Reason.STALE, null);
++    }
+     private void dialResult(Attempt a, Channel ch, Throwable error, long observed) {
+         if(a.repair!=null && live(a) && (expired(a.connectBegan,connectBudget()) || observed-a.connectBegan>=connectBudget())) {
+             if(ch!=null)ch.close();ch=null;error=new java.io.IOException("Repair dial deadline");attemptFailed(a,Reason.TIMEOUT,null);
+@@ -745,6 +796,11 @@ public final class NeighborManager implements AutoCloseable {
+             public void diagnostic(NeighborDiscovery.Issue issue) {
+                 NeighborManager.this.diagnostic(Reason.valueOf("DISCOVERY_"+issue.name()),null,null,null);
+             }
++            public void accepted(DiscoveryAccepted event)
++            {
++                if(!stopping.get() && !draining.get())
++                    emit(event);
++            }
+         });
+         recovery=new OverlayRecovery(plan.config,instance,clock,UUID::randomUUID,new OverlayRecovery.RecoveryPorts() {
+             public Map<String,Neighbor.Session> active(){return activeView;}
+@@ -865,7 +921,8 @@ public final class NeighborManager implements AutoCloseable {
+         p.state = Neighbor.State.ACTIVE; p.base = 0; p.delay = 0;
+         p.selected=3;p.capability=CapabilityState.ACTIVE_DISCOVERY;p.currentReason=Reason.STALE;p.lastConfirmed=null;
+         learner.up(p.session,c.request);
+-        publish();if(recovery!=null)recovery.onNeighborUp(p.session); emit(new NeighborUp(p.session)); drain(c);
++        publish(); updateLearningAuthorization(null, 0, Reason.STALE);
++        if(recovery!=null)recovery.onNeighborUp(p.session); emit(new NeighborUp(p.session)); drain(c);
+     }
+     private void retain(Context c, ControlMessage m, long at) {
+         int b = Math.min(4, plan.options.queueCapacity());
+@@ -895,19 +952,40 @@ public final class NeighborManager implements AutoCloseable {
+         var p = c.peer;
+         if (p != null && p.context == c) {
+             var old = p.session;
++            int before = activeView.size();
++            var lost = old == null || learner == null ? null : learner.source(old);
+             if(old!=null&&learner!=null)learner.down(old);
+             if(reason!=Reason.REQUIRED_DISCOVERY_MISSING&&reason!=Reason.UNSUPPORTED_VERSION&&reason!=Reason.INVALID_HANDSHAKE) {
+                 p.capability=CapabilityState.TEMPORARILY_UNAVAILABLE;p.currentReason=reason;
+             }
+             p.context = null; p.session = null; p.state = stopping.get() ? Neighbor.State.CLOSED : Neighbor.State.DISCONNECTED;
+             if (c.attempt != null) retire(c.attempt);
+-            publish(); if (old != null) {if(recovery!=null)recovery.onNeighborDown(old);emit(new NeighborDown(old, reason));}
++            publish(); updateLearningAuthorization(lost, before, reason);
++            if (old != null) {if(recovery!=null)recovery.onNeighborDown(old);emit(new NeighborDown(old, reason));}
+             repairTerminal(c.attempt,reason);
+             if (!stopping.get()) retry(p);
+         } else if (c.bootstrap && c.attempt != null && live(c.attempt)) {
+             retire(c.attempt); retryDiscovery();
+         }
+     }
++
++    private void updateLearningAuthorization(CandidateCache.SourceKey lost, int before, Reason reason)
++    {
++        if(learner == null)
++            return;
++        if(stopping.get() || draining.get() || phase != Phase.READY || activeView.size() != 1)
++            learningAuthorization = null;
++        else
++        {
++            var session = activeView.values().iterator().next();
++            var survivor = learner.source(session);
++            if(lost != null && before >= 2 && reason != Reason.SHUTDOWN && survivor != null)
++                learningAuthorization = new NeighborDiscovery.LearningContext(lost, survivor, now());
++            else if(learningAuthorization != null && !learningAuthorization.survivor.equals(survivor))
++                learningAuthorization = null;
++        }
++        learner.authorize(learningAuthorization);
++    }
+     private void retire(Attempt a) {
+         a.live = false; phaseSlotCancel(a);
+         if (a.job != null) { io.resolver().retire(a.job); a.job = null; }
+@@ -968,6 +1046,7 @@ public final class NeighborManager implements AutoCloseable {
+     }
+     private void cleanup() {
+         if (cleanupDone) return; cleanupDone = true;
++        learningAuthorization = null;
+         if (phase != Phase.FAILED) phase = Phase.CLOSED;
+         if (phase != Phase.FAILED && failure.get() != null) diagnostic(failure.get() instanceof RejectedExecutionException
+                 ? Reason.RESOURCE_LIMIT : Reason.CONSUMER_FAILURE, null, null, null);
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java
+index 76dd2a0..28c9c82 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java
+@@ -794,11 +794,13 @@ class OttApplicationTest {
+             }
+             assertEquals(Set.of("N0","N1"),rejected);
+             for(var child:List.of(a,b)) {
+-                child.await(t->t.contains("REQUIRED_DISCOVERY_MISSING")&&t.contains("NeighborUp[")&&t.contains("DISCOVERY_CACHE_REJECTION"));
++                child.await(t->t.contains("REQUIRED_DISCOVERY_MISSING")&&t.contains("NeighborUp["));
+                 long replies=child.text().lines().filter(l->l.contains("NEIGHBORS ")).count();child.send("neighbors");
+                 child.await(t->t.lines().filter(l->l.contains("NEIGHBORS ")).count()>replies&&t.contains("state=ACTIVE"));
+                 assertEquals(1,child.text().lines().filter(l->l.contains("NeighborUp[")).count());
+                 child.send("recovery");child.await(t->t.contains("RECOVERY node=")&&t.contains("phase=ACTIVE"));
++                assertFalse(child.text().contains("DiscoveryAccepted["), "Initial single ACTIVE session has no learning authorization");
++                assertFalse(child.text().contains("DISCOVERY_CACHE_REJECTION"), "Rejected HELLO never constituted an ACTIVE loss");
+                 assertFalse(child.text().contains("COMMAND_ERROR unknown command"));
+                 assertFalse(child.text().contains("FATAL"));assertTrue(child.process.isAlive());
+             }
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/integration/MultiStreamIntegrationTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/integration/MultiStreamIntegrationTest.java
+index 0517655..8d8fd6d 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/integration/MultiStreamIntegrationTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/integration/MultiStreamIntegrationTest.java
+@@ -28,6 +28,7 @@ import java.util.UUID;
+ import java.util.concurrent.CopyOnWriteArrayList;
+ import java.util.concurrent.TimeUnit;
+ import java.util.function.Predicate;
++import java.util.regex.Pattern;
+ import javax.imageio.ImageIO;
+ import pt.uminho.esr.ott.app.OttApplication;
+ 
+@@ -104,8 +105,21 @@ class MultiStreamIntegrationTest
+             String first = bench.video("C1", 1);
+             String second = bench.video("C2", 3);
+             bench.nodes.get("B").finish();
++            int firstCursor = bench.nodes.get("C1").lines.size();
++            int secondCursor = bench.nodes.get("C2").lines.size();
+             bench.nodes.get("R1").kill();
+             bench.nodes.get("R3").kill();
++            long learningBegan = System.nanoTime();
++            while(!acceptedAfterLoss(bench.nodes.get("C1").lines, firstCursor, "C1", "R1", "R2", "S1")
++                    || !acceptedAfterLoss(bench.nodes.get("C2").lines, secondCursor, "C2", "R3", "R4", "S2"))
++            {
++                assertTrue(System.nanoTime() - learningBegan < Duration.ofSeconds(15).toNanos(),
++                        () -> "No correlated candidate acceptance between relay deaths: "
++                                + bench.nodes.get("C1").lines + " / " + bench.nodes.get("C2").lines);
++                assertTrue(bench.nodes.get("C1").process.isAlive());
++                assertTrue(bench.nodes.get("C2").process.isAlive());
++                Thread.sleep(20);
++            }
+             bench.video("C1", 1);
+             bench.video("C2", 3);
+             bench.nodes.get("R2").kill();
+@@ -132,6 +146,80 @@ class MultiStreamIntegrationTest
+ 
+     //* === Auxiliar === *
+ 
++    private static final Pattern ACCEPTED = Pattern.compile(
++            "DiscoveryAccepted\\[source=SourceKey\\[nodeId=([A-Za-z0-9_-]{1,32}), instanceId=([0-9a-f-]{36}), "
++                    + "connectionId=([0-9a-f-]{36}), helloRequestId=([0-9a-f-]{36})\\], queryId=([0-9a-f-]{36}), "
++                    + "lostConnectionId=([0-9a-f-]{36}), lossAtNanos=(-?[0-9]+), queryStartedNanos=(-?[0-9]+), "
++                    + "learnedNanos=(-?[0-9]+), generation=([0-9]+), availableCandidateIds=\\[([^\\]]*)\\]\\]");
++
++
++    private static boolean acceptedAfterLoss(List<String> lines, int cursor, String node,
++            String lost, String survivor, String target)
++    {
++        var snapshot = List.copyOf(lines);
++        for(int i = cursor; i < snapshot.size(); i++)
++        {
++            String line = snapshot.get(i);
++            if(!line.startsWith("EVENT node=" + node + " instance="))
++                continue;
++            var event = ACCEPTED.matcher(line);
++            if(!event.find() || !event.group(1).equals(survivor)
++                    || !List.of(event.group(11).split(", ")).contains(target))
++                continue;
++            long lossAt = Long.parseLong(event.group(7));
++            long started = Long.parseLong(event.group(8));
++            long learned = Long.parseLong(event.group(9));
++            if(started - lossAt <= 0 || learned - started < 0 || learned - started >= 2_000_000_000L
++                    || Long.parseLong(event.group(10)) <= 0)
++                continue;
++            String prefix = line.substring(0, line.indexOf("DiscoveryAccepted["));
++            String sourceSession = "NeighborUp[session=Session[nodeId=" + survivor + ", instanceId="
++                    + event.group(2) + ", connectionId=" + event.group(3) + ",";
++            String lostConnection = "connectionId=" + event.group(6) + ",";
++            boolean sourceSeen = false, lossSeen = false;
++            for(int j = 0; j < i; j++)
++            {
++                String previous = snapshot.get(j);
++                if(previous.startsWith(prefix + sourceSession))
++                    sourceSeen = true;
++                if(j >= cursor && previous.startsWith(prefix + "NeighborDown[session=Session[nodeId=" + lost + ",")
++                        && previous.contains(lostConnection))
++                    lossSeen = true;
++            }
++            if(sourceSeen && lossSeen)
++                return true;
++        }
++        return false;
++    }
++
++
++    @Test
++    void M22_missingEmptyStaleOrUncorrelatedAcceptanceCannotAdvanceRelayDeath()
++    {
++        String instance = "00000000-0000-4000-8000-000000000001";
++        String connection = "00000000-0000-4000-8000-000000000002";
++        String lost = "00000000-0000-4000-8000-000000000003";
++        String prefix = "EVENT node=C1 instance=" + instance + " ";
++        String up = prefix + "NeighborUp[session=Session[nodeId=R2, instanceId=" + instance
++                + ", connectionId=" + connection + ", endpoint=...]]";
++        String down = prefix + "NeighborDown[session=Session[nodeId=R1, instanceId=" + instance
++                + ", connectionId=" + lost + ", endpoint=...], reason=TRANSPORT]";
++        String accepted = prefix + "DiscoveryAccepted[source=SourceKey[nodeId=R2, instanceId=" + instance
++                + ", connectionId=" + connection + ", helloRequestId=" + instance + "], queryId=" + connection
++                + ", lostConnectionId=" + lost + ", lossAtNanos=1, queryStartedNanos=2, learnedNanos=3, "
++                + "generation=1, availableCandidateIds=[S1]]";
++        assertFalse(acceptedAfterLoss(List.of(up, down), 1, "C1", "R1", "R2", "S1"));
++        assertFalse(acceptedAfterLoss(List.of(up, down, accepted.replace("[S1]", "[]")), 1, "C1", "R1", "R2", "S1"));
++        assertFalse(acceptedAfterLoss(List.of(up, down, accepted), 3, "C1", "R1", "R2", "S1"));
++        assertFalse(acceptedAfterLoss(List.of(up, accepted), 1, "C1", "R1", "R2", "S1"));
++        assertFalse(acceptedAfterLoss(List.of(up, down, accepted.replace("queryStartedNanos=2", "queryStartedNanos=1")), 1,
++                "C1", "R1", "R2", "S1"));
++        assertFalse(acceptedAfterLoss(List.of(up, down, accepted.replace("lostConnectionId=" + lost, "lostConnectionId=" + instance)), 1,
++                "C1", "R1", "R2", "S1"));
++        assertFalse(acceptedAfterLoss(List.of(up, down, accepted), 1, "C1", "R1", "R3", "S1"));
++        assertTrue(acceptedAfterLoss(List.of(up, down, accepted), 1, "C1", "R1", "R2", "S1"));
++    }
++
+     private static String uuid(int index)
+     {
+         return "00000000-0000-4000-8000-" + String.format("%012d", index);
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborDiscoveryTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborDiscoveryTest.java
+index 218557b..295f812 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborDiscoveryTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborDiscoveryTest.java
+@@ -46,7 +46,8 @@ class NeighborDiscoveryTest {
+         final ArrayDeque<Runnable> owner=new ArrayDeque<>();
+         final List<Sent> writes=new ArrayList<>();final List<NeighborDiscovery.Issue> issues=new ArrayList<>();
+         final UUID instance=UUID.randomUUID();final NeighborDiscovery service;
+-        boolean hold,backpressure,closed;int physical,peak;
++        boolean hold,backpressure,closed;int physical,peak,losses; String survivor;
++        final List<NeighborManager.DiscoveryAccepted> accepted = new ArrayList<>();
+         Learning(String... ids) {
+             int port=5000;
+             for(String id:ids){configured.put(id,new ControlMessage.Endpoint(id,new UUID(0,0),"127.0.0.1",port,port+1,NodeRole.RELAY));port+=10;}
+@@ -56,9 +57,46 @@ class NeighborDiscoveryTest {
+         Neighbor.Session up(String id) {
+             var ep=configured.get(id);var remote=UUID.randomUUID();
+             var session=new Neighbor.Session(id,remote,UUID.randomUUID(),new ControlMessage.Endpoint(id,remote,ep.host(),ep.controlPort(),ep.dataPort(),ep.role()));
+-            active.put(id,session);hello.put(id,UUID.randomUUID());service.up(session,hello.get(id));return session;
++            active.put(id,session);hello.put(id,UUID.randomUUID());service.up(session,hello.get(id));
++            service.authorize(null);survivor=null;return session;
+         }
+-        void down(String id){service.down(active.remove(id));}
++        void down(String id)
++        {
++            var session = active.get(id);
++            if(session == null)
++                return;
++            int before = active.size();
++            var lost = service.source(session);
++            active.remove(id);
++            service.down(session);
++            if(before >= 2 && active.size() == 1)
++            {
++                survivor = active.keySet().iterator().next();
++                service.authorize(new NeighborDiscovery.LearningContext(lost,
++                        service.source(active.get(survivor)), clock.get()));
++            }
++            else
++            {
++                service.authorize(null);
++                survivor = null;
++            }
++        }
++        void select(String id)
++        {
++            if(!active.containsKey(id))
++                up(id);
++            String temporary = "LOSS_" + losses++;
++            int port = 30000 + losses * 2;
++            configured.put(temporary, new ControlMessage.Endpoint(temporary, new UUID(0,0),
++                    "127.0.0.1", port, port+1, NodeRole.RELAY));
++            up(temporary);
++            for(String other : List.copyOf(active.keySet()))
++                if(!other.equals(id))
++                    down(other);
++            assertEquals(Set.of(id), active.keySet());
++            assertEquals(id, survivor);
++        }
++        public void accepted(NeighborManager.DiscoveryAccepted event){accepted.add(event);}
+         public boolean post(Runnable task){if(closed)return false;owner.add(task);return true;}
+         public Map<String,Neighbor.Session> active(){return Map.copyOf(active);}
+         public Connection.ExtensionEnqueue enqueue(Neighbor.Session session,ControlMessage message) {
+@@ -72,7 +110,7 @@ class NeighborDiscoveryTest {
+         public void diagnostic(NeighborDiscovery.Issue issue){issues.add(issue);}
+         void pump(){int events=0;while(!owner.isEmpty()){assertTrue(++events<1000);owner.remove().run();}}
+         void advance(long nanos){timers.advance(nanos);pump();}
+-        Sent query(){advance(NeighborDiscovery.TICK);return writes.stream().filter(w->w.message.type()==MessageType.DISCOVERY_QUERY).reduce((a,b)->b).orElseThrow();}
++        Sent query(){if(survivor==null)select(active.keySet().iterator().next());advance(NeighborDiscovery.TICK);return writes.stream().filter(w->w.message.type()==MessageType.DISCOVERY_QUERY).reduce((a,b)->b).orElseThrow();}
+         ControlMessage reply(Sent query,long generation,List<ControlMessage.Endpoint> entries){return new ControlMessage(MessageType.DISCOVERY_SNAPSHOT,query.message.requestId(),query.peer.nodeId(),query.peer.instanceId(),new DiscoveryMessage.Snapshot(hello.get(query.peer.nodeId()),"C",instance,generation,entries));}
+         void learn(Sent query,long generation,List<ControlMessage.Endpoint> entries){assertTrue(service.receive(query.peer,reply(query,generation,entries),clock.get()));pump();}
+         ControlMessage request(String id){var peer=active.get(id);return new ControlMessage(MessageType.DISCOVERY_QUERY,UUID.randomUUID(),id,peer.instanceId(),new DiscoveryMessage.Query(hello.get(id),"C",instance));}
+@@ -99,7 +137,7 @@ class NeighborDiscoveryTest {
+     @Test void D06_newSessionStartsNewGenerationAndOldCallbacksCannotRenew() {
+         try(var h=new Learning("R2")) {
+             var old=h.query();var entry=candidate("S",6000);h.learn(old,9,List.of(entry));
+-            h.down("R2");var current=h.up("R2");h.advance(NeighborDiscovery.GLOBAL_INTERVAL);
++            h.down("R2");var current=h.up("R2");h.select("R2");h.advance(NeighborDiscovery.GLOBAL_INTERVAL);
+             var query=h.writes.getLast();assertEquals(current,query.peer);h.learn(query,1,List.of(entry));
+             var before=h.service.snapshot();assertFalse(h.service.receive(old.peer,h.reply(old,10,List.of(entry)),h.clock.get()));
+             assertEquals(before,h.service.snapshot());assertEquals(2,before.getFirst().sources().size());
+@@ -127,16 +165,16 @@ class NeighborDiscoveryTest {
+     @Test void D08_queriesHaveGlobalRateAndAtMostTwoLogicalOperations() {
+         try(var h=new Learning("A","B","D","E")) {
+             h.query();assertEquals(1,h.writes.size());h.advance(100_000_000L);assertEquals(1,h.writes.size());
+-            h.advance(200_000_000L);assertEquals(2,h.writes.size());
++            h.select("B");h.advance(200_000_000L);assertEquals(2,h.writes.size());
+             h.advance(500_000_000L);assertEquals(2,h.writes.size());
+-            h.advance(1_300_000_000L);assertEquals(3,h.writes.size());assertNotEquals(h.writes.getFirst().peer,h.writes.getLast().peer);
++            h.select("D");h.advance(1_300_000_000L);assertEquals(3,h.writes.size());assertNotEquals(h.writes.getFirst().peer,h.writes.getLast().peer);
+         }
+     }
+     @Test void D08_timeoutDoesNotReleasePhysicalWritesAndNoRetryQueueIsRetained() {
+         try(var h=new Learning("A","B","D","E","F")) {
+-            h.hold=true;h.query();h.advance(300_000_000L);assertEquals(2,h.physical);
++            h.hold=true;h.query();h.select("B");h.advance(300_000_000L);assertEquals(2,h.physical);
+             h.advance(NeighborDiscovery.QUERY_BUDGET);assertTrue(h.issues.contains(NeighborDiscovery.Issue.TIMEOUT));
+-            h.advance(300_000_000L);assertEquals(4,h.physical);
++            h.select("D");h.query();h.select("E");h.advance(300_000_000L);assertEquals(4,h.physical);
+             for(int n=0;n<10;n++)h.advance(NeighborDiscovery.COOLDOWN);
+             assertEquals(4,h.physical);assertEquals(4,h.writes.size());assertEquals(4,h.peak);
+             h.writes.getFirst().physical.complete(null);h.pump();assertEquals(3,h.physical);
+@@ -163,7 +201,7 @@ class NeighborDiscoveryTest {
+     }
+     @Test void D10_lateWriteFailureCannotTouchReplacementSession() {
+         try(var h=new Learning("A")) {
+-            h.hold=true;var old=h.query();h.down("A");h.up("A");h.advance(NeighborDiscovery.GLOBAL_INTERVAL);
++            h.hold=true;var old=h.query();h.down("A");h.up("A");h.select("A");h.advance(NeighborDiscovery.GLOBAL_INTERVAL);
+             var fresh=h.writes.getLast();old.physical.completeExceptionally(new java.io.IOException("old writer"));h.pump();
+             h.learn(fresh,1,List.of(candidate("S",6000)));assertEquals(1,h.service.snapshot().size());
+         }
+@@ -174,6 +212,7 @@ class NeighborDiscoveryTest {
+     @Test void D08_learnedCandidatesAreNeverRepeatedAsDirectNeighbors() {
+         try(var h=new Learning("A","B")) {
+             h.learn(h.query(),1,List.of(candidate("S",6000)));assertEquals("S",h.service.snapshot().getFirst().nodeId());
++            h.up("B");
+             assertTrue(h.service.receive(h.active.get("A"),h.request("A"),h.clock.get()));
+             var snapshot=(DiscoveryMessage.Snapshot)h.writes.getLast().message.payload();
+             assertEquals(Set.of("A","B"),snapshot.directNeighbors().stream().map(ControlMessage.Endpoint::nodeId).collect(java.util.stream.Collectors.toSet()));
+@@ -223,9 +262,10 @@ class NeighborDiscoveryTest {
+     }
+     @Test @org.junit.jupiter.api.Timeout(20) void D03D05_realTcpLearnsSAndCWithoutBootstrapAndRetainsAfterRelayLoss()throws Exception {
+         try(var g=new Graph(false)) {
+-            g.start();g.bootstrap.close();NeighborManagerTest.until(()->g.learned("C","S")&&g.learned("S","C"));
++            g.start();g.bootstrap.close();assertFalse(g.learned("C","S"));assertFalse(g.learned("S","C"));
++            g.lose("R1");NeighborManagerTest.until(()->g.learned("C","S")&&g.learned("S","C"));
+             var before=g.candidates("C");assertTrue(before.stream().flatMap(v->v.sources().stream()).allMatch(p->Set.of("R1","R2").contains(p.source().nodeId())));
+-            g.lose("R1");g.lose("R2");NeighborManagerTest.until(()->g.nodes.get("C").snapshot().keySet().stream().noneMatch(Set.of("R1","R2")::contains)&&g.nodes.get("S").snapshot().keySet().stream().noneMatch(Set.of("R1","R2")::contains));
++            g.lose("R2");NeighborManagerTest.until(()->g.nodes.get("C").snapshot().keySet().stream().noneMatch(Set.of("R1","R2")::contains)&&g.nodes.get("S").snapshot().keySet().stream().noneMatch(Set.of("R1","R2")::contains));
+             assertTrue(g.learned("C","S"));assertTrue(g.learned("S","C"));assertFalse(g.nodes.get("C").start().toCompletableFuture().isCompletedExceptionally());
+             // The application now repairs; the isolated Discovery service still never dials (D09).
+             assertTrue(g.candidates("C").stream().anyMatch(c->c.nodeId().equals("S")));
+@@ -234,9 +274,10 @@ class NeighborDiscoveryTest {
+     @Test @org.junit.jupiter.api.Timeout(20) void D04_realTcpLearnsR1AndRetainsHealthySR1SessionAfterR2R3Loss()throws Exception {
+         try(var g=new Graph(true)) {
+             g.start();var surviving=g.nodes.get("S").snapshot().get("R1");g.bootstrap.close();
+-            NeighborManagerTest.until(()->g.learned("C","R1")&&g.learned("R1","C"));g.lose("R2");g.lose("R3");
++            g.lose("R2");NeighborManagerTest.until(()->g.learned("C","R1"));
++            assertFalse(g.learned("R1","C"), "R1 still has two ACTIVE neighbors");g.lose("R3");
+             NeighborManagerTest.until(()->!g.nodes.get("C").snapshot().containsKey("R2")&&!g.nodes.get("C").snapshot().containsKey("R3")&&g.nodes.get("R1").snapshot().containsKey("S"));
+-            assertEquals(surviving,g.nodes.get("S").snapshot().get("R1"));assertTrue(g.learned("C","R1"));assertTrue(g.learned("R1","C"));
++            assertEquals(surviving,g.nodes.get("S").snapshot().get("R1"));assertTrue(g.learned("C","R1")); // Reciprocal learning is not required for cooperative admission.
+             // Exact new-edge establishment is covered by OverlayRecoveryTest.D04; retain the learning oracle here.
+             assertTrue(g.learned("C","R1"));
+         }
+@@ -252,4 +293,252 @@ class NeighborDiscoveryTest {
+         }
+     }
+ 
++    @Test
++    void M02_initialSingleNeighborNeverStartsLearning()
++    {
++        try(var h = new Learning("A"))
++        {
++            h.advance(NeighborDiscovery.REFRESH * 2);
++            assertTrue(h.writes.isEmpty(), "An initial single ACTIVE neighbor is not a confirmed loss");
++            assertTrue(h.service.snapshot().isEmpty());
++        }
++    }
++
++    @Test
++    void M03_healthyAndIsolatedNodesDoNotQueryButHealthyRespondentStillAnswers()
++    {
++        try(var h = new Learning("A", "B", "D"))
++        {
++            h.advance(NeighborDiscovery.REFRESH);
++            assertTrue(h.writes.isEmpty());
++            h.down("D");
++            h.advance(NeighborDiscovery.REFRESH);
++            assertTrue(h.writes.isEmpty(), "Three to two does not authorize learning");
++            assertTrue(h.service.receive(h.active.get("A"), h.request("A"), h.clock.get()));
++            var response = (DiscoveryMessage.Snapshot) h.writes.getLast().message.payload();
++            assertEquals(Set.of("A", "B"), response.directNeighbors().stream()
++                    .map(ControlMessage.Endpoint::nodeId).collect(java.util.stream.Collectors.toSet()));
++            assertTrue(h.service.snapshot().isEmpty());
++            h.down("B");
++            h.advance(NeighborDiscovery.TICK);
++            assertEquals(MessageType.DISCOVERY_QUERY, h.writes.getLast().message.type());
++            h.down("A");
++            int writes = h.writes.size();
++            h.advance(NeighborDiscovery.COOLDOWN);
++            assertEquals(writes, h.writes.size());
++        }
++    }
++
++    @Test
++    void M08_equalClockDefersQueryAndSignedClockWrapPreservesLossAnchor()
++    {
++        try(var h = new Learning("A", "B"))
++        {
++            h.clock.set(Long.MAX_VALUE - NeighborDiscovery.TICK / 2);
++            h.up("A");
++            h.up("B");
++            h.down("B");
++            long lostAt = h.clock.get();
++            h.timers.periodic.forEach(timer ->
++            {
++                timer.at = lostAt;
++                timer.task.run();
++            });
++            h.pump();
++            assertTrue(h.writes.isEmpty(), "A query cannot start at the loss instant");
++            h.advance(NeighborDiscovery.TICK);
++            var query = h.writes.getLast();
++            h.learn(query, 1, List.of(candidate("S", 6000)));
++            var event = h.accepted.getFirst();
++            assertEquals(lostAt, event.lossAtNanos());
++            assertEquals(NeighborDiscovery.TICK, event.queryStartedNanos() - lostAt);
++            assertTrue(event.queryStartedNanos() < 0, "Controlled monotonic wrap");
++        }
++    }
++
++    @Test
++    void M09_M12_filteredSnapshotAdvancesWatermarkAndReplayCannotConsumeNewQuery()
++    {
++        try(var h = new Learning("A", "B"))
++        {
++            var first = h.query();
++            h.learn(first, 7, List.of(candidate("C", 6000), candidate("B", 6010)));
++            assertTrue(h.service.snapshot().isEmpty());
++            assertEquals(List.of(), h.accepted.getFirst().availableCandidateIds());
++            h.advance(NeighborDiscovery.REFRESH);
++            var second = h.writes.getLast();
++            assertNotEquals(first.message.requestId(), second.message.requestId());
++            h.learn(second, 7, List.of(candidate("S", 6020)));
++            h.learn(first, 8, List.of(candidate("S", 6020)));
++            assertTrue(h.service.snapshot().isEmpty());
++            assertEquals(1, h.accepted.size());
++            h.learn(second, 8, List.of(candidate("S", 6020)));
++            assertEquals(List.of("S"), h.accepted.getLast().availableCandidateIds());
++            assertEquals(2, h.accepted.size());
++        }
++    }
++
++    @Test
++    void M11_M13_replacedSurvivorDoesNotInheritAuthorizationOrReleaseOldWrites()
++    {
++        try(var h = new Learning("A"))
++        {
++            var first = h.query();
++            var entry = candidate("S", 6000);
++            h.learn(first, 9, List.of(entry));
++            var proof = h.service.snapshot();
++            h.hold = true;
++            h.advance(NeighborDiscovery.REFRESH);
++            var cancelled = h.writes.getLast();
++            h.up("A"); // A replacement session has no inherited loss authorization.
++            h.advance(NeighborDiscovery.GLOBAL_INTERVAL);
++            assertEquals(2, h.writes.size());
++            assertEquals(1, h.physical);
++            assertFalse(h.service.receive(cancelled.peer, h.reply(cancelled, 10, List.of(entry)), h.clock.get()));
++            h.select("A");
++            h.advance(NeighborDiscovery.TICK);
++            var current = h.writes.getLast();
++            h.learn(current, 1, List.of(entry));
++            assertEquals(2, h.service.snapshot().getFirst().sources().size());
++            assertEquals(proof.getFirst().sources().getFirst(), h.service.snapshot().getFirst().sources().getFirst());
++            assertEquals(2, h.physical);
++            cancelled.physical.complete(null);
++            h.pump();
++            assertEquals(1, h.physical);
++        }
++    }
++
++    @Test
++    void M12_sameSurvivorNewLossPreservesWatermarkAndPendingOldQueryIsInert()
++    {
++        try(var h = new Learning("A", "B"))
++        {
++            h.down("B");
++            var survivor = h.active.get("A");
++            var first = h.query();
++            var entry = candidate("S", 6000);
++            h.learn(first, 7, List.of(entry));
++            var original = h.service.snapshot();
++            h.hold = true;
++            h.advance(NeighborDiscovery.REFRESH);
++            var oldPending = h.writes.getLast();
++            h.up("B");
++            assertEquals(1, h.physical, "Closing the logical query does not release its writer");
++            assertEquals(original, h.service.snapshot(), "Closing policy must not retire or delete valid claims");
++            h.learn(oldPending, 8, List.of(entry));
++            assertEquals(1, h.accepted.size());
++            h.down("B");
++            h.advance(NeighborDiscovery.GLOBAL_INTERVAL);
++            var current = h.writes.getLast();
++            assertEquals(survivor, current.peer);
++            assertNotEquals(oldPending.message.requestId(), current.message.requestId());
++            h.learn(oldPending, 100, List.of(entry));
++            h.learn(current, 7, List.of(entry));
++            assertEquals(original, h.service.snapshot());
++            h.learn(current, 8, List.of(entry));
++            assertEquals(2, h.accepted.size());
++            assertEquals(h.accepted.getFirst().source(), h.accepted.getLast().source());
++            assertNotEquals(h.accepted.getFirst().lostConnectionId(), h.accepted.getLast().lostConnectionId());
++            assertEquals(current.message.requestId(), h.accepted.getLast().queryId());
++            assertEquals(2, h.physical);
++            oldPending.physical.completeExceptionally(new java.io.IOException("Old cancelled writer"));
++            h.pump();
++            assertEquals(1, h.physical);
++            assertEquals(2, h.accepted.size());
++        }
++    }
++
++    @Test
++    void M10_lastLossBeforeReplyRejectsLearningAndZeroToOneDoesNotReopen()
++    {
++        try(var h = new Learning("A", "B"))
++        {
++            h.down("B");
++            var query = h.query();
++            h.down("A");
++            assertFalse(h.service.receive(query.peer, h.reply(query, 1, List.of(candidate("S", 6000))), h.clock.get()));
++            h.up("A");
++            h.advance(NeighborDiscovery.COOLDOWN);
++            assertEquals(1, h.writes.size());
++            assertTrue(h.accepted.isEmpty());
++            assertTrue(h.service.snapshot().isEmpty());
++        }
++    }
++
++    @Test
++    void M16_discoveryAcceptedCorrelatesOnlyAvailableProofsFromThisSnapshot()
++    {
++        try(var h = new Learning("A", "B"))
++        {
++            var lost = h.active.get("B");
++            h.down("B");
++            long lossAt = h.clock.get();
++            var query = h.query();
++            h.advance(10);
++            h.learn(query, 1, List.of(candidate("S", 6000)));
++            var event = h.accepted.getFirst();
++            assertEquals(query.message.requestId(), event.queryId());
++            assertEquals(lost.connectionId(), event.lostConnectionId());
++            assertEquals(lossAt, event.lossAtNanos());
++            assertEquals(query.peer.nodeId(), event.source().nodeId());
++            assertEquals(query.peer.instanceId(), event.source().instanceId());
++            assertEquals(query.peer.connectionId(), event.source().connectionId());
++            assertEquals(h.hello.get("A"), event.source().helloRequestId());
++            assertEquals(h.clock.get(), event.learnedNanos());
++            assertEquals(1, event.generation());
++            assertEquals(List.of("S"), event.availableCandidateIds());
++            assertEquals(event.queryStartedNanos(), h.service.snapshot().getFirst().sources().getFirst().queryStartedNanos());
++            h.advance(NeighborDiscovery.REFRESH);
++            h.learn(h.writes.getLast(), 2, List.of(candidate("X", 6010)));
++            assertEquals(List.of("X"), h.accepted.getLast().availableCandidateIds(), "Omitted retained claims are not this acceptance");
++            assertEquals(2, h.service.snapshot().size());
++        }
++    }
++
++    @Test
++    void M16_invalidSnapshotIsAtomicAndDoesNotAdvanceWatermark()
++    {
++        try(var h = new Learning("A"))
++        {
++            var first = h.query();
++            var entry = candidate("S", 6000);
++            h.learn(first, 9, List.of(entry, entry));
++            assertTrue(h.service.snapshot().isEmpty());
++            assertTrue(h.accepted.isEmpty());
++            assertTrue(h.issues.contains(NeighborDiscovery.Issue.INVALID_CONTENT));
++            h.advance(NeighborDiscovery.COOLDOWN);
++            var next = h.writes.getLast();
++            assertNotEquals(first.message.requestId(), next.message.requestId());
++            h.learn(next, 1, List.of(entry));
++            assertEquals(1, h.accepted.size());
++            assertEquals(List.of("S"), h.accepted.getFirst().availableCandidateIds());
++        }
++    }
++
++    @Test
++    void M16_discoveryAcceptedIsImmutableAndBoundedBeforeConsoleOutput()
++    {
++        var source = new CandidateCache.SourceKey("S".repeat(32), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
++        var ids = new ArrayList<String>();
++        for(int i = 0; i < 63; i++)
++            ids.add(String.format("%032d", i));
++        var query = UUID.randomUUID();
++        var lost = UUID.randomUUID();
++        var event = new NeighborManager.DiscoveryAccepted(source, query, lost,
++                Long.MAX_VALUE - 3, Long.MAX_VALUE - 2, Long.MAX_VALUE - 1, Long.MAX_VALUE, ids);
++        ids.clear();
++        assertEquals(63, event.availableCandidateIds().size());
++        assertThrows(UnsupportedOperationException.class, () -> event.availableCandidateIds().clear());
++        String appLine = "EVENT node=" + "C".repeat(32) + " instance=" + UUID.randomUUID() + " " + event;
++        assertTrue(appLine.length() <= pt.uminho.esr.ott.app.OttApplication.MAX_LOG_CHARS);
++        var tooMany = new ArrayList<>(event.availableCandidateIds());
++        tooMany.add("EXTRA");
++        for(var invalid : List.of(tooMany, List.of("DUP", "DUP"), List.of("bad id"), List.of("X".repeat(33))))
++            assertThrows(IllegalArgumentException.class, () -> new NeighborManager.DiscoveryAccepted(source, query, lost, 1, 2, 3, 1, invalid));
++        assertThrows(IllegalArgumentException.class, () -> new NeighborManager.DiscoveryAccepted(source, query, lost, 1, 1, 2, 1, List.of()));
++        assertThrows(IllegalArgumentException.class, () -> new NeighborManager.DiscoveryAccepted(source, query, lost, 1, 2, 1, 1, List.of()));
++        assertThrows(IllegalArgumentException.class, () -> new NeighborManager.DiscoveryAccepted(source, query, lost, 1, 2, 2 + NeighborDiscovery.QUERY_BUDGET, 1, List.of()));
++        assertThrows(IllegalArgumentException.class, () -> new NeighborManager.DiscoveryAccepted(source, query, lost, 1, 2, 3, 0, List.of()));
++    }
++
+ }
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborManagerTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborManagerTest.java
+index b0ba15f..dba1380 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborManagerTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/NeighborManagerTest.java
+@@ -16,6 +16,117 @@ import static org.junit.jupiter.api.Assertions.*;
+ @Timeout(20)
+ class NeighborManagerTest {
+     static final UUID ZERO = new UUID(0, 0);
++
++    @Test
++    void M04_M05_M06_serialLossThreeToTwoToOneWorksForEveryOverlayRole() throws Exception
++    {
++        for(var role : List.of(NodeRole.SERVER, NodeRole.RELAY, NodeRole.CLIENT))
++        {
++            var profile = new NodeConfiguration(Path.of("controlled-role.properties"), "Z", role,
++                    "127.0.0.1", "127.0.0.1", 19001, 19101,
++                    Optional.of(new NodeConfiguration.BootstrapContact("127.0.0.1", 19000)),
++                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), List.of());
++            try(var f = new Fixture(profile, false))
++            {
++                f.ready("R");
++                var remote = UUID.randomUUID();
++                var survivor = f.inbound("R", remote, true);
++                var original = f.manager.snapshot().get("R");
++                var aInstance = UUID.randomUUID();
++                var a = OverlayRecoveryTest.repair(f, "A", aInstance, 18000, true);
++                var b = OverlayRecoveryTest.repair(f, "B", UUID.randomUUID(), 18200, true);
++                assertEquals(3, f.manager.snapshot().size());
++                f.timers.advance(NeighborDiscovery.TICK);
++                f.pump();
++                assertTrue(survivor.extraWrites.isEmpty());
++                OverlayRecoveryTest.lose(f, b);
++                f.timers.advance(NeighborDiscovery.TICK);
++                f.pump();
++                assertEquals(2, f.manager.snapshot().size());
++                assertTrue(survivor.extraWrites.isEmpty());
++                f.message(a, new ControlMessage(MessageType.NODE_LEAVE, UUID.randomUUID(), "A", aInstance,
++                        new ControlMessage.Leave(0)));
++                long lostAt = f.clock.get();
++                assertEquals(Map.of("R", original), f.manager.snapshot());
++                assertTrue(survivor.extraWrites.isEmpty());
++                f.timers.advance(NeighborDiscovery.TICK);
++                f.pump();
++                var query = survivor.extraWrites.getLast();
++                var hello = ((DiscoveryMessage.Query) query.payload()).helloRequestId();
++                // Repeated Closed from an already removed context cannot replace the authorization.
++                f.io.sink.closed(b, Connection.CloseReason.PEER_EOF, f.clock.get());
++                f.pump();
++                f.message(survivor, new ControlMessage(MessageType.DISCOVERY_SNAPSHOT, query.requestId(), "R", remote,
++                        new DiscoveryMessage.Snapshot(hello, "Z", f.instance, 1,
++                                List.of(endpoint("S", UUID.randomUUID(), 18400)))));
++                var accepted = f.events.stream().filter(NeighborManager.DiscoveryAccepted.class::isInstance)
++                        .map(NeighborManager.DiscoveryAccepted.class::cast).toList();
++                assertEquals(1, accepted.size());
++                var event = accepted.getFirst();
++                assertEquals(a.id(), event.lostConnectionId());
++                assertEquals(lostAt, event.lossAtNanos());
++                assertEquals(NeighborDiscovery.TICK, event.queryStartedNanos() - lostAt);
++                assertEquals(original.connectionId(), event.source().connectionId());
++                assertEquals(query.requestId(), event.queryId());
++                assertEquals(List.of("S"), event.availableCandidateIds());
++                assertEquals(1, survivor.extraWrites.size());
++                assertTrue(a.extraWrites.isEmpty());
++                assertTrue(b.extraWrites.isEmpty());
++                assertEquals(Map.of("R", original), f.manager.snapshot());
++            }
++        }
++    }
++
++    @Test
++    void M07_shutdownAndConfirmedDownOrdersNeverAdmitNewLearning() throws Exception
++    {
++        for(boolean lossFirst : List.of(false, true))
++        {
++            try(var f = new Fixture("Z"))
++            {
++                f.ready("R");
++                var survivor = f.inbound("R", UUID.randomUUID(), true);
++                var lost = OverlayRecoveryTest.repair(f, "A", UUID.randomUUID(), 18000, true);
++                if(lossFirst)
++                    OverlayRecoveryTest.lose(f, lost);
++                f.timers.advance(NeighborDiscovery.TICK); // Queued owner tick, not yet executed.
++                f.manager.requestShutdown(0, Duration.ofSeconds(1));
++                if(!lossFirst)
++                    f.io.sink.closed(lost, Connection.CloseReason.PEER_EOF, f.clock.get());
++                f.pump();
++                assertTrue(survivor.extraWrites.isEmpty());
++                assertTrue(lost.extraWrites.isEmpty());
++                assertTrue(f.events.stream().noneMatch(NeighborManager.DiscoveryAccepted.class::isInstance));
++                assertTrue(f.manager.snapshot().isEmpty());
++                assertTrue(f.manager.awaitTermination(Duration.ofSeconds(1)));
++            }
++        }
++    }
++
++    @Test
++    void M16_discoveryAcceptedObserverFailureRetainsFatalCleanupPolicy()
++    {
++        try(var f = new Fixture("A"))
++        {
++            f.ready("B");
++            var channel = f.outbound(true);
++            var remote = UUID.randomUUID();
++            f.ok(channel, remote);
++            f.enableLearning();
++            f.timers.advance(NeighborDiscovery.TICK);
++            f.pump();
++            var query = channel.extraWrites.getLast();
++            var hello = ((DiscoveryMessage.Query) query.payload()).helloRequestId();
++            f.observerFails = true;
++            f.message(channel, discoveryReply(f, remote, query, hello, 1, endpoint("S", UUID.randomUUID(), 18000)));
++            assertEquals(1, f.events.stream().filter(NeighborManager.DiscoveryAccepted.class::isInstance).count());
++            assertTrue(f.manager.snapshot().isEmpty());
++            assertTrue(f.io.stopped);
++            assertFalse(channel.open);
++            assertTrue(f.events.stream().anyMatch(e -> e instanceof NeighborManager.Diagnostic diagnostic
++                    && diagnostic.reason() == NeighborManager.Reason.CONSUMER_FAILURE));
++        }
++    }
+     static ControlMessage.Endpoint endpoint(String id, UUID instance, int port) {
+         return new ControlMessage.Endpoint(id, instance, "127.0.0.1", port, port + 100, NodeRole.RELAY);
+     }
+@@ -153,6 +264,7 @@ class NeighborManagerTest {
+         final ManualOwner owner = new ManualOwner();
+         final FakeIo io = new FakeIo(); final FakeTimers timers = new FakeTimers(clock);
+         final List<NeighborManager.Event> events = new ArrayList<>();
++        final Set<UUID> preparationConnections = new HashSet<>();
+         final UUID instance = UUID.randomUUID();
+         long jitterMode; boolean observerFails;
+         final NeighborManager manager; int factories;
+@@ -196,8 +308,33 @@ class NeighborManagerTest {
+             message(c, new ControlMessage(MessageType.HELLO, UUID.randomUUID(), id, remote,
+                     new ControlMessage.Hello(endpoint(id, remote, 19002),3,3))); return c;
+         }
+-        long ups() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborUp).count(); }
+-        long downs() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborDown).count(); }
++        void enableLearning()
++        {
++            var before = manager.snapshot();
++            assertEquals(1, before.size());
++            var extra = new FakeChannel();
++            var remote = UUID.randomUUID();
++            io.sink.opened(extra, clock.get());
++            pump();
++            message(extra, new ControlMessage(MessageType.REPAIR_HELLO, UUID.randomUUID(), "T_SETUP", remote,
++                    new ControlMessage.Hello(endpoint("T_SETUP", remote, 19004), 3, 3)));
++            assertEquals(2, manager.snapshot().size());
++            var added = manager.snapshot().get("T_SETUP");
++            assertNotNull(added);
++            preparationConnections.add(added.connectionId());
++            extra.close();
++            io.sink.closed(extra, Connection.CloseReason.PEER_EOF, clock.get());
++            pump();
++            assertEquals(before, manager.snapshot(), "Preparation loss must preserve the tested session");
++            assertEquals(1, events.stream().filter(e -> e instanceof NeighborManager.NeighborUp up
++                    && up.session().equals(added)).count());
++            assertEquals(1, events.stream().filter(e -> e instanceof NeighborManager.NeighborDown down
++                    && down.session().equals(added)).count());
++        }
++        long ups() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborUp up
++                && !preparationConnections.contains(up.session().connectionId())).count(); }
++        long downs() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborDown down
++                && !preparationConnections.contains(down.session().connectionId())).count(); }
+         List<NeighborManager.Received> received() { return events.stream().filter(e -> e instanceof NeighborManager.Received).map(e -> (NeighborManager.Received)e).toList(); }
+         public void close() { manager.requestClose(); pump(); assertTrue(manager.awaitTermination(Duration.ofSeconds(1))); }
+     }
+@@ -779,7 +916,7 @@ class NeighborManagerTest {
+         try(var f=new Fixture("Z")) {
+             var boot=f.discovery();f.message(boot,new ControlMessage(MessageType.REGISTER_OK,boot.last().requestId(),"BOOT",UUID.randomUUID(),
+                 new ControlMessage.NeighborList(List.of(endpoint("A",ZERO,19002),endpoint("B",ZERO,19003)))));
+-            var remote=UUID.randomUUID();var healthy=f.inbound("A",remote,true);var healthySession=f.manager.snapshot().get("A");
++            var remote=UUID.randomUUID();var healthy=f.inbound("A",remote,true);var healthySession=f.manager.snapshot().get("A");f.enableLearning();
+             var bad=new FakeChannel();f.io.sink.opened(bad,f.clock.get());f.pump();var rejectedInstance=UUID.randomUUID();
+             f.message(bad,new ControlMessage(MessageType.HELLO,UUID.randomUUID(),"B",rejectedInstance,new ControlMessage.Hello(endpoint("B",rejectedInstance,19003),1,0)));
+             assertFalse(bad.open);assertEquals(healthySession,f.manager.snapshot().get("A"));assertEquals(1,f.ups());assertEquals(0,f.downs());
+@@ -862,7 +999,7 @@ class NeighborManagerTest {
+     }
+     @Test void D07eOldHelloTokenOnCurrentConnectionPreservesQueryAndClaims() {
+         for(String kind:List.of("snapshot","query","rejected-snapshot","rejected-query"))try(var f=new Fixture("A")) {
+-            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);
++            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);f.enableLearning();
+             var session=f.manager.snapshot().get("B");f.timers.advance(NeighborDiscovery.TICK);f.pump();
+             var first=channel.extraWrites.getLast();var hello=((DiscoveryMessage.Query)first.payload()).helloRequestId();
+             var candidate=endpoint("S",UUID.randomUUID(),18000);
+@@ -900,7 +1037,7 @@ class NeighborManagerTest {
+     }
+     @Test void D07eOldGenerationPreservesCurrentQueryUntilValidResponse() {
+         for(long stale:List.of(1L,4L))try(var f=new Fixture("A")) {
+-            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);
++            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);f.enableLearning();
+             var session=f.manager.snapshot().get("B");f.timers.advance(NeighborDiscovery.TICK);f.pump();
+             var first=channel.extraWrites.getLast();var hello=((DiscoveryMessage.Query)first.payload()).helloRequestId();
+             var candidate=endpoint("S",UUID.randomUUID(),18000);
+@@ -922,7 +1059,7 @@ class NeighborManagerTest {
+     }
+     @Test void D07eOldTokenDoesNotMaskIncompatibleSenderOrRecipient() {
+         for(boolean rejected:List.of(false,true))for(int field=0;field<4;field++)try(var f=new Fixture("A")) {
+-            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);
++            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);f.enableLearning();
+             f.timers.advance(NeighborDiscovery.TICK);f.pump();var query=channel.extraWrites.getLast();
+             var oldHello=UUID.randomUUID();String sender=field==0?"OTHER":"B",recipient=field==2?"OTHER":"A";
+             var senderInstance=field==1?UUID.randomUUID():remote;var recipientInstance=field==3?UUID.randomUUID():f.instance;
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayNodeMonitoringTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayNodeMonitoringTest.java
+index 195caad..afe1c88 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayNodeMonitoringTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayNodeMonitoringTest.java
+@@ -193,11 +193,12 @@ class OverlayNodeMonitoringTest {
+                 for (var node : nodes.values()) node.start();
+                 for (var node : nodes.values()) node.start().toCompletableFuture().get(3, TimeUnit.SECONDS);
+                 until(() -> nodes.entrySet().stream().allMatch(e -> e.getValue().snapshot().size() == graph.edges.get(e.getKey()).size()));
++                graph.bootstrap.close();
++                nodes.get("R1").close();
+                 until(() -> nodes.get("C").candidates().toCompletableFuture().join().stream().anyMatch(c -> c.nodeId().equals("S"))
+                         && nodes.get("S").candidates().toCompletableFuture().join().stream().anyMatch(c -> c.nodeId().equals("C")));
+-                graph.bootstrap.close();
+                 assertFalse(nodes.get("C").monitoringSnapshot().links().containsKey("S"), "candidate alone is not a session");
+-                nodes.get("R1").close(); nodes.get("R2").close();
++                nodes.get("R2").close();
+                 until(() -> nodes.get("C").snapshot().containsKey("S") && nodes.get("S").snapshot().containsKey("C"));
+                 until(() -> nodes.get("C").monitoringSnapshot().links().containsKey("S")
+                         && nodes.get("C").monitoringSnapshot().links().get("S").sampleCount() > 0);
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayRecoveryTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayRecoveryTest.java
+index bd47013..798d3b1 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayRecoveryTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayRecoveryTest.java
+@@ -31,6 +31,7 @@ class OverlayRecoveryTest {
+     }
+ 
+     static void learn(Fixture f,FakeChannel relay,UUID remote,String target)throws Exception {
++        f.enableLearning();
+         f.timers.advance(NeighborDiscovery.TICK);f.pump();var q=relay.extraWrites.getLast();
+         assertEquals(MessageType.DISCOVERY_QUERY,q.type());var payload=(DiscoveryMessage.Query)q.payload();
+         f.message(relay,new ControlMessage(MessageType.DISCOVERY_SNAPSHOT,q.requestId(),"R",remote,
+@@ -160,8 +161,8 @@ class OverlayRecoveryTest {
+ 
+     @Test @org.junit.jupiter.api.Timeout(20) void D03_realTcpLearnsBeforeFailureAndFormsSCOnSameSurvivors()throws Exception {
+         try(var g=new NeighborDiscoveryTest.Graph(false)) {
+-            g.start();g.bootstrap.close();until(()->g.learned("C","S")&&g.learned("S","C"));
+-            g.lose("R1");until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R2"))&&g.nodes.get("S").snapshot().keySet().equals(Set.of("R2")));
++            g.start();g.bootstrap.close();assertFalse(g.learned("C","S"));assertFalse(g.learned("S","C"));
++            g.lose("R1");until(()->g.learned("C","S")&&g.learned("S","C"));until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R2"))&&g.nodes.get("S").snapshot().keySet().equals(Set.of("R2")));
+             assertFalse(g.nodes.get("C").snapshot().containsKey("S"));g.lose("R2");
+             until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("S"))&&g.nodes.get("S").snapshot().keySet().equals(Set.of("C")));
+             assertFalse(g.nodes.get("C").start().toCompletableFuture().isCompletedExceptionally());assertFalse(g.nodes.get("S").start().toCompletableFuture().isCompletedExceptionally());
+@@ -170,7 +171,8 @@ class OverlayRecoveryTest {
+     @Test @org.junit.jupiter.api.Timeout(20) void D04_realTcpFormsR1CAndPreservesHealthySR1()throws Exception {
+         try(var g=new NeighborDiscoveryTest.Graph(true)) {
+             g.start();g.bootstrap.close();var healthy=g.nodes.get("S").snapshot().get("R1");
+-            until(()->g.learned("C","R1")&&g.learned("R1","C"));g.lose("R2");
++            g.lose("R2");until(()->g.learned("C","R1"));
++            assertFalse(g.learned("R1","C"), "Admission does not require reciprocal learning");
+             until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R3")));assertFalse(g.nodes.get("C").snapshot().containsKey("R1"));
+             g.lose("R3");until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R1"))&&g.nodes.get("R1").snapshot().keySet().equals(Set.of("S","C")));
+             assertEquals(healthy,g.nodes.get("S").snapshot().get("R1"));
+@@ -226,6 +228,7 @@ class OverlayRecoveryTest {
+     @Test void D16_staleDiscoveryOnRepairedSessionPreservesQueryCacheAndConnection()throws Exception {
+         for(String kind:List.of("token-snapshot","token-query","rejected-snapshot","rejected-query","generation","query"))try(var f=new Fixture("Z")) {
+             f.ready("R");var remote=UUID.randomUUID();var c=repair(f,"A",remote,18000,true);var session=f.manager.snapshot().get("A");
++            f.enableLearning();
+             f.timers.advance(NeighborDiscovery.TICK);f.pump();var first=c.extraWrites.getLast();
+             var hello=((DiscoveryMessage.Query)first.payload()).helloRequestId();var candidate=endpoint("S",UUID.randomUUID(),18100);
+             f.message(c,new ControlMessage(MessageType.DISCOVERY_SNAPSHOT,first.requestId(),"A",remote,
+@@ -341,4 +344,31 @@ class OverlayRecoveryTest {
+             assertDegreeWinner(f,healthy,configuredWins?"ZZ":"A",configuredWins?"A":"ZZ",configuredWins?extra:normal);
+         }
+     }
++    @Test
++    void M19_expiredProofAfterDnsNeverConnectsWithoutATick() throws Exception
++    {
++        try(var f = new Fixture("Z"))
++        {
++            f.ready("R");
++            var remote = UUID.randomUUID();
++            var relay = f.inbound("R", remote, true);
++            learn(f, relay, remote, "A");
++            var proof = f.manager.candidates();
++            f.pump();
++            long started = proof.toCompletableFuture().join().getFirst().sources().getFirst().queryStartedNanos();
++            f.clock.set(started + CandidateCache.TTL_NANOS - 500_000_000L);
++            lose(f, relay);
++            f.io.holdDns = true;
++            f.timers.advance(NeighborDiscovery.TICK);
++            f.pump();
++            var pending = List.copyOf(f.io.jobs.values()).getLast();
++            int before = f.io.dials.size();
++            f.clock.set(started + CandidateCache.TTL_NANOS);
++            pending.complete(java.net.InetAddress.getLoopbackAddress());
++            f.pump();
++            assertEquals(before, f.io.dials.size(), "Expired proof must not dial when DNS finishes before the tick");
++            assertTrue(f.manager.snapshot().isEmpty());
++        }
++    }
++
+ }
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/routing/RecoveryTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/routing/RecoveryTest.java
+index e0acb71..012c052 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/routing/RecoveryTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/routing/RecoveryTest.java
+@@ -1313,10 +1313,6 @@ class RecoveryTest
+         {
+             var source = graph.nodes.get("S");
+             var consumer = graph.nodes.get("C");
+-            tcpAwait(() -> consumer.manager.candidates().toCompletableFuture().join().stream()
+-                    .anyMatch(candidate -> candidate.nodeId().equals("S"))
+-                    && source.manager.candidates().toCompletableFuture().join().stream()
+-                    .anyMatch(candidate -> candidate.nodeId().equals("C")));
+             tcpAwait(() -> consumer.router.snapshot().routes().containsKey(A)
+                     && consumer.router.snapshot().routes().get(A).knownUpstream().isPresent());
+             var token = UUID.randomUUID();
+@@ -1328,6 +1324,10 @@ class RecoveryTest
+             graph.bootstrap.close();
+             graph.stop(first);
+             tcpAwait(() -> consumer.forwarding() != null && !consumer.forwarding().path().contains(first));
++            tcpAwait(() -> consumer.manager.candidates().toCompletableFuture().join().stream()
++                    .anyMatch(candidate -> candidate.nodeId().equals("S"))
++                    && source.manager.candidates().toCompletableFuture().join().stream()
++                    .anyMatch(candidate -> candidate.nodeId().equals("C")));
+             graph.stop(second);
+             tcpAwait(() -> consumer.manager.snapshot().containsKey("S") && source.manager.snapshot().containsKey("C"));
+             tcpAwait(() -> consumer.forwarding() != null && consumer.forwarding().path().equals(List.of("S", "C")));

@@ -33,6 +33,8 @@ RF-001, RF-002, RF-003, RF-004, RNF-003, RNF-004, RNF-005, RC-007, RP-006, RP-00
 
 TASK-005 (DONE) → TASK-032 → TASK-006 → TASK-007 → TASK-008 → TASK-009 → TASK-033 → TASK-034 (EXTRA-01). Esta ordem é segura; não iniciar a fase seguinte antes de cumprir o gate desta fase. A estrutura permite trabalho independente dentro da fase se as dependências explícitas estiverem concluídas e o progresso ficar coerente.
 
+A [TASK-035](../tasks/PHASE-02/TASK-035.md) está planeada como seguimento pós-fecho da aprendizagem do overlay. Depende de TASK-034 e tem validação própria V-035.
+
 ## 7. Dependências
 
 O gate anterior e as dependências de cada tarefa são cumulativos. A tarefa inicial depende do fecho da fase anterior, direta ou transitivamente. Não há dependências em tarefas ainda não identificadas. Resolver recursos externos apenas no gate documentado, sem inventar resultados.
@@ -127,3 +129,101 @@ continuam in-progress, sem implemented=true/DONE ou início de005-rotas.
 
 Integração local comprovada:15efdf280b97327cfdc73e9040b9dfed4d4a5658 em main.
 Test aprovado; revisão humana final da implementação/fecho pendentes.
+
+## Seguimento posterior ao fecho — IMP-036 em Model (2026-12-03T11:26:54Z)
+
+[Modelo](../../memory-bank/bolts/036-overlay/ddd-01-domain-model.md).
+
+Model documental preparado para revisão: aprendizagem só após perda confirmada
+≥2→1 ACTIVE, sobrevivente exato e consulta nova; reparação apenas em isolamento,
+por Q-C-20/ADR-035. Q-C-61 propõe perdas correntes confirmadas incluindo NODE_LEAVE
+remoto, excluindo shutdown local e callbacks antigos. Q-C-62 propõe janela enquanto
+persistir o mesmo sobrevivente único, refresh pelas quotas existentes, fecho ao
+regressar redundância/isolamento/substituição/shutdown e retenção de observações
+já aceites só até ao TTL original. Nenhuma proposta está aprovada.
+
+Correlação local com a perda/SourceKey/consulta, watermark preservado na mesma
+Session, TTL60 s desde início da consulta e revalidação da prova antes do dial
+mesmo sem tick. Respondente pode servir QUERY com aprendizagem fechada/cache
+vazia. Produção futura prevista continua NeighborManager.java/NeighborDiscovery.java;
+viabilidade das APIs e qualquer necessidade fora do âmbito serão apresentadas emADR
+antes de código. Não se analisaram fontes ou testes Java nesta etapa.
+
+V-035/M01–M24 planeados, não executados; V-033/V-034 históricos preservados.
+RegressãoJDK21, manual humano aplicável, revisão técnica final e integração futuros;
+G-EXTRA-ADR temporal pendente antes deImplement, sem gate externo adicional.
+Fechos históricos preservados; R17 e recusa original sem causa exata estabelecida.
+Sem Design/ADR/Implement/Test, Java/Maven/GUI/CORE, commits, push ou outro IMP.
+036-overlay in-progress,current_stage=model,stages_completed=[],completed=null;
+história008 continua planned/implemented=false.25complete,1in-progress,10planned.
+
+O DONE histórico da fase no âmbito entregue mantém-se; TASK-035 adicional
+fica IN PROGRESS, sem atribuir nova aprovação às ADR ou às fases seguintes.
+
+## IMP-036 — Design para revisão; LOCAL-01 resolvida (2026-12-03T11:47:26Z)
+
+[Design](../../memory-bank/bolts/036-overlay/ddd-02-technical-design.md).
+
+Model e recomendações Q-C-61/62 aprovados; apenas Design autorizado.
+Design para revisão: contexto local imutável de perda/sobrevivente capturado
+por cada QueryContext, commit serial da autorização antes dos efeitos, nova
+consulta pós-perda e cancelamento só lógico das antigas. Responder a QUERY é
+independente da autorização de aprendizagem do respondente. Watermark continua
+na mesma SourceIdentity, sem reset por janela; TTL60 s começa na consulta,
+com prazo lógico2 s e quotas/tickets/cadência herdados.
+
+A janela fecha em redundância/isolamento/substituição/shutdown sem apagar
+claims já aceites. A prova selecionada pelo recovery conserva geração/âncora/
+prazo originais e não exige a fonte ou a janela ainda abertas. Após DNS e antes
+de admitir connect, revalidar contexto exato, vencedor, isolamento/lifecycle,
+endpoint/AVAILABLE, TTL e orçamento da tentativa; tick não é condição para
+expirar. Atualização da cache não amplia o prazo antigo. Operações físicas
+admitidas continuam reservadas até término real; sem novos budgets/filas.
+
+Produção futura prevista: só NeighborManager.java e NeighborDiscovery.java;
+A01–A08 emADR devem conferir APIs, predicados e allowlist antes deImplement.
+Ausência de ponte/guarda exige proposta de âmbito prévia, não mudança inferida.
+Nenhum fonte/teste Java foi analisado ou alterado; V-035/M01–M24/D01–D24,
+regressões pertinentes/V-033/V-034/JDK21, manual humano antes de aprovar Test,
+revisão técnica final e integração continuam futuros. Design não aprovado;
+G-EXTRA-ADR temporal pendente, sem novo gate externo. Sem ADR/Implement/Test,
+Maven/build/aplicações/GUI/CORE, fecho, commits, push ou outro IMP.
+
+LOCAL-01 resolvida só após patch documental exclusivo de4 caminhos e V-ADD na
+árvore real0 erros; originais e negativos preservados. Os corpos/valores dos
+três fechos históricos ficaram iguais;014-core continua planned, só blocks
+corrigido. Fechos históricos intactos; R17 e recusa original sem causa exata.
+036-overlay in-progress,current_stage=design,stages_completed=[model],completed=null;
+história008 planned/implemented=false.25complete,1in-progress,10planned.
+
+## IMP-036 — revisão ADR com Q-C-63/64 propostas (2026-12-03T12:08:23Z)
+
+[Revisão A01–A08](../../memory-bank/bolts/036-overlay/adr-review.md).
+
+Revisão A01–A08 nas APIs e assinaturas compiladas preparada, não aprovada.
+Há ponte serial e identidade suficientes dentro de NeighborManager.java e
+NeighborDiscovery.java; a janela deve atualizar-se sem up/retire do mesmo Peer,
+preservando watermark/TTL. resolve já posta o resultado DNS no owner, mas
+não revalida eligible antes de connect; o predicado existe em OverlayRecovery,
+com prova/prazo originais, e já é usado antes de HELLO/ACTIVE. Guarda ausente
+localizada no gestor autorizado, sem necessidade de alterar recovery/transporte.
+
+Duas propostas apresentadas antes de código: Q-C-63 conserva watermark de
+snapshot validado mesmo com filtros da cache (accept é void); Q-C-64 propõe
+observação local limitada DiscoveryAccepted dentro dos mesmos dois caminhos
+para provar a cache entre mortes nas JVMs App. A CLI não tem candidates e não
+há Received18/19; vídeo/sleep não substituem a prova. Três testes adicionais
+diretamente afetados apresentados: OverlayNodeMonitoringTest, routing/RecoveryTest
+e integration/MultiStreamIntegrationTest. Mudanças de contrato/allowlist não
+foram aplicadas ou presumidas aprovadas. A assimetria não exige cache recíproca.
+
+ADR-037 Proposta registra o delta temporal parcial de034/035; Q-C-20, protocolo,
+admissão cooperativa, recursos físicos/quotas e lifecycle herdados preservados.
+Model/Design aprovados; G-EXTRA-ADR temporal e Q-C-63/64 pendentes da aprovação
+própria da revisão. LOCAL-01 validada resolvida. V-035/D01–D24, regressões
+pertinentes/V-033/V-034/JDK21, manual humano antes de aprovar Test, revisão final
+e integração continuam obrigatórios e não executados nesta etapa.79 hashes
+fontes/POM intactos, nenhum Java alterado; javap/leitura estática não são testes.
+R17/recusa original sem causa exata. Sem Implement, fecho, commits, push ou
+outro IMP; nenhum gate externo novo.036 emADR,stages_completed=[model,design],
+completed=null,história008 planned/implemented=false.25complete,1in-progress,10planned.

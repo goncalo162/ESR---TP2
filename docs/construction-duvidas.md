@@ -2979,3 +2979,251 @@ Sem fecho, commits, push, outro IMP ou gates externos adicionais.
 Estado atual: `status=in-progress`, `current_stage=test`,
 `stages_completed=[plan,implement]`, `completed=null`. TASK-020/TASK-024
 IN PROGRESS; PHASE-06/07 inalteradas. A aprovação parcial não conclui Test.
+
+## Q-C-61 — IMP-036: causas da perda elegível (2026-12-03T11:26:54Z)
+
+**Proposta para aprovação de Model; não decidida.**
+[Modelo](../memory-bank/bolts/036-overlay/ddd-01-domain-model.md).
+O ADD já fixa a transição≥2→1 ACTIVE, todos os papéis e topologias; não se
+reabre Q-C-20 (reparação apenas com0 ACTIVE) ou a admissão cooperativa deADR-035.
+
+Recomendação: qualquer perda confirmada da sessão ACTIVE corrente enquanto o
+nó opera, incluindo saída remota NODE_LEAVE; excluir shutdown/stop local,
+suspeita, falha de negociação e Down de Session antiga/perdedora. Configuradas
+ou reparadas contam igualmente. Arranque com1 não gera crédito.
+Alternativa: exigir apenas falha abrupta, com a distinção de causas a conferir
+nas APIs reais e eventual revisão de contrato. A recomendação não cria detector
+novo nem presume motivos de evento já disponíveis. Sem código autorizado.
+
+## Q-C-62 — IMP-036: duração da janela e refresh (2026-12-03T11:26:54Z)
+
+**Proposta para aprovação de Model; não decidida.**
+[Modelo](../memory-bank/bolts/036-overlay/ddd-01-domain-model.md).
+Recomendação: manter elegibilidade enquanto o mesmo sobrevivente capturado for
+a única Session ACTIVE, permitindo consultas novas/refresh pela cadência5 s,
+quota250 ms, prazo2 s e cooldown30 s herdados, sem ampliar capacidade/prioridade.
+Cada consulta conserva início real após a perda e TTL60 s próprio; não se
+promove uma consulta pré-perda, não se rejuvenesce observação antiga e não se
+reinicia watermark/backoff da mesma Session. Não há orçamento novo de janela.
+
+Redundância restaurada, isolamento, Session substituta ou shutdown fecham a
+janela e tornam pendências velhas inertes, sem libertar tickets físicos cedo.
+Observações antes aceites permanecem até TTL original; não se eliminam só por
+fechar a janela. Novo Up0→1 sem nova perda elegível não transfere o crédito.
+Responder a QUERY válida é independente da aprendizagem do respondente.
+Alternativa: uma única consulta por perda, encerrando ao completar/falhar,
+com risco de esgotar a oportunidade em saturação ou antes da segunda falha.
+As duas propostas aguardam aprovação; G-EXTRA-ADR continua pendente antes deImplement.
+
+## IMP-036-LOCAL-01 — V-ADD herdado antes do Model (2026-12-03T11:31:27Z)
+
+Não aprovado na árvore real. [Diagnóstico da entrada e do Model](../experiments/construction/036-overlay/model-01/validation-diagnosis-01/result.json).
+Três metadados históricos serializados em YAML incompatível com o leitor do
+validador causam parsing; corrigidos numa cópia, revelam blocks de014-core
+herdado/desatualizado. [Patch documental concreto](../experiments/construction/036-overlay/model-01/validation-diagnosis-02/resolution-proposal.patch)
+não aplicado: representação de028-video/bolt.md, unidade005/unit-brief.md e
+história006; blocks:true→false de014-core que continua planned. Valores restantes
+e corpos preservados; não reabre nem fecha bolts, não inicia CORE. O patch passou
+git apply --check e V-ADD isolado0 erros com o Model. Preservados ambos os negativos;
+árvore real e validador inalterados. Resolver antes do fecho, sem gate externo novo.
+
+## IMP-036 — Model/Q-C-61/62 e patch LOCAL-01 aprovados (2026-12-03T11:38:28Z)
+
+Utilizador aprovou Model e recomendações Q-C-61/62; autorizou apenas Design.
+Autorização documental exclusiva registada antes da aplicação:
+experiments/construction/036-overlay/model-01/validation-diagnosis-02/resolution-proposal.patch.
+Quatro caminhos de metadados; originais e negativos preservados. LOCAL-01
+continua pendente até novo V-ADD na árvore real. Sem alteração do validador,
+produção, Implement, fecho, commits ou push. G-EXTRA-ADR temporal permanece
+pendente antes deImplement; V-035/M01–M24 e regressões não executados.
+
+## IMP-036-LOCAL-01 — resolvida após patch exclusivo e V-ADD real (2026-12-03T11:38:52Z)
+
+[Aplicação/hashes e originais](../experiments/construction/036-overlay/design-01/authorized-patch-application.json).
+Aplicados apenas os quatro ajustes autorizados, com corpos e valores históricos
+preservados;014-core continua planned. [V-ADD na árvore real](../experiments/construction/036-overlay/design-01/v-add-after-authorized-patch.md)
+executado depois da aplicação:0 erros. Só após essa prova LOCAL-01 fica resolvida.
+Os negativos e propostas de Model permanecem intactos. Validador/código não
+alterados nesta etapa. Não aprova Design/ADR, V-035 ou regressão Java.
+
+## IMP-036 — Design para revisão; LOCAL-01 resolvida (2026-12-03T11:47:26Z)
+
+[Design](../memory-bank/bolts/036-overlay/ddd-02-technical-design.md).
+
+Model e recomendações Q-C-61/62 aprovados; apenas Design autorizado.
+Design para revisão: contexto local imutável de perda/sobrevivente capturado
+por cada QueryContext, commit serial da autorização antes dos efeitos, nova
+consulta pós-perda e cancelamento só lógico das antigas. Responder a QUERY é
+independente da autorização de aprendizagem do respondente. Watermark continua
+na mesma SourceIdentity, sem reset por janela; TTL60 s começa na consulta,
+com prazo lógico2 s e quotas/tickets/cadência herdados.
+
+A janela fecha em redundância/isolamento/substituição/shutdown sem apagar
+claims já aceites. A prova selecionada pelo recovery conserva geração/âncora/
+prazo originais e não exige a fonte ou a janela ainda abertas. Após DNS e antes
+de admitir connect, revalidar contexto exato, vencedor, isolamento/lifecycle,
+endpoint/AVAILABLE, TTL e orçamento da tentativa; tick não é condição para
+expirar. Atualização da cache não amplia o prazo antigo. Operações físicas
+admitidas continuam reservadas até término real; sem novos budgets/filas.
+
+Produção futura prevista: só NeighborManager.java e NeighborDiscovery.java;
+A01–A08 emADR devem conferir APIs, predicados e allowlist antes deImplement.
+Ausência de ponte/guarda exige proposta de âmbito prévia, não mudança inferida.
+Nenhum fonte/teste Java foi analisado ou alterado; V-035/M01–M24/D01–D24,
+regressões pertinentes/V-033/V-034/JDK21, manual humano antes de aprovar Test,
+revisão técnica final e integração continuam futuros. Design não aprovado;
+G-EXTRA-ADR temporal pendente, sem novo gate externo. Sem ADR/Implement/Test,
+Maven/build/aplicações/GUI/CORE, fecho, commits, push ou outro IMP.
+
+LOCAL-01 resolvida só após patch documental exclusivo de4 caminhos e V-ADD na
+árvore real0 erros; originais e negativos preservados. Os corpos/valores dos
+três fechos históricos ficaram iguais;014-core continua planned, só blocks
+corrigido. Fechos históricos intactos; R17 e recusa original sem causa exata.
+036-overlay in-progress,current_stage=design,stages_completed=[model],completed=null;
+história008 planned/implemented=false.25complete,1in-progress,10planned.
+
+## Q-C-63 — IMP-036: aceitação de snapshot e watermark (2026-12-03T12:08:23Z)
+
+**Proposta para aprovação na revisão ADR; não decidida.**
+[Revisão A03](../memory-bank/bolts/036-overlay/adr-review.md).
+APIs reais: CandidateCache.accept(SourceKey,long,List<Endpoint>,long,long)
+devolve void e filtra self/configurados/colisões/capacidade por candidato.
+NeighborDiscovery.learn valida todo o snapshot, processa a cache e avança o
+watermark, mesmo que não fique nenhuma observação. Não há transação tudo-ou-nada.
+
+Recomendação: preservar essa semântica; clarificar «aceitação completa» do Design
+como validação integral/correlação antes de processar os filtros herdados, sem
+redefinir watermark por contagem de entradas. Snapshot velho/inválido/fora de
+prazo/autorização fechada não avança. A alternativa transacional precisaria
+CandidateCache/testes fora dos dois caminhos e mudaria contrato, não recomendada.
+Nenhum código alterado e nenhuma interpretação considerada aprovada por inferência.
+
+## Q-C-64 — IMP-036: observação local limitada e migração de testes (2026-12-03T12:08:23Z)
+
+**Proposta concreta para aprovação na revisão ADR; não aplicada.**
+[Contrato A08 e três caminhos de teste](../memory-bank/bolts/036-overlay/adr-review.md).
+A CLI App real não tem candidates e o gestor não emite Received para18/19.
+O I21/I22 mata o segundo relay depois de observar vídeo, sem provar cache nova;
+esperar PLAYING ou sleep não comprova a aprendizagem entre mortes.
+
+Recomendação: evento local aditivo DiscoveryAccepted em NeighborManager.java,
+alimentado por NeighborDiscovery.java, únicos dois caminhos de produção previstos.
+Campos: SourceKey,queryId,lostConnectionId,lossAtNanos,queryStartedNanos,
+learnedNanos,generation e lista imutável de até63 IDs AVAILABLE com prova da
+mesma consulta/geração. Emitir só após commit; lista vazia não comprova alvo.
+Sem endpoints/payloads, mensagem de rede, CLI, dependência, fila ou thread nova;
+saída pelo Observer/Event e Console.log limitados existentes, sem I/O no owner.
+Preservar construtores/projeções e tratamento fatal de Observer. Não prometer
+entrega do log se a fila o recusar; o ensaio aguarda prova ou preserva negativo.
+
+Apresentados adicionalmente, apenas para migração de pré-condições temporais:
+Projeto/src/test/java/pt/uminho/esr/ott/overlay/OverlayNodeMonitoringTest.java;
+Projeto/src/test/java/pt/uminho/esr/ott/routing/RecoveryTest.java;
+Projeto/src/test/java/pt/uminho/esr/ott/integration/MultiStreamIntegrationTest.java.
+Preservar asserções funcionais e deadlines30/45/120 s e restantes prazos.
+Nas três classes de teste já previstas, adaptar também o caso assimétrico:
+R1 passa3→2 e não aprende C; provar C aprende R1 e admissão unilateral com S–R1
+preservada. Não exigir nem fabricar reciprocidade. R17 inicial continua sem
+causa exata, esta incompatibilidade estática nova não a explica.
+
+Alternativas: nova CLI ampliaria produção; auxiliar sóOverlayNode não substitui
+regressão App/UDP; sleep não prova. Sem resolução, A08/prova App sincronizada
+ficam pendentes. Produção continua dois caminhos, testes adicionais apenas
+propostos, nenhum ficheiro Java alterado. G-EXTRA-ADR temporal ainda pendente;
+Q-C-63/64 integram a decisão local desta revisão, sem gate externo adicional.
+
+## IMP-036 — revisão ADR com Q-C-63/64 propostas (2026-12-03T12:08:23Z)
+
+[Revisão A01–A08](../memory-bank/bolts/036-overlay/adr-review.md).
+
+Revisão A01–A08 nas APIs e assinaturas compiladas preparada, não aprovada.
+Há ponte serial e identidade suficientes dentro de NeighborManager.java e
+NeighborDiscovery.java; a janela deve atualizar-se sem up/retire do mesmo Peer,
+preservando watermark/TTL. resolve já posta o resultado DNS no owner, mas
+não revalida eligible antes de connect; o predicado existe em OverlayRecovery,
+com prova/prazo originais, e já é usado antes de HELLO/ACTIVE. Guarda ausente
+localizada no gestor autorizado, sem necessidade de alterar recovery/transporte.
+
+Duas propostas apresentadas antes de código: Q-C-63 conserva watermark de
+snapshot validado mesmo com filtros da cache (accept é void); Q-C-64 propõe
+observação local limitada DiscoveryAccepted dentro dos mesmos dois caminhos
+para provar a cache entre mortes nas JVMs App. A CLI não tem candidates e não
+há Received18/19; vídeo/sleep não substituem a prova. Três testes adicionais
+diretamente afetados apresentados: OverlayNodeMonitoringTest, routing/RecoveryTest
+e integration/MultiStreamIntegrationTest. Mudanças de contrato/allowlist não
+foram aplicadas ou presumidas aprovadas. A assimetria não exige cache recíproca.
+
+ADR-037 Proposta registra o delta temporal parcial de034/035; Q-C-20, protocolo,
+admissão cooperativa, recursos físicos/quotas e lifecycle herdados preservados.
+Model/Design aprovados; G-EXTRA-ADR temporal e Q-C-63/64 pendentes da aprovação
+própria da revisão. LOCAL-01 validada resolvida. V-035/D01–D24, regressões
+pertinentes/V-033/V-034/JDK21, manual humano antes de aprovar Test, revisão final
+e integração continuam obrigatórios e não executados nesta etapa.79 hashes
+fontes/POM intactos, nenhum Java alterado; javap/leitura estática não são testes.
+R17/recusa original sem causa exata. Sem Implement, fecho, commits, push ou
+outro IMP; nenhum gate externo novo.036 emADR,stages_completed=[model,design],
+completed=null,história008 planned/implemented=false.25complete,1in-progress,10planned.
+
+## IMP-036 — ADR-037/A01–A08/Q-C-63/64 aprovadas (2026-12-03T12:21:17Z)
+
+Utilizador autorizou apenas Implement, dois caminhos produção e seis testes,
+incluindo migrações de OverlayNodeMonitoringTest, routing/RecoveryTest e
+integration/MultiStreamIntegrationTest. Formalização ADD/Design/docs07 antes
+deJava; só depois G-EXTRA-ADR satisfeito. Preservar watermark filtrado/replay,
+guarda DNS semtick e evento correlacionado/imutável/limitado; lista vazia e
+ausência de evento não autorizam segunda morte. Sem Test/manual/fecho/commits/push.
+
+## Q-C-65 — IMP-036: migração temporal adicional em D11a App (2026-12-03T12:44:06Z)
+
+**Aberta/proposta, não autorizada.** [Diagnóstico e âmbito](../experiments/construction/036-overlay/implement-01/q-c-65-proposal/README.md),
+[patch exclusivo](../experiments/construction/036-overlay/implement-01/q-c-65-proposal/resolution.patch).
+RegressãoJDK21 1736/1/0/0: única falha linha797 de
+`Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java`.
+Rawpeer N2 enviou HELLO_OK com selectedMask0; ambos os emissores N0/N1 foram
+confirmados no oráculo. Cada nó tem apenas1Up saudável inicial, nenhum UpN2.
+No XML do timeout deN0 há REQUIRED_DISCOVERY_MISSING e NeighborUp,0Down e0cache
+rejection. A espera exige DISCOVERY_CACHE_REJECTION, produzido antes pela
+aprendizagem pré-perda agora proibida. Down de cleanup nos logs integrais não
+constitui a perda de uma segunda adjacência ACTIVE.
+
+Proposta: apenas esse **nono caminho Java, de teste**, mantendo os2 de produção.
+Trocar só a expectativa incompatível na espera e acrescentar ausência de
+DiscoveryAccepted/cache rejection. Preservar todas as asserções funcionais e
+prazos existentes, restantes testes e evidências. Patch passou git apply --check,
+fonte fora do âmbito permanece intacto. Não ampliar ADD/Design como aprovado
+nem aplicar antes de autorização própria. Após autorização, registar o caminho,
+executar teste/classe e clean verify em diretórios novos; reapresentar Implement.
+G-EXTRA-ADR já satisfeito; Q-C-65 é controlo de âmbito solicitado, não gate externo.
+Sem Test/manual/fecho/commits/push/outroIMP. Diagnóstico atual não estabelece a
+causa do D11a histórico, R17 ou recusa Play; limitações preservadas.
+
+## Q-C-65 — autorização exclusiva registada antes de Java (2026-12-03T12:51:25Z)
+
+Utilizador autorizou acrescentar `app/OttApplicationTest.java` como **nono
+caminho Java**, e aplicar exclusivamente
+`experiments/construction/036-overlay/implement-01/q-c-65-proposal/resolution.patch`.
+Apenas a expectativa temporal de D11a e os dois oráculos negativos propostos;
+produção, outros testes, asserções funcionais e todos os prazos preservados.
+As menções anteriores a proposta pendente são histórico, não o estado atual.
+Registo anterior à aplicação, com original e SHA-256 em
+[entrada Q-C-65](../experiments/construction/036-overlay/implement-q-c-65-01/entry-state.json).
+
+Executar D11a, classe OttApplicationTest e clean verify JDK21, cada um com logs/XML
+novos separados. Preservar todos os negativos, incluindo regression-01 1736/1/0/0.
+Este diagnóstico não estabelece a causa do D11a histórico, R17 ou recusa Play.
+Não aprova Implement nem Test; V-035 consolidado, manual humano antes de aprovar
+Test, revisão final e integração continuam pendentes. Sem manual, fecho, commits,
+push ou outro IMP; G-EXTRA-ADR satisfeito, sem gate externo novo.
+
+## Q-C-65 — aplicada e verificada em Implement (2026-12-03T12:54:52Z)
+
+Exceção autorizada/registada antes do patch. Aplicação byte-a-byte corresponde
+exclusivamente a resolution.patch em OttApplicationTest.java. Outros78fontes/POM
+intactos. FocadoD11a1/0/0/0,classe54/0/0/0,clean verify JDK21 1736/0/0/0,33XML.
+[Evidência separada](../experiments/construction/036-overlay/implement-q-c-65-01/README.md).
+Todos os mesmos casos permanecem; asserções funcionais/prazos preservados.
+O negativo anterior1736/1/0/0 e todas as evidências originais mantidos porhash.
+Q-C-65 resolvida quanto ao patch autorizado; não é aprovação de Implement/Test.
+Não estabelece a causa das falhas históricas de D11a/R17 ou recusa Play.
+V-035 consolidado/manual humano/revisão final/integração pendentes; sem Test,
+manual,fecho,commits,push,outroIMP. G-EXTRA-ADR/LOCAL-01 conservam estado anterior.

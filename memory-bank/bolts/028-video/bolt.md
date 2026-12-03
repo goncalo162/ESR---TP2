@@ -1,76 +1,33 @@
 ---
-id: 028-video
-unit: 005-video
-intent: 001-ott-streaming
-type: simple-construction-bolt
-status: complete
-stories:
-  - 006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta
+id: "028-video"
+unit: "005-video"
+intent: "001-ott-streaming"
+type: "simple-construction-bolt"
+status: "complete"
+stories: ["006-integrar-duas-origens-e-quatro-streams-ponta-a-ponta"]
 created: "2026-11-02T15:36:48Z"
 updated: "2026-12-02T23:14:35Z"
 started: "2026-12-02T14:39:29Z"
 completed: "2026-12-02T23:14:35Z"
 current_stage: null
-stages_completed:
-  - name: plan
-    completed: "2026-12-02T15:01:49Z"
-    artifact: implementation-plan.md
-  - name: implement
-    completed: "2026-12-02T22:10:21Z"
-    artifact: implementation-walkthrough.md
-  - name: test
-    completed: "2026-12-02T23:12:00Z"
-    artifact: test-walkthrough.md
-requires_bolts:
-  - 009-arvores
-  - 013-video
-  - 026-video
-enables_bolts:
-  - 014-core
-  - 015-core
-  - 016-core
-  - 029-core
-  - 030-core
-  - 031-core
-requires_units:
-  - 004-arvores
+stages_completed: [{"name": "plan", "completed": "2026-12-02T15:01:49Z", "artifact": "implementation-plan.md"}, {"name": "implement", "completed": "2026-12-02T22:10:21Z", "artifact": "implementation-walkthrough.md"}, {"name": "test", "completed": "2026-12-02T23:12:00Z", "artifact": "test-walkthrough.md"}]
+requires_bolts: ["009-arvores", "013-video", "026-video"]
+enables_bolts: ["014-core", "015-core", "016-core", "029-core", "030-core", "031-core"]
+requires_units: ["004-arvores"]
 blocks: false
-complexity:
-  avg_complexity: 2
-  avg_uncertainty: 2
-  max_dependencies: 3
-  testing_scope: 2
-execution_agent: construction
-source_phase: PHASE-05
-source_tasks:
-  - TASK-024
-source_task_order:
-  - TASK-024
-implementation_tasks:
-  - IMP-023
-size: M
-validation_ids:
-  - V-024
-test_ids:
-  - V-024
-external_gates:
-  - G-GUI
-adr_ids:
-  - ADR-006
-  - ADR-008
-  - ADR-020
-  - ADR-024
-  - ADR-036
-requirements:
-  - INT-001
-  - INT-002
-  - REQ-007
-  - REQ-012
-  - REQ-013
-  - REQ-015
-  - REQ-016
-  - REQ-023
-architecture_source: add.md
+complexity: {"avg_complexity": 2, "avg_uncertainty": 2, "max_dependencies": 3, "testing_scope": 2}
+execution_agent: "construction"
+source_phase: "PHASE-05"
+source_tasks: ["TASK-024"]
+source_task_order: ["TASK-024"]
+implementation_tasks: ["IMP-023"]
+size: "M"
+validation_ids: ["V-024"]
+test_ids: ["V-024"]
+external_gates: ["G-GUI"]
+adr_ids: ["ADR-006", "ADR-008", "ADR-020", "ADR-024", "ADR-036"]
+requirements: ["INT-001", "INT-002", "REQ-007", "REQ-012", "REQ-013", "REQ-015", "REQ-016", "REQ-023"]
+architecture_source: "add.md"
 ---
 # Bolt 028-video — Integrar duas origens e quatro streams
 

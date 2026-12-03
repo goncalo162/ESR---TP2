@@ -1,6 +1,6 @@
 {
   "version": "1.0.2",
-  "updated": "2026-12-02T15:29:25.549302+00:00",
+  "updated": "2026-12-03T12:51:25Z",
   "architecture_source": "add.md",
   "specification_source": "specs.md",
   "approval": {
@@ -887,11 +887,13 @@
       "origin": "Pedido do utilizador de descoberta por divulgação de vizinhos diretos, substituindo a opção de catálogo inicial",
       "tasks": [
         "TASK-033",
-        "TASK-034"
+        "TASK-034",
+        "TASK-035"
       ],
       "tests": [
         "V-033",
-        "V-034"
+        "V-034",
+        "V-035"
       ]
     }
   },
@@ -2009,6 +2011,46 @@
       "scope_exception": "Q-C-59: ninth path server/StreamingServer.java, exclusive approved cleanup END patch; tenth path Projeto/src/test/java/pt/uminho/esr/ott/streaming/StreamForwarderTest.java, exclusive authorized forwarder wait-condition patch, recorded before application at 2026-12-02T17:09:29.047835+00:00; Q-C-60 approved scope10to13,explicit catalog/authority policy,exclusive2patches",
       "q_c_60_accepted_at": "2026-12-02T21:46:30Z",
       "q_c_60_contract": "Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e testes legados. O modo integrado explícito TRUST_CONFIRMED_CONTEXT mantém reprodução já admitida/confirmada apenas com ClientGrant atual,confirmação,Session/época/path e lease válidos. Catálogo continua obrigatório para novas seleções;perda de catálogo isolada não revoga autoridade válida,não cria Play,intenção,T/A nem prolonga lease/reinicia watermark. Revogação real,Stop,substituição deSession/época/path e fecho continuam efetivos. O adapter revalida antes de ofertas e por prazo. Diagnóstico video aditivo authorityValid/clientDetail,limitado e sem nova fila/thread. Auxiliar confirma resposta exata ao Play:requested=false não esperaPLAYING;recusa,evidência posterior de elegibilidade e ativação no prazo são estados distintos,sem inventar causa atómica. Uma só data-limite20s e consultas150ms;diagnóstico secundário não substitui recusa. Nenhuma aprovação Test/I23/G-GUI,LOCAL-01,Waheed,integração ou causa R17/recusa inferida."
+    },
+    {
+      "id": "ADR-037",
+      "title": "Aprendizagem após perda confirmada de redundância",
+      "status": "Aceite",
+      "drivers": [
+        "REQ-025"
+      ],
+      "context": "REQ-025/IMP-036 adiam a aquisição de candidatos até uma perda corrente reduzir o grau direto ACTIVE de pelo menos dois para um. As ADR-034/035 descrevem aprendizagem anterior às falhas; a substituição é apenas temporal. APIs reais A01–A08 conferidas e Q-C-61/62/63/64 aprovadas pelo utilizador.",
+      "decision": "Contexto local imutável de perda/sobrevivente no owner; consultas novas correlacionadas após a perda e refresh limitado enquanto a mesma Session for a única ACTIVE. Fechar autorização em redundância, isolamento, substituição ou shutdown sem resetar Peer/watermark nem retirar claims válidos. Preservar watermark de snapshot validado com filtros da cache, TTL original e reservas físicas. Reusar recovery.eligible após DNS e imediatamente antes de connect, só para reparação. Acrescentar DiscoveryAccepted local, imutável e limitado, após commit, com IDs efetivamente AVAILABLE; lista vazia não comprova aprendizagem. Produção em NeighborManager/NeighborDiscovery e seis testes autorizados, sem App/codec/transporte novos.",
+      "alternatives": "Aprendizagem saudável/pré-perda contraria o novo limiar; recriar Peer resetaria watermark; transação estrita da cache amplia âmbito sem necessidade; nova CLI/App/owner/fila/transporte, sleeps e inferência por vídeo não satisfazem a prova correlacionada. Uma única consulta por perda foi rejeitada pela recomendação Q-C-62 aprovada.",
+      "consequences": "A aprendizagem depende de uma resposta válida entre as mortes e respeita quotas/cooldown; falta de prova mantém isolamento explícito. Q-C-20, protocolo e admissão cooperativa de ADR-035 preservados. Substituição parcial do momento temporal de ADR-034/035; relatórios antigos/negativos intactos. G-EXTRA-ADR temporal satisfeito apenas para IMP-036; somente Implement autorizado, com V-035/D01–D24, regressões pertinentes/JDK21, manual humano antes de aprovar Test, revisão final e integração futuros.",
+      "components": [
+        "overlay",
+        "transport",
+        "app",
+        "routing",
+        "monitoring"
+      ],
+      "files": [
+        "overlay/NeighborManager.java",
+        "overlay/NeighborDiscovery.java",
+        "overlay/NeighborDiscoveryTest.java",
+        "overlay/NeighborManagerTest.java",
+        "overlay/OverlayRecoveryTest.java",
+        "overlay/OverlayNodeMonitoringTest.java",
+        "routing/RecoveryTest.java",
+        "integration/MultiStreamIntegrationTest.java",
+        "docs/07-API-AND-INTERFACES.md"
+      ],
+      "source_tasks": [
+        "TASK-035"
+      ],
+      "tests": [
+        "V-035",
+        "V-033",
+        "V-034",
+        "V-ADD"
+      ],
+      "accepted_at": "2026-12-03T12:23:11Z"
     }
   ],
   "implementation_tasks": [
@@ -4235,10 +4277,74 @@
         "001-base-validada"
       ],
       "enables_bolts": [
-        "005-rotas"
+        "005-rotas",
+        "036-overlay"
       ],
       "bolt_type": "ddd-construction-bolt",
       "extra": true
+    },
+    {
+      "id": "IMP-036",
+      "bolt": "036-overlay",
+      "unit": "002-overlay",
+      "source_tasks": [
+        "TASK-035"
+      ],
+      "part": null,
+      "title": "Corrigir o momento de aprendizagem de candidatos do overlay",
+      "requires_bolts": [
+        "035-overlay-extra"
+      ],
+      "requirements": [
+        "REQ-025"
+      ],
+      "adr_ids": [
+        "ADR-034",
+        "ADR-035",
+        "ADR-037"
+      ],
+      "test_ids": [
+        "V-035"
+      ],
+      "tests": [
+        "V-035. Exercitar a transição de grau local, aprendizagem entre perdas, admissão após isolamento, validade antes do dial e regressões V-033/V-034 nos dois grafos e com bootstrap parado."
+      ],
+      "criteria": [
+        "Antes de uma perda confirmada que deixe exatamente um vizinho direto ACTIVE, o nó não aprende candidatos a novas adjacências, mesmo quando arranca com apenas um vizinho.",
+        "Após a perda elegível, apenas o vizinho ACTIVE sobrevivente pode fornecer candidatos, através de uma consulta nova e correlacionada. Aprender o candidato não inicia reparação.",
+        "Quando perde o último vizinho ACTIVE, o nó pode usar o candidato válido pelo IMP-035. Informação ausente, expirada, conflitante ou obsoleta não provoca dial inválido, incluindo expiração durante a resolução.",
+        "V-035 demonstra os dois grafos com bootstrap parado, aprendizagem entre as mortes, reparação única em isolamento e sessões saudáveis preservadas. Preservar as garantias dos V-033 e V-034, os limites e o protocolo existente."
+      ],
+      "files": [
+        "overlay/NeighborManager.java",
+        "overlay/NeighborDiscovery.java",
+        "overlay/NeighborDiscoveryTest.java",
+        "overlay/NeighborManagerTest.java",
+        "overlay/OverlayRecoveryTest.java",
+        "overlay/OverlayNodeMonitoringTest.java",
+        "routing/RecoveryTest.java",
+        "integration/MultiStreamIntegrationTest.java",
+        "app/OttApplicationTest.java",
+        "docs/07-API-AND-INTERFACES.md"
+      ],
+      "size": "M",
+      "gates": [
+        "G-EXTRA-ADR"
+      ],
+      "story": "memory-bank/intents/001-ott-streaming/units/002-overlay/stories/008-aprender-candidatos-apos-perda-de-redundancia.md",
+      "story_id": "008-aprender-candidatos-apos-perda-de-redundancia",
+      "source_phase": "PHASE-02",
+      "owner": null,
+      "reviewer": null,
+      "requires_units": [
+        "001-base-validada"
+      ],
+      "enables_bolts": [],
+      "bolt_type": "ddd-construction-bolt",
+      "extra": true,
+      "gate_status": {
+        "G-EXTRA-ADR": "satisfied;own ADR-037/Q-C-63/64 approved beforeJava"
+      }
     }
   ],
   "coverage": [
@@ -5421,7 +5527,8 @@
       "adrs": [
         "ADR-033",
         "ADR-034",
-        "ADR-035"
+        "ADR-035",
+        "ADR-037"
       ],
       "components": [
         "config",
@@ -5432,22 +5539,24 @@
       ],
       "implementation_tasks": [
         "IMP-034",
-        "IMP-035"
+        "IMP-035",
+        "IMP-036"
       ],
       "tests": [
         "V-033",
-        "V-034"
+        "V-034",
+        "V-035"
       ]
     }
   ],
   "counts": {
     "requirements": 41,
-    "adrs": 30,
-    "implementation_tasks": 35,
-    "bolts": 35,
-    "stories": 35,
+    "adrs": 31,
+    "implementation_tasks": 36,
+    "bolts": 36,
+    "stories": 36,
     "units": 7,
-    "source_tasks": 34
+    "source_tasks": 35
   },
   "parameters": [
     [

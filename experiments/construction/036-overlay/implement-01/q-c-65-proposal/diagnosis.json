@@ -1,0 +1,40 @@
+{
+  "question": "Q-C-65",
+  "status": "PROPOSED_NOT_AUTHORIZED_NOT_APPLIED",
+  "path_outside_scope": "Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java",
+  "original_sha256": "e3d25c5a7be2a1421322d7c925e4f5dceccadc592a69a6fa2affc949bd9843e6",
+  "patch_sha256": "38ce68cd0a9446cdd4dd688590e0d21dec8ac4bb13f829c59103a5d220031182",
+  "apply_check_exit": 0,
+  "test": "D11aIncompatibleInputRejectsOnlyPeerWhileCliAndDiscoveryRemainUsable",
+  "failure_location": "Projeto/src/test/java/pt/uminho/esr/ott/app/OttApplicationTest.java:797",
+  "logs": [
+    {
+      "path": "experiments/construction/036-overlay/implement-01/regression-01/app-process-runs/cli-071f4e74-6743-4638-b850-21d63b791f66/process-2-2.log",
+      "sha256": "d3fdae896f66203c4f0a82e2f96fa61ac687f0db478cd3fd7bf38f506b679aa5",
+      "REQUIRED_DISCOVERY_MISSING": 1,
+      "NeighborUp": 1,
+      "NeighborDown": 1,
+      "DiscoveryAccepted": 0,
+      "DISCOVERY_CACHE_REJECTION": 0
+    },
+    {
+      "path": "experiments/construction/036-overlay/implement-01/regression-01/app-process-runs/cli-071f4e74-6743-4638-b850-21d63b791f66/process-1-1.log",
+      "sha256": "97a1b677e0d7e325849d84005b0e3e2c432d75b744bf70649ca0b0c2250400f7",
+      "REQUIRED_DISCOVERY_MISSING": 1,
+      "NeighborUp": 1,
+      "NeighborDown": 1,
+      "DiscoveryAccepted": 0,
+      "DISCOVERY_CACHE_REJECTION": 0
+    }
+  ],
+  "cause_of_this_failure": "The conjunction waits for DISCOVERY_CACHE_REJECTION without any confirmed ACTIVE loss. Logs show the negative HELLO_OK rejected, exactly one healthy NeighborUp and no qualifying NeighborDown before timeout. ADR-037 forbids the pre-loss query that used to produce this cache diagnostic.",
+  "historical_D11a_R17_original_refusal_cause": "not established by this diagnosis",
+  "failure_snapshot": {
+    "reason=REQUIRED_DISCOVERY_MISSING": 1,
+    "NeighborUp[": 1,
+    "NeighborDown[": 0,
+    "DiscoveryAccepted[": 0,
+    "DISCOVERY_CACHE_REJECTION": 0
+  },
+  "failure_snapshot_note": "XML captures N0 at timeout before resource cleanup. Archived full child logs additionally include final Down caused by cleanup (N0 SHUTDOWN; N1 transport after N0 exit), never a second ACTIVE adjacency."
+}

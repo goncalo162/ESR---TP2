@@ -920,3 +920,22 @@ Autorização adicional antes de aplicar,só U13,produção/outros testes intact
 U13 1/1,classe35/35,clean verify JDK21 1721/0/0/0.
 [Resultado/JAR porhash](../../experiments/construction/028-video/implement-u13-01/regression-01/result.json).
 Negativos/contratos/2s cleanup preservados;Implement por aprovar,sem Test/manual.
+
+## ADR-037 — Aprendizagem após perda confirmada de redundância (2026-12-03T12:08:23Z)
+
+- Estado: **Proposta**, não incorporada como aceite no ADD.
+- Bolt:036-overlay/IMP-036; drivers REQ-025.
+- [Decisão proposta](../bolts/036-overlay/adr-037-aprendizagem-pos-perda.md).
+- [APIs A01–A08 e resoluções Q-C-63/64](../bolts/036-overlay/adr-review.md).
+- Substituição parcial proposta só do momento de aprendizagem de ADR-034/035;
+  Q-C-20, admissão unilateral, wire/quotas/TTL/lifecycle preservados.
+- Q-C-63 e Q-C-64 pendentes; produção continua os dois caminhos previstos.
+- Ler quando alterar aprendizagem saudável/pós-perda, correlação da consulta,
+  watermark, DNS→dial ou provas de reparação em JVMs App reais.
+- G-EXTRA-ADR temporal depende de aprovação própria; nenhuma implementação autorizada.
+
+## ADR-037 — Aceite e incorporada antes de Java (2026-12-03T12:23:11Z)
+
+Decisão própria/A01–A08/Q-C-63/64 aprovadas e incorporadas no ADD/Design/docs07
+e índices derivados. Dois caminhos produção/seis testes, contratos aditivos
+limitados. G-EXTRA-ADR satisfeito para IMP-036, sem Test/manual/fecho autorizado.

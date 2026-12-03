@@ -274,7 +274,11 @@ def main():
                 require(by_parent.get(dep, set()) <= deps | {bid}, f"{bid}: lost TASK dependency {tid} -> {dep}")
         for uid in m["requires_units"]:
             require(uid in units and uid != m["unit"], f"{bid}: invalid unit gate")
-            require({k for k, v in bolts.items() if v["unit"] == uid} <= deps, f"{bid}: unit gate omits required bolts")
+            # Follow-up bolts created after a consumer closed do not alter its historical unit gate.
+            completed = m.get("completed") if m["status"] == "complete" else None
+            required = {k for k, v in bolts.items() if v["unit"] == uid
+                        and (completed is None or v["created"] <= completed)}
+            require(required <= deps, f"{bid}: unit gate omits required bolts")
         require(m["blocks"] == any(bolts.get(d, {}).get("status") != "complete" for d in m["requires_bolts"]),
                 f"{bid}: blocks flag mismatch")
     for tid, planned in manifest["task_to_bolts"].items():

@@ -1339,3 +1339,65 @@ Q-C-60 aceita: CatalogPolicy.REQUIRE_CATALOG conserva construtores/factories e t
 acrescentados exclusivamente. Apenas patcheslibrary-contract.patch/auxiliary.patch
 de test-diagnosis-01/proposal. RevisãoADR-036/ADD/Design/contratos/índices
 formalizada antes da aplicação. Histórico preservado;somente Implement.
+
+<a id="imp036-learning-contract"></a>
+## IMP-036 — contrato temporal aprovado de aprendizagem
+
+ADR-037/A01–A08/Q-C-61/62/63/64 aprovadas. A aquisição de candidatos novos só
+começa após perda confirmada da Session ACTIVE corrente que reduza grau≥2→1,
+incluindo NODE_LEAVE remoto e excluindo shutdown local/callback antigo. Up0→1
+não abre crédito. Manager publica vista/autorização serial antes de efeitos;
+Discovery captura contexto imutável perdido/sobrevivente/instante na query nova.
+Apenas o sobrevivente exato fornece a resposta; requestId/hello/SourceKey/geração
+correntes, início real após a perda e prazo2 s. Sem promoção de consulta anterior.
+
+Janela enquanto persistir a mesma fonte única; fecha em redundância, isolamento,
+substituição ou shutdown. Fecho de política cancela só queries, sem up/retire do
+Peer, sem reset de watermark/cooldown e sem devolver ticket físico. Responder a
+QUERY não exige janela aberta nem cache recíproca. Manter TTL60 s desde início,
+refresh5 s, saída250 ms, entrada1 s/sessão, falha30 s, cache128×4,2+2 lógicos/4
+físicos e FIFO existentes. Guardar claims aceites até TTL, mesmo com fonte caída.
+
+Snapshot inteiro válido/correlacionado é aceito no protocolo antes de processar
+os filtros self/configurado/colisão/capacidade da cache. CandidateCache.accept
+continua void e pode guardar parte ou nenhuma entrada; watermark avança mesmo
+nesses casos. Replay/oldtoken/geração velha/autorização fechada não alteram a query
+nova, watermark ou TTL. Não exigir transação de claims nem alterar CandidateCache.
+
+Reusar a prova original de RepairAttempt e recovery.eligible no owner após DNS,
+imediatamente antes de reservar/submeter connect, sem aguardar tick. Só finalidade
+reparadora; reconexão configurada preservada. Não reiniciar TTL/orçamento10 s com
+DNS ou refresh. Socket já admitido continua físico até término; manter guardas
+HELLO/ACTIVE e barreiras/quotas/orçamento global de shutdown.
+
+### DiscoveryAccepted — observação local aprovada
+
+Evento aditivo de NeighborManager.Event, não mensagem de rede. Campos SourceKey,
+queryId,lostConnectionId,lossAtNanos,queryStartedNanos,learnedNanos,generation e
+availableCandidateIds. Lista copiada/imutável,≤63 IDs únicos válidos≤32 chars,
+sem endpoints/hosts/payloads. Emitir no owner após cache/watermark/query cometidos;
+IDs correspondem a prova da SourceKey/geração/queryStarted atual e estado AVAILABLE.
+Lista vazia não comprova aprendizagem. Uma emissão por snapshot aceito, sem log
+por frame/probe/amostra; Observer/Console.log existentes, sem fila/thread/CLI nova.
+Conservar construtores/projeções e tratamento fatal de Observer. Tamanho máximo
+com prefixo App≤MAX_LOG_CHARS4096; recusa/ausência do log não autoriza avançar ensaio.
+
+Nas JVMs App reais, aguardar evento novo e correlacionado ao Down/sobrevivente
+com alvo AVAILABLE antes da segunda morte; comparar tempos da mesma origem local.
+Sem sleep fixo ou inferência por vídeo. Migrações autorizadas em seis classes,
+incluindo monitorização, routing/RecoveryTest e integration/MultiStreamIntegrationTest,
+preservando asserções funcionais e todos os prazos. R17 inicial não ganha causa
+por esta alteração temporal. Test/manual/fecho ainda não autorizados.
+
+## Q-C-65 — exceção de teste autorizada antes da aplicação (2026-12-03T12:51:25Z)
+
+Acrescentado **app/OttApplicationTest.java**, nono caminho Java (2produção/7testes).
+Somente o patch exclusivo já apresentado em
+`experiments/construction/036-overlay/implement-01/q-c-65-proposal/resolution.patch`.
+D11a mantém handshake rejeitado, único Up saudável, neighbors/recovery/CLI/help,
+bootstrap parado, fecho e prazos. Não exigir cache rejection sem perda ACTIVE;
+acrescentar os dois oráculos negativos propostos. Não muda contrato de produção,
+protocolo, bibliotecas ou as outras seis classes. Negativos anteriores preservados.
+Aprovação só de âmbito/patch em Implement; Test/manual/fecho não autorizados.
+V-035 consolidado, manual humano antes de aprovar Test, revisão final/integração
+continuam pendentes; D11a histórico/R17/recusa original sem causa exata estabelecida.

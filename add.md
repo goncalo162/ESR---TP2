@@ -600,6 +600,19 @@ Aprovação explícita do utilizador registada em 2026-11-11T17:55:50Z: Design, 
 
 [Registo detalhado e substituição parcial](memory-bank/bolts/035-overlay-extra/adr-035-proposal.md); [revisão aprovada](memory-bank/bolts/035-overlay-extra/adr-review.md). ADR-035 Aceite substitui só as cláusulas identificadas de019/033/034. Aprovação registada em 2026-11-11T23:39:43Z; só Implement, parar antes de Test.
 
+<a id="adr-037"></a>
+### ADR-037 — Aprendizagem após perda confirmada de redundância
+
+- **Estado:** Aceite
+- **Contexto e drivers:** REQ-025/IMP-036 adiam a aquisição de candidatos até uma perda corrente reduzir o grau direto ACTIVE de pelo menos dois para um. As ADR-034/035 descrevem aprendizagem anterior às falhas; a substituição é apenas temporal. APIs reais A01–A08 conferidas e Q-C-61/62/63/64 aprovadas pelo utilizador.
+- **Decisão:** Contexto local imutável de perda/sobrevivente no owner; consultas novas correlacionadas após a perda e refresh limitado enquanto a mesma Session for a única ACTIVE. Fechar autorização em redundância, isolamento, substituição ou shutdown sem resetar Peer/watermark nem retirar claims válidos. Preservar watermark de snapshot validado com filtros da cache, TTL original e reservas físicas. Reusar recovery.eligible após DNS e imediatamente antes de connect, só para reparação. Acrescentar DiscoveryAccepted local, imutável e limitado, após commit, com IDs efetivamente AVAILABLE; lista vazia não comprova aprendizagem. Produção em NeighborManager/NeighborDiscovery e seis testes autorizados, sem App/codec/transporte novos.
+- **Alternativas rejeitadas:** Aprendizagem saudável/pré-perda contraria o novo limiar; recriar Peer resetaria watermark; transação estrita da cache amplia âmbito sem necessidade; nova CLI/App/owner/fila/transporte, sleeps e inferência por vídeo não satisfazem a prova correlacionada. Uma única consulta por perda foi rejeitada pela recomendação Q-C-62 aprovada.
+- **Consequências, riscos e trade-offs:** A aprendizagem depende de uma resposta válida entre as mortes e respeita quotas/cooldown; falta de prova mantém isolamento explícito. Q-C-20, protocolo e admissão cooperativa de ADR-035 preservados. Substituição parcial do momento temporal de ADR-034/035; relatórios antigos/negativos intactos. G-EXTRA-ADR temporal satisfeito apenas para IMP-036; somente Implement autorizado, com V-035/D01–D24, regressões pertinentes/JDK21, manual humano antes de aprovar Test, revisão final e integração futuros.
+- **Impacto:** Dois ficheiros de produção overlay e seis testes diretamente afetados; TASK-035/IMP-036.
+- **Como validar:** V-035/D01–D24, V-033/V-034 pertinentes, regressão JDK21, V-ADD e manual humano antes de aprovar Test.
+
+[Decisão aceite](memory-bank/bolts/036-overlay/adr-037-aprendizagem-pos-perda.md); [A01–A08](memory-bank/bolts/036-overlay/adr-review.md). Aprovação explícita 2026-12-03T12:23:11Z; parar antes de Test.
+
 ## 6. Modelo de dados e contratos
 
 ### 6.1. Entidades e invariantes
@@ -838,8 +851,8 @@ publicar ou contactar pessoas por inferência deste plano. Sem forçar históric
 ## 8. Guia de implementação por dependências
 
 A sequência é topológica, não numérica de bolt. Conservam-se os 18 IDs e
-acrescentam-se 15 na base original. EXTRA-01 acrescenta dois incrementos, IMP-034/035:
-**35 IMP, 35 bolts, 35 histórias, sete unidades**.
+acrescentam-se 15 na base original. EXTRA-01 acrescentou IMP-034/035. A correção
+pós-fecho IMP-036 eleva o plano a **36 IMP, 36 bolts, 36 histórias, sete unidades**.
 TASK-032 precede TASK-006. TASK-020/025/026/031 são compostas; o pai só fecha
 quando todas as partes, critérios originais, revisão e integração estiverem feitos.
 
@@ -1019,6 +1032,26 @@ sem sockets/estado parcial; regressão de configuração/codec/transporte preser
   - [x] Callbacks antigos e reparações concorrentes ou assimétricas não apagam ligações novas nem ultrapassam os limites.
   - [x] Sem candidatos aprendidos válidos, manter estado explícito de isolamento e tentativas limitadas.
   - [x] V-034, regressão atual e ensaio de controlo executados com evidência. A prova de vídeo fica ligada à integração futura de routing e streaming.
+
+<a id="imp-036"></a>
+### IMP-036 — Corrigir o momento de aprendizagem de candidatos do overlay
+
+- **Descrição/entrega:** Aprender candidatos novos apenas após uma perda confirmada reduzir o número de vizinhos diretos `ACTIVE` de pelo menos dois para um. O sobrevivente fornece o snapshot pela sessão atual. A reparação autónoma continua a exigir zero `ACTIVE`.
+- **Fase/unidade/tamanho:** PHASE-02, correção planeada depois do fecho de EXTRA-01, unidade 002-overlay, M.
+- **Bolt/origem:** [036-overlay](memory-bank/bolts/036-overlay/bolt.md), [TASK-035](docs/tasks/PHASE-02/TASK-035.md) e [especificação de origem](memory-bank/intents/001-ott-streaming/units/002-overlay/aprendizagem-tardia-de-candidatos-a-reparacao.md).
+- **Ficheiros:** `overlay/NeighborManager.java`, `overlay/NeighborDiscovery.java`, `overlay/NeighborDiscoveryTest.java`, `overlay/NeighborManagerTest.java`, `overlay/OverlayRecoveryTest.java`, `overlay/OverlayNodeMonitoringTest.java`, `routing/RecoveryTest.java`, `integration/MultiStreamIntegrationTest.java`, `app/OttApplicationTest.java` (exceção Q-C-65), `docs/07-API-AND-INTERFACES.md`. Evidência e auxiliares de validação em `experiments/construction/036-overlay/`; sem alteração a produção fora dos dois caminhos.
+- **Exceção de âmbito Q-C-65:** Autorizada explicitamente em 2026-12-03T12:51:25Z antes da alteração: nono caminho Java apenas de teste, OttApplicationTest.java, patch exclusivo experiments/construction/036-overlay/implement-01/q-c-65-proposal/resolution.patch. Produção permanece em dois caminhos; demais testes/asserções/prazos/negativos preservados. D11a não pode exigir aprendizagem antes da perda. Só Implement; sem Test/manual/fecho/commits/push.
+- **Dependências:** IMP-035 (035-overlay-extra), que depende de IMP-034 (034-overlay-extra). Correção posterior às entregas existentes, sem criar um pré-requisito retroativo para outros incrementos.
+- **ADR:** ADR-034, ADR-035 e ADR-037 Aceite. Q-C-61/62/63/64 e revisão A01–A08 aprovadas; substituição apenas temporal, Q-C-20 e protocolo preservados.
+- **REQ/NFR/CON/INT:** REQ-025.
+- **Testes exigidos:** V-035. Exercitar a transição de grau local, aprendizagem entre perdas, admissão após isolamento, validade antes do dial e regressões V-033/V-034 nos dois grafos e com bootstrap parado.
+- **Gates:** G-EXTRA-ADR satisfeito para IMP-036 pela aprovação própria de ADR-037/A01–A08/Q-C-63/64; só Implement autorizado.
+- **Critérios de aceitação:**
+
+  - [ ] Antes de uma perda confirmada que deixe exatamente um vizinho direto ACTIVE, o nó não aprende candidatos a novas adjacências, mesmo quando arranca com apenas um vizinho.
+  - [ ] Após a perda elegível, apenas o vizinho ACTIVE sobrevivente pode fornecer candidatos, através de uma consulta nova e correlacionada. Aprender o candidato não inicia reparação.
+  - [ ] Quando perde o último vizinho ACTIVE, o nó pode usar o candidato válido pelo IMP-035. Informação ausente, expirada, conflitante ou obsoleta não provoca dial inválido, incluindo expiração durante a resolução.
+  - [ ] V-035 demonstra os dois grafos com bootstrap parado, aprendizagem entre as mortes, reparação única em isolamento e sessões saudáveis preservadas. Preservar as garantias dos V-033 e V-034, os limites e o protocolo existente.
 
 <a id="imp-007"></a>
 ### IMP-007 — Medir RTT e detetar falhas TCP
@@ -1972,7 +2005,7 @@ derivado do ADD para verificação, não uma segunda arquitetura. Teste na matri
 **Por cobrir documentalmente: nenhuma entrada.** Implementação/provas continuam
 pendentes nos gates: cobertura de plano não significa conformidade técnica.
 
-| REQ-025 | Extra | ADR-033, ADR-034, ADR-035 | config, overlay, app, protocol, transport | IMP-034, IMP-035 | V-033, V-034 |
+| REQ-025 | Extra | ADR-033, ADR-034, ADR-035, ADR-037 | config, overlay, app, protocol, transport | IMP-034, IMP-035, IMP-036 | V-033, V-034, V-035 |
 
 ## 13. Questões em aberto e changelog
 

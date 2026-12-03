@@ -314,6 +314,10 @@ IMP-034 aprende candidatos por divulgação dos vizinhos diretos. IMP-035 repara
 **Bolt:** 035-overlay-extra. **Ficheiro:** [007-reparar-vizinhancas-com-candidatos-aprendidos](intents/001-ott-streaming/units/002-overlay/stories/007-reparar-vizinhancas-com-candidatos-aprendidos.md).
 Usa a cache aprendida de IMP-034 para reparar a overlay.
 
+## 002-overlay/008-aprender-candidatos-apos-perda-de-redundancia.md ✅ GENERATED
+
+**Tarefa** IMP-036 / TASK-035. **Estado** planned. Aprender através do único vizinho direto `ACTIVE` após perda confirmada de redundância. [História](intents/001-ott-streaming/units/002-overlay/stories/008-aprender-candidatos-apos-perda-de-redundancia.md) · [Bolt 036-overlay](bolts/036-overlay/bolt.md)
+
 ## IMP-007 — Model v2 preparado para aprovação
 
 Registo em 2026-11-12T14:27:02Z. Base 3dedf007f52f43f53eaf254bef7c25e35f986e5a, main,
@@ -776,3 +780,33 @@ usa dois streams. Sem alegar vídeo,GUI,CORE ou medição de desempenho.
 Doze bolts complete,23 planned,nenhum em execução.007-arvores apenas
 desimpedido; PHASE-04 e restantes fases não iniciadas. Commits e push autorizados;
 o resultado de publicação só será declarado após execução e conferência remota.
+
+## Seguimento IMP-036 iniciado apenas em Model — 2026-12-03T11:26:54Z
+
+[História008](intents/001-ott-streaming/units/002-overlay/stories/008-aprender-candidatos-apos-perda-de-redundancia.md)
+continua planned/implemented=false; [036-overlay](bolts/036-overlay/bolt.md)
+in-progress/current_stage=model. [Modelo para revisão](bolts/036-overlay/ddd-01-domain-model.md),
+Q-C-61/62 propostas; sem aprovação de Model/Design/ADR/Implement/Test.
+Unidade002-overlay in-progress pelo seguimento; fechos anteriores preservados.
+25bolts complete,1in-progress,10planned. Sem Java/testes/Maven/commits/push/outro IMP.
+
+## IMP-036 — Model aprovado; Design pendente de revisão (2026-12-03T11:47:26Z)
+
+[036-overlay](bolts/036-overlay/bolt.md) in-progress/current_stage=design;
+stages_completed=[model],completed=null. História008 permanece planned/implemented=false.
+[Design](bolts/036-overlay/ddd-02-technical-design.md), Model/Q-C-61/62 aprovados,
+Design/ADR/Implement/Test não aprovados. LOCAL-01 resolvida por patch exclusivo
+com V-ADD real0 erros, sem alterar corpos/estados de fechos históricos.25bolts
+complete,1in-progress,10planned;014-core só desimpedido, não iniciado.
+V-035/M01–M24/D01–D24, regressões, manual humano, revisão final e integração
+futuros; G-EXTRA-ADR temporal pendente antes deImplement. Sem Java/build/commits/push.
+
+## IMP-036 — revisão ADR A01–A08 preparada (2026-12-03T12:08:23Z)
+
+[Revisão](bolts/036-overlay/adr-review.md), [ADR-037 Proposta](bolts/036-overlay/adr-037-aprendizagem-pos-perda.md).
+Model/Design aprovados;036 emADR,stages_completed=[model,design],completed=null.
+História008 planned/implemented=false. Q-C-63/64 e G-EXTRA-ADR pendentes;
+LOCAL-01 validada resolvida. Mantidos dois caminhos de produção; três testes
+adicionais e evento local limitado apenas propostos. Nenhum Java/teste alterado.
+V-035/D01–D24 e regressões/manual/revisão final/integração futuros.
+Sem Implement, fecho,commits,push,outro IMP ou gate externo adicional.

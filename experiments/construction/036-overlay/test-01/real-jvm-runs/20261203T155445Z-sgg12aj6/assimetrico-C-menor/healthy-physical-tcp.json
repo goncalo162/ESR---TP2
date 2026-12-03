@@ -1,0 +1,61 @@
+{
+  "method": "per-PID /proc FD inode and TCP established tuple correlation",
+  "nodes": {
+    "S": {
+      "pid": 2021552,
+      "start_identity": "1890608",
+      "network_namespace": "net:[4026531840]",
+      "socket_fds": {
+        "7": "12940913",
+        "8": "12940920",
+        "11": "12935072"
+      },
+      "established_owned": [
+        {
+          "inode": "12935072",
+          "family": "tcp6",
+          "endpoints": [
+            "127.0.0.1:40779",
+            "127.0.0.1:60360"
+          ]
+        }
+      ]
+    },
+    "R1": {
+      "pid": 2021598,
+      "start_identity": "1890627",
+      "network_namespace": "net:[4026531840]",
+      "socket_fds": {
+        "7": "12946595",
+        "8": "12949482",
+        "11": "12939929",
+        "12": "12940934"
+      },
+      "established_owned": [
+        {
+          "inode": "12939929",
+          "family": "tcp6",
+          "endpoints": [
+            "127.0.0.1:40779",
+            "127.0.0.1:60360"
+          ]
+        },
+        {
+          "inode": "12940934",
+          "family": "tcp6",
+          "endpoints": [
+            "127.0.0.1:53406",
+            "127.0.0.1:58359"
+          ]
+        }
+      ]
+    }
+  },
+  "matching_connections": [
+    [
+      "127.0.0.1:40779",
+      "127.0.0.1:60360"
+    ]
+  ],
+  "ss_is_diagnostic_only": true
+}
