@@ -1,5 +1,15 @@
 # Bolts Construction alinhados com o ADD
 
+## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
+
+O utilizador confirmou a validação final do pacote e autorizou o fecho.
+Versão `9336b391be717752c59a5ab09e5d8c188511d4b3` integrada por fast-forward em `main` local. O arquivo Git da
+base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
+2001 ficheiros de evidência. V-ADD passou com zero erros. Test e V-035/D01–D24
+estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
+O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
+e 10 planeados. [Registo de fecho](../memory-bank/bolts/036-overlay/closure-walkthrough.md)
+
 ## IMP-036 — revisão ADR com Q-C-63/64 propostas (2026-12-03T12:08:23Z)
 
 [Revisão A01–A08](../memory-bank/bolts/036-overlay/adr-review.md).

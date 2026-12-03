@@ -67,7 +67,7 @@ Arquitetura e critérios normativos no [ADD](../../../../../add.md). Esta unidad
 
 - [x] [006-reconstruir-vizinhancas-apos-falhas](stories/006-reconstruir-vizinhancas-apos-falhas.md) → [034-overlay-extra](../../../../bolts/034-overlay-extra/bolt.md); IMP-034 (extra A, aprendizagem).
 - [x] [007-reparar-vizinhancas-com-candidatos-aprendidos](stories/007-reparar-vizinhancas-com-candidatos-aprendidos.md) → [035-overlay-extra](../../../../bolts/035-overlay-extra/bolt.md); IMP-035 (extra B, reparação).
-- [ ] [008-aprender-candidatos-apos-perda-de-redundancia](stories/008-aprender-candidatos-apos-perda-de-redundancia.md) → [036-overlay](../../../../bolts/036-overlay/bolt.md); IMP-036 (M), correção planeada depois do fecho da unidade. [Especificação](aprendizagem-tardia-de-candidatos-a-reparacao.md)
+- [x] [008-aprender-candidatos-apos-perda-de-redundancia](stories/008-aprender-candidatos-apos-perda-de-redundancia.md) → [036-overlay](../../../../bolts/036-overlay/bolt.md); IMP-036 (M), correção concluída depois do fecho da unidade. [Especificação](aprendizagem-tardia-de-candidatos-a-reparacao.md)
 
 ## Dependências e critérios de fecho
 
@@ -518,3 +518,13 @@ fontes/POM intactos, nenhum Java alterado; javap/leitura estática não são tes
 R17/recusa original sem causa exata. Sem Implement, fecho, commits, push ou
 outro IMP; nenhum gate externo novo.036 emADR,stages_completed=[model,design],
 completed=null,história008 planned/implemented=false.25complete,1in-progress,10planned.
+
+## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
+
+O utilizador confirmou a validação final do pacote e autorizou o fecho.
+Versão `9336b391be717752c59a5ab09e5d8c188511d4b3` integrada por fast-forward em `main` local. O arquivo Git da
+base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
+2001 ficheiros de evidência. V-ADD passou com zero erros. Test e V-035/D01–D24
+estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
+O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
+e 10 planeados. [Registo de fecho](../../../../bolts/036-overlay/closure-walkthrough.md)

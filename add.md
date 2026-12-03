@@ -1046,12 +1046,13 @@ sem sockets/estado parcial; regressão de configuração/codec/transporte preser
 - **REQ/NFR/CON/INT:** REQ-025.
 - **Testes exigidos:** V-035. Exercitar a transição de grau local, aprendizagem entre perdas, admissão após isolamento, validade antes do dial e regressões V-033/V-034 nos dois grafos e com bootstrap parado.
 - **Gates:** G-EXTRA-ADR satisfeito para IMP-036 pela aprovação própria de ADR-037/A01–A08/Q-C-63/64; só Implement autorizado.
+- **Estado de execução:** DONE. V-035 aprovado e versão revista integrada em `main` local. [Registo de fecho](memory-bank/bolts/036-overlay/closure-walkthrough.md)
 - **Critérios de aceitação:**
 
-  - [ ] Antes de uma perda confirmada que deixe exatamente um vizinho direto ACTIVE, o nó não aprende candidatos a novas adjacências, mesmo quando arranca com apenas um vizinho.
-  - [ ] Após a perda elegível, apenas o vizinho ACTIVE sobrevivente pode fornecer candidatos, através de uma consulta nova e correlacionada. Aprender o candidato não inicia reparação.
-  - [ ] Quando perde o último vizinho ACTIVE, o nó pode usar o candidato válido pelo IMP-035. Informação ausente, expirada, conflitante ou obsoleta não provoca dial inválido, incluindo expiração durante a resolução.
-  - [ ] V-035 demonstra os dois grafos com bootstrap parado, aprendizagem entre as mortes, reparação única em isolamento e sessões saudáveis preservadas. Preservar as garantias dos V-033 e V-034, os limites e o protocolo existente.
+  - [x] Antes de uma perda confirmada que deixe exatamente um vizinho direto ACTIVE, o nó não aprende candidatos a novas adjacências, mesmo quando arranca com apenas um vizinho.
+  - [x] Após a perda elegível, apenas o vizinho ACTIVE sobrevivente pode fornecer candidatos, através de uma consulta nova e correlacionada. Aprender o candidato não inicia reparação.
+  - [x] Quando perde o último vizinho ACTIVE, o nó pode usar o candidato válido pelo IMP-035. Informação ausente, expirada, conflitante ou obsoleta não provoca dial inválido, incluindo expiração durante a resolução.
+  - [x] V-035 demonstra os dois grafos com bootstrap parado, aprendizagem entre as mortes, reparação única em isolamento e sessões saudáveis preservadas. Preservar as garantias dos V-033 e V-034, os limites e o protocolo existente.
 
 <a id="imp-007"></a>
 ### IMP-007 — Medir RTT e detetar falhas TCP

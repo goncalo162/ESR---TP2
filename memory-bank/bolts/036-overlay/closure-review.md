@@ -1,9 +1,13 @@
 ---
 bolt: 036-overlay
 created: "2026-12-03T16:02:49Z"
-status: pending-final-review
+status: archived-after-closure
 ---
-# IMP-036 — pacote de fecho para revisão final
+# IMP-036 — pacote preparado para revisão final
+
+O fecho foi autorizado após a validação do utilizador e a integração em `main`
+local foi verificada. As pendências abaixo descrevem o momento da preparação.
+[Estado de fecho](closure-walkthrough.md)
 
 Implement, Test e V-035/D01–D24 foram aprovados pelo utilizador. O ensaio pessoal
 de Luis confirmou as nove etapas. O bolt permanece `in-progress` e DONE depende

@@ -4,7 +4,7 @@
 
 - ID: TASK-035
 - Fase: PHASE-02, correção planeada depois do fecho de EXTRA-01.
-- Estado: IN PROGRESS
+- Estado: DONE
 - Dependências: [TASK-034](TASK-034.md), que depende da aprendizagem implementada na [TASK-033](TASK-033.md).
 - Fonte: [REQ-025](../../../specs.md#req-025), [IMP-036](../../../add.md#imp-036) e [especificação de origem](../../../memory-bank/intents/001-ott-streaming/units/002-overlay/aprendizagem-tardia-de-candidatos-a-reparacao.md).
 
@@ -197,3 +197,13 @@ As causas históricas de D11a, R17 e recusa original de Play continuam por estab
 As cinco etapas estão aprovadas. A revisão final e a integração da versão revista
 continuam pendentes. Bolt `in-progress`, `current_stage: test`, `completed: null`.
 [Relatório Test](../../../memory-bank/bolts/036-overlay/ddd-03-test-report.md) · [Pacote de revisão](../../../memory-bank/bolts/036-overlay/closure-review.md)
+
+## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
+
+O utilizador confirmou a validação final do pacote e autorizou o fecho.
+Versão `9336b391be717752c59a5ab09e5d8c188511d4b3` integrada por fast-forward em `main` local. O arquivo Git da
+base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
+2001 ficheiros de evidência. V-ADD passou com zero erros. Test e V-035/D01–D24
+estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
+O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
+e 10 planeados. [Registo de fecho](../../../memory-bank/bolts/036-overlay/closure-walkthrough.md)

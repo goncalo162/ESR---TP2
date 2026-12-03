@@ -9,7 +9,8 @@ accepted: "2026-12-03T16:02:49Z"
 
 Implement, incluindo o patch exclusivo Q-C-65, foi aprovado pelo utilizador.
 O utilizador aprovou Test e V-035/D01–D24 após a repetição pessoal dos dois grafos
-por Luis. Revisão final e integração da versão revista continuam pendentes.
+por Luis. O utilizador confirmou a validação final e autorizou o fecho após a
+conferência do pacote. [Fecho e integração local](closure-walkthrough.md)
 
 1. A regressão JDK21 da versão aprovada executou **1736 testes, zero falhas,
    erros e ignorados**, em 33 XML. D11a e os 54 testes da classe passaram. Fixámos
@@ -61,7 +62,5 @@ a regressão anterior com D11a falhado e os restantes relatórios históricos fo
 preservados. As causas das falhas históricas de D11a, R17 e da recusa original de
 Play continuam por estabelecer.
 
-A revisão técnica final e a integração da versão revista continuam obrigatórias
-para DONE. G-EXTRA-ADR está satisfeito e LOCAL-01 resolvida. O bolt permanece
-`in-progress`, com as cinco etapas aprovadas e `completed: null`.
-[Pacote de revisão final](closure-review.md)
+A aceitação final e a integração local estão registadas no fecho do IMP-036.
+G-EXTRA-ADR satisfeito e LOCAL-01 resolvida. [Fecho](closure-walkthrough.md)

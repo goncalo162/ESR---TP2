@@ -1,5 +1,15 @@
 # Progresso do projeto
 
+## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
+
+O utilizador confirmou a validação final do pacote e autorizou o fecho.
+Versão `9336b391be717752c59a5ab09e5d8c188511d4b3` integrada por fast-forward em `main` local. O arquivo Git da
+base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
+2001 ficheiros de evidência. V-ADD passou com zero erros. Test e V-035/D01–D24
+estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
+O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
+e 10 planeados. [Registo de fecho](../memory-bank/bolts/036-overlay/closure-walkthrough.md)
+
 ## IMP-036 — Test aprovado e fecho preparado (2026-12-03T16:02:49Z)
 
 O utilizador aprovou Test e V-035/D01–D24. Luis confirmou as nove etapas pessoais
@@ -913,7 +923,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-009](tasks/PHASE-02/TASK-009.md) | Preparar evidência do primeiro marco intermédio | TASK-008 | DONE | V-009 técnico aceite em Test, dispensa Q-C-15, revisão final confirmada e integração em main. [Evidência](../memory-bank/bolts/004-overlay/test-walkthrough.md) |
 | [TASK-033 — Extra A](tasks/PHASE-02/TASK-033.md) | Aprender candidatos através dos vizinhos | TASK-009 | DONE | V-033: 1065 testes; manual Luis/53 checks; Test e revisão técnica aceites; integração em main local f650be0 |
 | [TASK-034 — Extra B](tasks/PHASE-02/TASK-034.md) | Reparar ligações com a cache aprendida | TASK-033 | DONE | V-034/1113 testes; manual Luis66/SIGKILL real; Test/aceitação final e integração em main comprovados |
-| [TASK-035 — Correção pós-fecho](tasks/PHASE-02/TASK-035.md) | Aprender candidatos após perda de redundância | TASK-034 | TODO | V-035 planeado no [036-overlay](../memory-bank/bolts/036-overlay/bolt.md) |
+| [TASK-035 — Correção pós-fecho](tasks/PHASE-02/TASK-035.md) | Aprender candidatos após perda de redundância | TASK-034 | DONE | V-035 aprovado, manual 9/9 e integração em `main` local. [Fecho](../memory-bank/bolts/036-overlay/closure-walkthrough.md) |
 | [TASK-010](tasks/PHASE-03/TASK-010.md) | Medir RTT e publicar falhas de vizinhança | TASK-007, TASK-008, TASK-009, TASK-034 | DONE | Fechado; Test1176/manual Francisco/revisão Fillmore e integração f990503 cumpridos |
 | [TASK-011](tasks/PHASE-03/TASK-011.md) | Modelar candidatos, custos e snapshots por stream | TASK-003, TASK-010 | DONE | [V-011/Test1211,manual Luis43,revisão final e integração3b7aa74](../memory-bank/bolts/021-rotas/closure-walkthrough.md) |
 | [TASK-012](tasks/PHASE-03/TASK-012.md) | Difundir anúncios e construir catálogo e rotas | TASK-007, TASK-010, TASK-011 | DONE | [V-012/Test1256,manual Luis53,revisão Denji e integração](../memory-bank/bolts/006-rotas/closure-walkthrough.md) |

@@ -33,7 +33,7 @@ RF-001, RF-002, RF-003, RF-004, RNF-003, RNF-004, RNF-005, RC-007, RP-006, RP-00
 
 TASK-005 (DONE) → TASK-032 → TASK-006 → TASK-007 → TASK-008 → TASK-009 → TASK-033 → TASK-034 (EXTRA-01). Esta ordem é segura; não iniciar a fase seguinte antes de cumprir o gate desta fase. A estrutura permite trabalho independente dentro da fase se as dependências explícitas estiverem concluídas e o progresso ficar coerente.
 
-A [TASK-035](../tasks/PHASE-02/TASK-035.md) está planeada como seguimento pós-fecho da aprendizagem do overlay. Depende de TASK-034 e tem validação própria V-035.
+A [TASK-035](../tasks/PHASE-02/TASK-035.md) foi concluída como seguimento pós-fecho da aprendizagem do overlay. A validação V-035 foi aprovada e a versão foi integrada em `main` local.
 
 ## 7. Dependências
 
@@ -227,3 +227,13 @@ fontes/POM intactos, nenhum Java alterado; javap/leitura estática não são tes
 R17/recusa original sem causa exata. Sem Implement, fecho, commits, push ou
 outro IMP; nenhum gate externo novo.036 emADR,stages_completed=[model,design],
 completed=null,história008 planned/implemented=false.25complete,1in-progress,10planned.
+
+## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
+
+O utilizador confirmou a validação final do pacote e autorizou o fecho.
+Versão `9336b391be717752c59a5ab09e5d8c188511d4b3` integrada por fast-forward em `main` local. O arquivo Git da
+base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
+2001 ficheiros de evidência. V-ADD passou com zero erros. Test e V-035/D01–D24
+estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
+O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
+e 10 planeados. [Registo de fecho](../../memory-bank/bolts/036-overlay/closure-walkthrough.md)

@@ -3,13 +3,13 @@ id: "036-overlay"
 unit: "002-overlay"
 intent: "001-ott-streaming"
 type: "ddd-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["008-aprender-candidatos-apos-perda-de-redundancia"]
 created: "2026-12-03T11:08:53Z"
-updated: "2026-12-03T16:02:49Z"
+updated: "2026-12-03T16:13:38Z"
 started: "2026-12-03T11:18:51Z"
-completed: null
-current_stage: "test"
+completed: "2026-12-03T16:13:38Z"
+current_stage: null
 stages_completed: [{"name":"model","completed":"2026-12-03T11:38:28Z","artifact":"ddd-01-domain-model.md"},{"name":"design","completed":"2026-12-03T11:51:18Z","artifact":"ddd-02-technical-design.md"},{"name":"adr","completed":"2026-12-03T12:23:11Z","artifact":"adr-review.md"},{"name":"implement","completed":"2026-12-03T15:52:07Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-03T16:02:49Z","artifact":"ddd-03-test-report.md"}]
 requires_bolts: ["035-overlay-extra"]
 enables_bolts: []
@@ -267,3 +267,13 @@ As causas históricas de D11a, R17 e recusa original de Play continuam por estab
 As cinco etapas estão aprovadas. A revisão final e a integração da versão revista
 continuam pendentes. Bolt `in-progress`, `current_stage: test`, `completed: null`.
 [Relatório Test](ddd-03-test-report.md) · [Pacote de revisão](closure-review.md)
+
+## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
+
+O utilizador confirmou a validação final do pacote e autorizou o fecho.
+Versão `9336b391be717752c59a5ab09e5d8c188511d4b3` integrada por fast-forward em `main` local. O arquivo Git da
+base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
+2001 ficheiros de evidência. V-ADD passou com zero erros. Test e V-035/D01–D24
+estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
+O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
+e 10 planeados. [Registo de fecho](closure-walkthrough.md)
