@@ -5,7 +5,7 @@
 - ID: TASK-025
 - Fase: [PHASE-06 — Integração e avaliação em CORE](../../phases/PHASE-06-CORE-VALIDATION.md)
 - Prioridade: P0
-- Estado: TODO
+- Estado: IN PROGRESS
 - Responsável: [Waheed](../../team/WAHEED.md).
 - Revisor: [Denji](../../team/DENJI.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-024](../PHASE-05/TASK-024.md).
@@ -72,3 +72,20 @@ Todos os critérios acima satisfeitos, dependências verificadas, falhas relevan
 Executar esta tarefa numa unidade de trabalho; se surgir decisão que afete tarefas seguintes, registá-la antes de avançar. Não alargar o objetivo para compensar uma dependência incompleta.
 
 Na retoma de sessão, seguir [o guia](../../AI-IMPLEMENTATION-GUIDE.md). Se houver bloqueio real, registar causa, condição de desbloqueio e próxima ação; não inventar comportamento para contornar obrigação do enunciado.
+
+## Implement do 014-core — 2026-12-03T16:55:59Z
+
+A parte A tem perfis e [guia de sessão](../../../experiments/scenario-1/environment.md)
+com mapa estático, arranque normal e apresentação. As verificações locais de
+Implement estão no [walkthrough](../../../memory-bank/bolts/014-core/implementation-walkthrough.md).
+
+## Test e fecho do 014-core — 2026-12-03T17:20:25Z
+
+Na sessão CORE 1, o ensaio automático verificou o mapa e os cinco processos,
+observou frames apresentados em C1 e C2 e confirmou o fecho das cinco JVMs.
+Luis confirmou o teste positivo e revisto após a repetição pessoal e autorizou
+o fecho de Test, V-025-A, G-CORE e G-GUI. `014-core`/IMP-024 está concluído e
+integrado localmente; V-025-B continua por executar no 029-core. A TASK-025
+mantém-se IN PROGRESS até V-025-B e à revisão do pai.
+[Resultados e limitações](../../../memory-bank/bolts/014-core/test-walkthrough.md) ·
+[Fecho do bolt](../../../memory-bank/bolts/014-core/closure-walkthrough.md)

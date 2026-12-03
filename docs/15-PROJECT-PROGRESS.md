@@ -1,5 +1,32 @@
 # Progresso do projeto
 
+## IMP-024 — 014-core concluído (2026-12-03T17:20:25Z)
+
+Test/V-025-A, G-CORE e G-GUI foram confirmados por Luis após a repetição
+pessoal. O bolt `014-core` e IMP-024 estão completos, integrados localmente em
+`main` na versão revista `bb5e684`; 69 hashes foram conferidos. A TASK-025
+continua IN PROGRESS até V-025-B, no 029-core, e a revisão do pai.
+[Fecho e evidência](../memory-bank/bolts/014-core/closure-walkthrough.md)
+
+## IMP-024 — Test do 014-core em sessão CORE real (2026-12-03T17:09:22Z)
+
+No cenário 1, o ensaio automático verificou arranque e fecho de cinco JVMs,
+ligações S–R, R–C1 e R–C2 e apresentação de frames em duas janelas X11. A
+sessão CORE continua aberta com novos processos para a verificação pessoal
+de V-025-A, G-CORE e G-GUI. Test e TASK-025 continuam em curso. V-025-B,
+revisão humana e integração continuam pendentes.
+[Resultados e roteiro pessoal](../memory-bank/bolts/014-core/test-walkthrough.md)
+
+## IMP-024 — Implement do 014-core para revisão (2026-12-03T16:55:59Z)
+
+Perfis do cenário 1, mapa e guia de arranque normal preparados. A apresentação
+usa o canvas CORE, terminais dos relays e janela do cliente, com filtro apenas
+na vista de consola. Cinco perfis aceites localmente pelo JAR fixado em JDK21,
+13 hashes conferidos. Sessão CORE real, V-025-A, G-CORE e G-GUI continuam pendentes.
+O 014-core fica em Implement. A TASK-025 continua em curso.
+[Walkthrough](../memory-bank/bolts/014-core/implementation-walkthrough.md)
+
+
 ## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
 
 O utilizador confirmou a validação final do pacote e autorizou o fecho.
@@ -806,7 +833,7 @@ Retoma e evidência: `memory-bank/demonstrations/DEMO-001-checkpoint-phase04/HAN
 PHASE-01–04 DONE e PHASE-05–07 TODO mantidos.
 
 
-Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06–07 e TASK-025–031 continuam TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
+Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06 IN PROGRESS: TASK-025 IN PROGRESS, TASK-026–028 TODO; PHASE-07 e TASK-029–031 TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
 
 **Utilizador da distribuição histórica:** [Fillmore](team/FILLMORE.md). Nesta revisão de IMP-002, o utilizador/revisor humano é Luis. TASK-006 está concluída após TASK-032, com revisão atribuída a Waheed confirmada pelo utilizador. TASK-007 está DONE após Test/manual humano, revisão final de Denji aprovada e integração local em main (8db7b78). Na TASK-005, Fillmore é o revisor atribuído e Waheed o responsável previsto na distribuição.
 
@@ -833,7 +860,7 @@ Handoff da distribuição (27-10-2026, base 2e58ef5): criados quatro Markdown em
 
 ## Fases
 
-Estado atual: PHASE-01–04 DONE; PHASE-05 IN PROGRESS; PHASE-06–07 TODO. Os relatos datados seguintes preservam a sequência histórica.
+Estado atual: PHASE-01–04 DONE; PHASE-05 e PHASE-06 IN PROGRESS; PHASE-07 TODO. Os relatos datados seguintes preservam a sequência histórica.
 
 ### Histórico dos fechos anteriores
 
@@ -904,7 +931,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [PHASE-03](phases/PHASE-03-ROUTING.md) | TASK-010–TASK-013 | DONE | PHASE-02 DONE |
 | [PHASE-04](phases/PHASE-04-FLOW-MANAGEMENT.md) | TASK-014–TASK-018 | DONE — TASK-014–018, manual/Test/Waheed, coordenação e integração confirmados; regressão atual 1459/0/0/0 | PHASE-03 DONE |
 | [PHASE-05](phases/PHASE-05-STREAMING.md) | TASK-019–TASK-024 | IN PROGRESS — TASK-019/020/021/024 DONE; TASK-022 IN PROGRESS; TASK-023 TODO | PHASE-04 DONE |
-| [PHASE-06](phases/PHASE-06-CORE-VALIDATION.md) | TASK-025–TASK-028 | TODO | PHASE-05 DONE |
+| [PHASE-06](phases/PHASE-06-CORE-VALIDATION.md) | TASK-025–TASK-028 | IN PROGRESS | PHASE-05 DONE |
 | [PHASE-07](phases/PHASE-07-DELIVERY.md) | TASK-029–TASK-031 | TODO | PHASE-06 DONE |
 
 ## Tarefas
@@ -939,7 +966,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-022](tasks/PHASE-05/TASK-022.md) | Reconstituir frames com buffers e prazo limitados | TASK-019, TASK-021 | IN PROGRESS | Implement para revisão; F01–F20:40/40; V-022 consolidado pendente |
 | [TASK-023](tasks/PHASE-05/TASK-023.md) | Apresentar catálogo e vídeo numa janela Swing | TASK-012, TASK-022 | TODO | V-023: NÃO EXECUTADO |
 | [TASK-024](tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | DONE | V-024/Test global aprovado; I23/G-GUI 9/9; 1721/0/0/0, 33 XML; Waheed; integrada localmente em main 2867c0d |
-| [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | TODO | V-025: NÃO EXECUTADO |
+| [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | IN PROGRESS | 014-core/IMP-024 DONE; V-025-A, G-CORE e G-GUI aceites. V-025-B por executar no 029-core; revisão do pai pendente |
 | [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | TODO | V-026: NÃO EXECUTADO |
 | [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | TODO | V-027: NÃO EXECUTADO |
 | [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | TODO | V-028: NÃO EXECUTADO |
@@ -954,7 +981,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | Recurso MJPEG e preparação dos quatro conteúdos | TASK-020 / TASK-030 | Perfil/hash docente confirmados; preparar B/C/D e verificar redistribuição | Acesso/formato confirmados em TASK-002; gates futuros de preparação/entrega |
 | Instruções docentes adicionais sobre áudio/texto ou compatibilidade de protocolo | H-01/H-10 | Utilizador respondeu sem indicações adicionais conhecidas | Hipóteses mantidas, sem confirmação formal docente |
 | Datas/conteúdo das duas avaliações | TASK-009 / TASK-018 | Informação docente e roteiro alinhado | Pendente |
-| Runtime/GUI/volumes CORE | TASK-025 | Verificação no ambiente real | Pendente |
+| Runtime/GUI/volumes CORE | TASK-025 | Verificação no ambiente real | Verificado e confirmado por Luis em 014-core; V-025-B continua pendente |
 | Turno, grupo e prazo | TASK-030 / TASK-031 | Informação real fornecida pela equipa | Pendente |
 | Upload Blackboard | TASK-031 | Confirmação humana depois de artefactos validados | Não realizado |
 

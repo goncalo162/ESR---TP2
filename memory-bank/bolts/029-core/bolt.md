@@ -6,7 +6,7 @@ type: "simple-construction-bolt"
 status: "planned"
 stories: ["005-medir-partilha-no-cenario-de-quatro-nos"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-11-02T15:36:48Z"
+updated: "2026-12-03T17:24:41Z"
 started: null
 completed: null
 current_stage: null
@@ -14,7 +14,7 @@ stages_completed: []
 requires_bolts: ["014-core", "028-video"]
 enables_bolts: ["015-core"]
 requires_units: ["005-video"]
-blocks: true
+blocks: false
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2

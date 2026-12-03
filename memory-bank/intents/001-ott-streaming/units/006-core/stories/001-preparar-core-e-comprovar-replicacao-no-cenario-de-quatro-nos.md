@@ -2,7 +2,7 @@
 id: "001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos"
 unit: "006-core"
 intent: "001-ott-streaming"
-status: "planned"
+status: "complete"
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-025"]
@@ -11,6 +11,7 @@ requirements: ["CON-001", "INT-001", "INT-002", "NFR-004", "REQ-011", "REQ-020",
 adr_ids: ["ADR-001", "ADR-008", "ADR-011", "ADR-024"]
 bolt: "014-core"
 size: "M"
+implemented: true
 ---
 # História — Preparar ambiente e mapa CORE
 
@@ -22,9 +23,9 @@ A tarefa normativa é [IMP-024](../../../../../../add.md#imp-024); o bolt só or
 
 ## Critérios de aceitação
 
-- [ ] JDK/JAR/volumes/display verificados em sessão CORE real.
-- [ ] Mapa S/R/C1/C2 e bootstrap, IPs/interfaces/portas e rotas IP documentados; advertised UDP pertence ao nó.
-- [ ] Perfis válidos e reachability confirmada sem substituir o XML por defeito.
+- [x] JDK/JAR/volumes/display verificados em sessão CORE real.
+- [x] Mapa S/R/C1/C2 e bootstrap, IPs/interfaces/portas e rotas IP documentados; advertised UDP pertence ao nó.
+- [x] Perfis válidos e reachability confirmada sem substituir o XML por defeito.
 
 ## Testes
 

@@ -3,13 +3,13 @@ id: "014-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos"]
 created: "2026-11-02T15:02:08Z"
-updated: "2026-12-03T17:17:54Z"
+updated: "2026-12-03T17:20:25Z"
 started: "2026-12-03T16:40:43Z"
-completed: null
-current_stage: "test"
+completed: "2026-12-03T17:20:25Z"
+current_stage: null
 stages_completed: [{"name":"plan","completed":"2026-12-03T16:51:44Z","artifact":"implementation-plan.md"},{"name":"implement","completed":"2026-12-03T17:01:20Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-03T17:17:54Z","artifact":"test-walkthrough.md"}]
 requires_bolts: ["028-video"]
 enables_bolts: ["029-core"]
@@ -41,7 +41,7 @@ Ler [IMP-024](../../../add.md#imp-024) e as ADR aí indicadas antes de qualquer 
 
 ## História, dependências e gates
 
-- [ ] [001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos](../../intents/001-ott-streaming/units/006-core/stories/001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos.md).
+- [x] [001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos](../../intents/001-ott-streaming/units/006-core/stories/001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos.md).
 - Dependências: [028-video](../028-video/bolt.md).
 - Unidade: [006-core](../../intents/001-ott-streaming/units/006-core/unit-brief.md).
 - Gates: G-CORE, G-GUI.
@@ -78,3 +78,9 @@ Configuração e filtro verificados localmente. Implement aprovado em 2026-12-03
 Arranque, apresentação de frames e fecho observados em sessão real. Luis
 repetiu o ensaio, confirmou o resultado positivo e revisto e autorizou o fecho.
 [Resultados e limitações](test-walkthrough.md)
+
+## Fecho — 2026-12-03T17:20:25Z
+
+Test e IMP-024 concluídos com V-025-A, G-CORE e G-GUI aceites. Versão revista
+integrada e hashes conferidos em `main` local. TASK-025/B continua por executar.
+[Registo de fecho](closure-walkthrough.md)

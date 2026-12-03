@@ -23,7 +23,7 @@ Arquitetura e critérios normativos no [ADD](../../../../../add.md). Esta unidad
 
 ## Histórias e bolts
 
-- [ ] [001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos](stories/001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos.md) → [014-core](../../../../bolts/014-core/bolt.md); IMP-024 (M).
+- [x] [001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos](stories/001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos.md) → [014-core](../../../../bolts/014-core/bolt.md); IMP-024 (M).
 - [ ] [005-medir-partilha-no-cenario-de-quatro-nos](stories/005-medir-partilha-no-cenario-de-quatro-nos.md) → [029-core](../../../../bolts/029-core/bolt.md); IMP-025 (M).
 - [ ] [002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos](stories/002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos.md) → [015-core](../../../../bolts/015-core/bolt.md); IMP-026 (M).
 - [ ] [006-medir-adaptacao-por-rtt-e-estabilidade](stories/006-medir-adaptacao-por-rtt-e-estabilidade.md) → [030-core](../../../../bolts/030-core/bolt.md); IMP-027 (M).
