@@ -1,0 +1,10 @@
+# Construction — 006-core
+
+- **2026-12-03T16:40:43Z** — `014-core` iniciado em Plan. O âmbito de IMP-024 é a preparação do cenário 1.
+- Plan de `014-core` preparado para revisão, com modo de apresentação no canvas e nos terminais CORE. O atraso de `030-core` e o roteiro de `032-entrega` ficaram como notas para as etapas futuras. A extensão CORE de V-035 em `015-core` foi apresentada como proposta. Nenhum ensaio CORE foi executado nesta etapa.
+- **2026-12-03T16:47:46Z** — Plan de `014-core` revisto e reapresentado. O roteiro do `032-entrega` acompanha o arranque e a operação normal, com logs de observação. O `030-core` mantém a alteração de atraso como ensaio técnico. A ampliação proposta para `015-core` fica como ensaio técnico separado de V-026-A.
+- **2026-12-03T16:51:44Z** — O utilizador aprovou o Plan revisto de `014-core` e autorizou apenas Implement. V-025-A, G-CORE e G-GUI aguardam a sessão real.
+- **2026-12-03T16:55:59Z** — Implement de `014-core` reapresentado. Cinco perfis aceites pelo JAR fixado em JDK21, 13 hashes conferidos e filtro de apresentação verificado. V-025-A, G-CORE e G-GUI aguardam Test em CORE real.
+- **2026-12-03T17:01:20Z** — O utilizador aprovou Implement de `014-core`, incluindo os cinco comandos de arranque corrigidos, e autorizou apenas Test. A aprovação de Test depende da observação pessoal em CORE.
+- **2026-12-03T17:09:22Z** — CORE 1 com cenário 1. O ensaio automático registou preflight, cinco JVMs READY, frames em duas janelas X11 e cinco pares de códigos de saída zero. A sessão mantém uma nova execução interativa para a observação de Luis. V-025-A, G-CORE e G-GUI aguardam confirmação pessoal. [Resultados](../../../../bolts/014-core/test-walkthrough.md)
+- **2026-12-03T17:17:54Z** — Luis confirmou o ensaio pessoal positivo e revisto e autorizou o fecho de Test e do bolt. V-025-A, G-CORE e G-GUI aceites. Cinco saídas Java/awk zero. A primeira recusa de Play em C1 ficou registada, com causa desconhecida. [Confirmação e resultados](../../../../bolts/014-core/test-walkthrough.md)

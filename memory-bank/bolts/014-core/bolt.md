@@ -3,14 +3,14 @@ id: "014-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "planned"
+status: "in-progress"
 stories: ["001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos"]
 created: "2026-11-02T15:02:08Z"
-updated: "2026-11-02T15:36:48Z"
-started: null
+updated: "2026-12-03T17:17:54Z"
+started: "2026-12-03T16:40:43Z"
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: "test"
+stages_completed: [{"name":"plan","completed":"2026-12-03T16:51:44Z","artifact":"implementation-plan.md"},{"name":"implement","completed":"2026-12-03T17:01:20Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-03T17:17:54Z","artifact":"test-walkthrough.md"}]
 requires_bolts: ["028-video"]
 enables_bolts: ["029-core"]
 requires_units: ["005-video"]
@@ -48,22 +48,33 @@ Ler [IMP-024](../../../add.md#imp-024) e as ADR aí indicadas antes de qualquer 
 
 ## Etapas e validação
 
-1. [ ] **plan** → `implementation-plan.md`; validar a etapa contra IMP-024 e as ADR do ADD.
-2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-024 e as ADR do ADD.
-3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-024 e as ADR do ADD.
+1. [x] **plan** → `implementation-plan.md`; validar a etapa contra IMP-024 e as ADR do ADD.
+2. [x] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-024 e as ADR do ADD.
+3. [x] **test** → [test-walkthrough.md](test-walkthrough.md). Confirmação pessoal registada.
 
 Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.
 
 ## Critérios de aceitação
 
-- [ ] JDK/JAR/volumes/display verificados em sessão CORE real.
-- [ ] Mapa S/R/C1/C2 e bootstrap, IPs/interfaces/portas e rotas IP documentados; advertised UDP pertence ao nó.
-- [ ] Perfis válidos e reachability confirmada sem substituir o XML por defeito.
+- [x] JDK/JAR/volumes/display verificados em sessão CORE real.
+- [x] Mapa S/R/C1/C2 e bootstrap, IPs/interfaces/portas e rotas IP documentados; advertised UDP pertence ao nó.
+- [x] Perfis válidos e reachability confirmada sem substituir o XML por defeito.
 
 ## Evidência e fecho
 
 - Testes: V-025-A, detalhados no ADD; guardar comandos, ambiente, resultados e limites.
 - Outputs e ficheiros: consultar [IMP-024](../../../add.md#imp-024).
-- Prova futura: `experiments/construction/014-core/` e relatório local do bolt.
+- Prova de Test: [relatório local](test-walkthrough.md) e `experiments/construction/014-core/test-01/`.
 - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
 - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
+
+## Implement para revisão — 2026-12-03T16:55:59Z
+
+[Walkthrough](implementation-walkthrough.md) e [guia de sessão](../../../experiments/scenario-1/environment.md).
+Configuração e filtro verificados localmente. Implement aprovado em 2026-12-03T17:01:20Z.
+
+## Test em CORE — 2026-12-03T17:09:22Z
+
+Arranque, apresentação de frames e fecho observados em sessão real. Luis
+repetiu o ensaio, confirmou o resultado positivo e revisto e autorizou o fecho.
+[Resultados e limitações](test-walkthrough.md)
