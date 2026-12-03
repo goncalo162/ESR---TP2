@@ -67,3 +67,46 @@ Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/
 - Prova futura: `experiments/construction/015-core/` e relatório local do bolt.
 - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
 - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
+
+## Proposta de ensaio adicional V-035 no CORE
+
+Ampliação proposta de IMP-026 para um **ensaio técnico separado da apresentação**.
+Acrescentar a V-026-A uma extensão CORE de V-035/D22 e explicitar a dependência da
+versão integrada com IMP-036. A proposta usa os perfis e a evidência nos caminhos
+`experiments/scenario-2/config/` e `experiments/scenario-2/failures/`. Reutiliza o
+JAR, o XML e a observabilidade existentes. A integração desta ampliação no ADD e
+nos índices fica pendente de aprovação. Os ensaios originais de V-026-A mantêm-se.
+[IMP-026](../../../add.md#imp-026) · [V-035 aceite](../036-overlay/ddd-03-test-report.md)
+
+Reutilizar `cenario2.xml` com BOOT e S no Servidor, R2/R3 em Router2/Router3 e C1
+no Cliente1. Router1 continua como trânsito IP. O processo C2 fica fora deste
+perfil específico para que o anúncio do relay sobrevivente exponha só o destino
+esperado. Configurar S–R2–C1 / S–R3–C1, sem vizinhança inicial S–C1, e verificar
+alcançabilidade IP entre S e C1 com os routers CORE em funcionamento.
+
+1. Estabilizar os dois ramos, iniciar Play uma vez em C1 e guardar stream, época,
+   consumidor, movimento na janela gráfica, progressão dos contadores e sessões
+   iniciais. Terminar BOOT com `quit` e confirmar que o respetivo listener fechou.
+2. Matar a JVM relay do ramo escolhido pelo PID e perfil conferidos, preservando
+   o router IP. Confirmar o `NeighborDown` corrente, apenas o outro relay ACTIVE
+   e aceitação nova em ambos os extremos, S em C1 e C1 em S. Correlacionar
+   `DiscoveryAccepted` com `lostConnectionId`, `queryId`, `SourceKey`, geração e
+   instante da consulta posterior ao Down. Dar até 12 s para observar a barreira.
+   Lista vazia ou ausência de aceitação do alvo impedem a segunda morte. Antes
+   dela, não pode haver reparação S↔C1.
+3. Matar a segunda JVM com a prova ainda dentro do TTL original de 60 s. Verificar
+   último Down, `RepairStarted` em isolamento com a mesma proveniência e uma
+   única aresta S↔C1 ACTIVE. Confirmar que BOOT está parado, os routers IP
+   continuam vivos e S/C1 mantêm PID e instância.
+4. Sem novo Play, verificar imagem em movimento, `authorityValid=true`,
+   `PLAYING`, mesma stream, época e consumidor e aumento de `frames` e
+   `presented` após a confirmação da aresta. Reportar separadamente a reparação
+   de overlay e a retoma gráfica, incluindo o instante do primeiro avanço
+   observado e a precisão da amostragem.
+5. Repetir três vezes em Test, com sessão limpa. Janela proposta de 30 s após a
+   segunda morte para observar convergência e retoma, com amostragem prevista a
+   cada segundo. Reportar a meta inicial de recuperação de 10 s do ADD à parte
+   do resultado nessa janela e preservar falhas.
+
+O ensaio técnico continua por executar. Na apresentação, estes eventos só são
+observados nos logs existentes se ocorrerem durante a operação normal.

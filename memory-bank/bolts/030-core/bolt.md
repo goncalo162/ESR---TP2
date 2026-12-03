@@ -67,3 +67,46 @@ Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/
 - Prova futura: `experiments/construction/030-core/` e relatório local do bolt.
 - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
 - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
+
+## Preparação do ensaio técnico de atraso
+
+Nota para o futuro Plan de IMP-027. A alteração de atraso pertence a V-026-B,
+numa sessão de ensaio separada do roteiro da apresentação. Usar a sessão em execução de `cenario2.xml`
+e um perfil com duas alternativas para a mesma stream, S–R2–C1 e S–R3–C1.
+Antes de escolher o ponto de injeção, mapear ambos os caminhos IP de ida e volta.
+Candidatos no XML são Router1 `eth1` ↔ Router2 `eth1` em `10.0.2.0/24` e
+Router1 `eth2` ↔ Router3 `eth1` em `10.0.3.0/24`. Validar a direção e a exclusividade
+com `ip route get` e observação do tráfego. A alternativa pode atravessar um link
+partilhado. Nesse caso, procurar uma perna que afete apenas o ramo visado dentro
+do mesmo XML, ou registar a limitação antes de propor outra bancada.
+[XML do cenário 2](../../../CORE/topologies/cenario2.xml)
+
+1. Fixar uma condição A onde R2 seja o parent confirmado. Registar atraso por
+   direção, valores medidos e UUID da stream. Usar a opção `Configure` do link
+   na sessão CORE em execução. Confirmar a unidade mostrada pelo formulário e
+   manter perda, largura de banda e jitter. Como ponto de partida do ensaio,
+   experimentar 25 ms por sentido de degradação adicional no ramo de R2,
+   calibrar em sessão de treino e fixar o valor para as repetições. Comprovar
+   o efeito real e guardar a reposição dos valores originais. [Editor de links do CORE](https://coreemu.github.io/core/tutorials/tutorial1.html#editing-a-link)
+2. Com a stream a tocar e sem reiniciar JVM, aplicar a condição B de forma a
+   favorecer R3. Confirmar `ACTIVE` e sondas saudáveis. Os defaults a reconferir
+   no perfil são sonda de 1 s, timeout de 1 s, melhoria 20%, três observações
+   distintas e permanência mínima de 5 s no caminho confirmado. Esperar as
+   observações e o ACK, sem escolher o atraso para derrubar a sessão. Se houver
+   `NeighborDown`, a amostra é de recuperação, não um sucesso de adaptação.
+3. Observar `metrics` nos terminais de R2/R3 para as suas sessões com S, e em C1
+   para as suas sessões com os relays. `METRIC.ewmaMicros` é o RTT suavizado
+   daquele vizinho. `METRIC.costMicros` é custo local e pode ser diferente do
+   RTT. Em C1, `routes` / `ROUTE_CANDIDATE.costMicros` mostra custo acumulado por
+   candidato e respetivo caminho. A projeção `ROUTE selected` é uma seleção
+   de catálogo (`snapshotOnly=true`), por isso a troca efetiva exige
+   `ROUTE_SWITCH phase=SUCCESS`, correlacionada com STARTED pelo `operation`,
+   parent/revisão anterior e novo. FAILURE ou só STARTED não significam troca.
+   `trace <UUID>` e `video` complementam a observação do percurso e dos frames.
+4. Medir atraso aplicado → efeito no RTT → mudança de custo → início/confirmação,
+   com instantes de observação definidos, continuidade visual e intervalo entre
+   os frames observados. Repor condição A após o ensaio. V-026-B conserva três
+   repetições, fases estáveis, ruído perto do limiar e caso de falha TCP separado.
+
+Os comandos da App e o editor de links existentes são suficientes para preparar
+este ensaio. Os resultados continuam pendentes de Test e do preflight real.

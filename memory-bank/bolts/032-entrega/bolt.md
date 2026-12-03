@@ -67,3 +67,22 @@ Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/
 - Prova futura: `experiments/construction/032-entrega/` e relatório local do bolt.
 - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
 - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
+
+## Esboço de roteiro cronometrado
+
+Material para o futuro V-031-A. Janela estimada de 12 minutos, a ajustar ao tempo
+oficial. Preparar a sessão CORE com o canvas visível, os terminais dos relays
+abertos e a janela de C1 à vista. Fixar a versão e os artefactos apresentados.
+
+| Tempo | Demonstração e prova a mostrar |
+| --- | --- |
+| 00:00–02:00 | Identificar versão e papéis na topologia. Distinguir ligações IP e vizinhanças overlay. |
+| 02:00–05:00 | Mostrar o arranque normal, da prontidão dos processos e das sessões `ACTIVE` até à seleção no catálogo. |
+| 05:00–08:00 | Mostrar vídeo na janela do cliente. Usar os terminais dos relays para explicar o estado observado, com logs curtos e legíveis. |
+| 08:00–10:30 | Explicar o percurso e os critérios de integração com os snapshots e evidências aceites disponíveis. |
+| 10:30–12:00 | Concluir decisões, limites, versão e artefactos. Reserva para transições ou um recorte real identificado como gravação. |
+
+A apresentação acompanha a operação normal. Alterações de atraso, mortes de
+relays e trocas forçadas ficam nos ensaios técnicos dos bolts CORE. Se a operação
+apresentada tiver uma ocorrência espontânea, consultar os logs existentes e dizer
+o que se observou. [Modo de apresentação](../014-core/implementation-plan.md)
