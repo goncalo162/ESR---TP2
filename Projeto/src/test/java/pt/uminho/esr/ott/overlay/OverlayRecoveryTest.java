@@ -31,6 +31,7 @@ class OverlayRecoveryTest {
     }
 
     static void learn(Fixture f,FakeChannel relay,UUID remote,String target)throws Exception {
+        f.enableLearning();
         f.timers.advance(NeighborDiscovery.TICK);f.pump();var q=relay.extraWrites.getLast();
         assertEquals(MessageType.DISCOVERY_QUERY,q.type());var payload=(DiscoveryMessage.Query)q.payload();
         f.message(relay,new ControlMessage(MessageType.DISCOVERY_SNAPSHOT,q.requestId(),"R",remote,
@@ -160,8 +161,8 @@ class OverlayRecoveryTest {
 
     @Test @org.junit.jupiter.api.Timeout(20) void D03_realTcpLearnsBeforeFailureAndFormsSCOnSameSurvivors()throws Exception {
         try(var g=new NeighborDiscoveryTest.Graph(false)) {
-            g.start();g.bootstrap.close();until(()->g.learned("C","S")&&g.learned("S","C"));
-            g.lose("R1");until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R2"))&&g.nodes.get("S").snapshot().keySet().equals(Set.of("R2")));
+            g.start();g.bootstrap.close();assertFalse(g.learned("C","S"));assertFalse(g.learned("S","C"));
+            g.lose("R1");until(()->g.learned("C","S")&&g.learned("S","C"));until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R2"))&&g.nodes.get("S").snapshot().keySet().equals(Set.of("R2")));
             assertFalse(g.nodes.get("C").snapshot().containsKey("S"));g.lose("R2");
             until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("S"))&&g.nodes.get("S").snapshot().keySet().equals(Set.of("C")));
             assertFalse(g.nodes.get("C").start().toCompletableFuture().isCompletedExceptionally());assertFalse(g.nodes.get("S").start().toCompletableFuture().isCompletedExceptionally());
@@ -170,7 +171,8 @@ class OverlayRecoveryTest {
     @Test @org.junit.jupiter.api.Timeout(20) void D04_realTcpFormsR1CAndPreservesHealthySR1()throws Exception {
         try(var g=new NeighborDiscoveryTest.Graph(true)) {
             g.start();g.bootstrap.close();var healthy=g.nodes.get("S").snapshot().get("R1");
-            until(()->g.learned("C","R1")&&g.learned("R1","C"));g.lose("R2");
+            g.lose("R2");until(()->g.learned("C","R1"));
+            assertFalse(g.learned("R1","C"), "Admission does not require reciprocal learning");
             until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R3")));assertFalse(g.nodes.get("C").snapshot().containsKey("R1"));
             g.lose("R3");until(()->g.nodes.get("C").snapshot().keySet().equals(Set.of("R1"))&&g.nodes.get("R1").snapshot().keySet().equals(Set.of("S","C")));
             assertEquals(healthy,g.nodes.get("S").snapshot().get("R1"));
@@ -226,6 +228,7 @@ class OverlayRecoveryTest {
     @Test void D16_staleDiscoveryOnRepairedSessionPreservesQueryCacheAndConnection()throws Exception {
         for(String kind:List.of("token-snapshot","token-query","rejected-snapshot","rejected-query","generation","query"))try(var f=new Fixture("Z")) {
             f.ready("R");var remote=UUID.randomUUID();var c=repair(f,"A",remote,18000,true);var session=f.manager.snapshot().get("A");
+            f.enableLearning();
             f.timers.advance(NeighborDiscovery.TICK);f.pump();var first=c.extraWrites.getLast();
             var hello=((DiscoveryMessage.Query)first.payload()).helloRequestId();var candidate=endpoint("S",UUID.randomUUID(),18100);
             f.message(c,new ControlMessage(MessageType.DISCOVERY_SNAPSHOT,first.requestId(),"A",remote,
@@ -341,4 +344,31 @@ class OverlayRecoveryTest {
             assertDegreeWinner(f,healthy,configuredWins?"ZZ":"A",configuredWins?"A":"ZZ",configuredWins?extra:normal);
         }
     }
+    @Test
+    void M19_expiredProofAfterDnsNeverConnectsWithoutATick() throws Exception
+    {
+        try(var f = new Fixture("Z"))
+        {
+            f.ready("R");
+            var remote = UUID.randomUUID();
+            var relay = f.inbound("R", remote, true);
+            learn(f, relay, remote, "A");
+            var proof = f.manager.candidates();
+            f.pump();
+            long started = proof.toCompletableFuture().join().getFirst().sources().getFirst().queryStartedNanos();
+            f.clock.set(started + CandidateCache.TTL_NANOS - 500_000_000L);
+            lose(f, relay);
+            f.io.holdDns = true;
+            f.timers.advance(NeighborDiscovery.TICK);
+            f.pump();
+            var pending = List.copyOf(f.io.jobs.values()).getLast();
+            int before = f.io.dials.size();
+            f.clock.set(started + CandidateCache.TTL_NANOS);
+            pending.complete(java.net.InetAddress.getLoopbackAddress());
+            f.pump();
+            assertEquals(before, f.io.dials.size(), "Expired proof must not dial when DNS finishes before the tick");
+            assertTrue(f.manager.snapshot().isEmpty());
+        }
+    }
+
 }

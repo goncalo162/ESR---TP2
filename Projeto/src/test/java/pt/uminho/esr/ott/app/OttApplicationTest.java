@@ -794,11 +794,13 @@ class OttApplicationTest {
             }
             assertEquals(Set.of("N0","N1"),rejected);
             for(var child:List.of(a,b)) {
-                child.await(t->t.contains("REQUIRED_DISCOVERY_MISSING")&&t.contains("NeighborUp[")&&t.contains("DISCOVERY_CACHE_REJECTION"));
+                child.await(t->t.contains("REQUIRED_DISCOVERY_MISSING")&&t.contains("NeighborUp["));
                 long replies=child.text().lines().filter(l->l.contains("NEIGHBORS ")).count();child.send("neighbors");
                 child.await(t->t.lines().filter(l->l.contains("NEIGHBORS ")).count()>replies&&t.contains("state=ACTIVE"));
                 assertEquals(1,child.text().lines().filter(l->l.contains("NeighborUp[")).count());
                 child.send("recovery");child.await(t->t.contains("RECOVERY node=")&&t.contains("phase=ACTIVE"));
+                assertFalse(child.text().contains("DiscoveryAccepted["), "Initial single ACTIVE session has no learning authorization");
+                assertFalse(child.text().contains("DISCOVERY_CACHE_REJECTION"), "Rejected HELLO never constituted an ACTIVE loss");
                 assertFalse(child.text().contains("COMMAND_ERROR unknown command"));
                 assertFalse(child.text().contains("FATAL"));assertTrue(child.process.isAlive());
             }

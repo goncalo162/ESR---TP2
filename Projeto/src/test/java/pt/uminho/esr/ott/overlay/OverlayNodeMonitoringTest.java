@@ -193,11 +193,12 @@ class OverlayNodeMonitoringTest {
                 for (var node : nodes.values()) node.start();
                 for (var node : nodes.values()) node.start().toCompletableFuture().get(3, TimeUnit.SECONDS);
                 until(() -> nodes.entrySet().stream().allMatch(e -> e.getValue().snapshot().size() == graph.edges.get(e.getKey()).size()));
+                graph.bootstrap.close();
+                nodes.get("R1").close();
                 until(() -> nodes.get("C").candidates().toCompletableFuture().join().stream().anyMatch(c -> c.nodeId().equals("S"))
                         && nodes.get("S").candidates().toCompletableFuture().join().stream().anyMatch(c -> c.nodeId().equals("C")));
-                graph.bootstrap.close();
                 assertFalse(nodes.get("C").monitoringSnapshot().links().containsKey("S"), "candidate alone is not a session");
-                nodes.get("R1").close(); nodes.get("R2").close();
+                nodes.get("R2").close();
                 until(() -> nodes.get("C").snapshot().containsKey("S") && nodes.get("S").snapshot().containsKey("C"));
                 until(() -> nodes.get("C").monitoringSnapshot().links().containsKey("S")
                         && nodes.get("C").monitoringSnapshot().links().get("S").sampleCount() > 0);

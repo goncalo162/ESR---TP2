@@ -39,6 +39,10 @@ public final class NeighborDiscovery
 
         void diagnostic(Issue issue);
 
+        default void accepted(NeighborManager.DiscoveryAccepted event)
+        {
+        }
+
         default void recoveryTick(long now)
         {
         }
@@ -52,14 +56,30 @@ public final class NeighborDiscovery
     {
         final UUID id = UUID.randomUUID();
         final long started;
+        final LearningContext authorization;
 
 
 
         //* === Construtor === *
 
-        Query(long started)
+        Query(long started, LearningContext authorization)
         {
             this.started = started;
+            this.authorization = authorization;
+        }
+    }
+
+    static final class LearningContext
+    {
+        final CandidateCache.SourceKey lost, survivor;
+        final long lostAt;
+
+
+        LearningContext(CandidateCache.SourceKey lost, CandidateCache.SourceKey survivor, long lostAt)
+        {
+            this.lost = Objects.requireNonNull(lost);
+            this.survivor = Objects.requireNonNull(survivor);
+            this.lostAt = lostAt;
         }
     }
 
@@ -128,6 +148,7 @@ public final class NeighborDiscovery
     private boolean closed, globalSent;
     private long globalAt;
     private int cursor;
+    private LearningContext authorization;
 
 
 
@@ -220,6 +241,31 @@ public final class NeighborDiscovery
     {
         var p = peers.get(session.nodeId());
         return p != null && p.session.equals(session) ? p : null;
+    }
+
+    CandidateCache.SourceKey source(Neighbor.Session session)
+    {
+        var p = peer(session);
+        return p == null ? null : p.source;
+    }
+
+
+    void authorize(LearningContext context)
+    {
+        if(authorization == context)
+            return;
+        authorization = context;
+        for(var p : peers.values())
+            p.query = null;
+    }
+
+
+    private boolean authorized(Peer p)
+    {
+        if(!current(p) || authorization == null || !p.source.equals(authorization.survivor))
+            return false;
+        var active = host.active();
+        return active.size() == 1 && p.session.equals(active.get(p.session.nodeId()));
     }
 
     private boolean identity(Peer p, String sender, UUID senderInstance, String recipient,
@@ -316,13 +362,20 @@ public final class NeighborDiscovery
             return;
         }
 
+        if(query.authorization != authorization || !authorized(p)
+                || query.started - authorization.lostAt <= 0)
+        {
+            diagnostic(Issue.STALE);
+            return;
+        }
+
         if(snapshot.generation() <= p.watermark)
         {
             diagnostic(Issue.STALE);
             return;
         }
 
-        if(now - query.started >= QUERY_BUDGET)
+        if(now - query.started < 0 || now - query.started >= QUERY_BUDGET)
         {
             fail(p, Issue.TIMEOUT);
             return;
@@ -343,6 +396,16 @@ public final class NeighborDiscovery
         p.watermark = snapshot.generation();
         p.query = null;
         p.eligibleAt = now + REFRESH;
+        var learned = cache.snapshot(now).stream()
+                .filter(c -> c.state() == CandidateCache.CandidateState.AVAILABLE
+                        && c.sources().stream().anyMatch(proof -> proof.source().equals(p.source)
+                                && proof.generation() == snapshot.generation()
+                                && proof.queryStartedNanos() == query.started))
+                .map(CandidateCache.CandidateView::nodeId).sorted().toList();
+        if(query.authorization == authorization && authorized(p))
+            host.accepted(new NeighborManager.DiscoveryAccepted(p.source, query.id,
+                    authorization.lost.connectionId(), authorization.lostAt, query.started, now,
+                    snapshot.generation(), learned));
     }
 
     private void respond(Peer p, ControlMessage query, long observedAt)
@@ -444,10 +507,11 @@ public final class NeighborDiscovery
             int index = (cursor + i) % count;
             var p = eligible.get(index);
 
-            if(p.query != null || now - p.eligibleAt < 0)
+            if(p.query != null || now - p.eligibleAt < 0 || !authorized(p)
+                    || now - authorization.lostAt <= 0)
                 continue;
 
-            var query = new Query(now);
+            var query = new Query(now, authorization);
             p.query = query;
             var message = new ControlMessage(MessageType.DISCOVERY_QUERY, query.id,
                     localId, instance,
@@ -511,6 +575,7 @@ public final class NeighborDiscovery
             return;
 
         closed = true;
+        authorization = null;
 
         if(tick != null)
         {

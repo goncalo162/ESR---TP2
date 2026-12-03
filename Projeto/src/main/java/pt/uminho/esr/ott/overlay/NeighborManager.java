@@ -62,6 +62,7 @@ public final class NeighborManager implements AutoCloseable {
         return shutdownView;
     }
     private void beginShutdown(int reason) {
+        learningAuthorization = null;
         if(recovery!=null)recovery.requestClose(0);
         if(learner!=null)learner.close();
         cancel(initialSlot); initialSlot = null;
@@ -119,7 +120,31 @@ public final class NeighborManager implements AutoCloseable {
         shutdownResult.complete(new ShutdownReport(attempts, notificationTimedOut));
     }
     public interface Observer { void onEvent(Event event); }
-    public sealed interface Event permits NeighborUp, NeighborDown, Received, Diagnostic, RepairStarted {}
+    public sealed interface Event permits NeighborUp, NeighborDown, Received, Diagnostic, RepairStarted, DiscoveryAccepted {}
+
+    public record DiscoveryAccepted(CandidateCache.SourceKey source, UUID queryId, UUID lostConnectionId,
+            long lossAtNanos, long queryStartedNanos, long learnedNanos, long generation,
+            List<String> availableCandidateIds) implements Event
+    {
+        public DiscoveryAccepted
+        {
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(queryId);
+            Objects.requireNonNull(lostConnectionId);
+            Objects.requireNonNull(availableCandidateIds);
+            if(availableCandidateIds.size() > 63 || generation <= 0
+                    || queryStartedNanos - lossAtNanos <= 0 || learnedNanos - queryStartedNanos < 0
+                    || learnedNanos - queryStartedNanos >= NeighborDiscovery.QUERY_BUDGET)
+                throw new IllegalArgumentException("Discovery observation bounds");
+            var unique = new HashSet<String>();
+            for(String id : availableCandidateIds)
+            {
+                if(id == null || !id.matches("[A-Za-z0-9_-]{1,32}") || !unique.add(id))
+                    throw new IllegalArgumentException("Discovery candidate identity");
+            }
+            availableCandidateIds = List.copyOf(availableCandidateIds);
+        }
+    }
     /** One bounded provenance event per admitted local repair operation, never a cache dump. */
     public record RepairStarted(OverlayRecovery.RepairAttempt attempt) implements Event {
         public RepairStarted { Objects.requireNonNull(attempt); }
@@ -221,6 +246,7 @@ public final class NeighborManager implements AutoCloseable {
     private volatile Map<String, Neighbor> diagnosticView = Map.of();
     private volatile Map<String,PeerStatus> peerStatusView=Map.of();
     private NeighborDiscovery learner;
+    private NeighborDiscovery.LearningContext learningAuthorization;
     private OverlayRecovery recovery;
     private volatile OverlayRecovery.RecoveryStatus recoveryView=new OverlayRecovery.RecoveryStatus(OverlayRecovery.Phase.WAITING,OverlayRecovery.RecoveryReason.NONE,0,Optional.empty(),0);
     public OverlayRecovery.RecoveryStatus recoveryStatus(){return recoveryView;}
@@ -506,6 +532,12 @@ public final class NeighborManager implements AutoCloseable {
             }
             armConnectPhase(a);
             if (nativeDials.size() >= plan.options.maxConnections()) { attemptFailed(a, Reason.RESOURCE_LIMIT, null); return; }
+            long checkedAt = now();
+            if(a.repair != null && !recovery.eligible(a.repair, checkedAt))
+            {
+                rejectResolvedRepair(a, checkedAt);
+                return;
+            }
             nativeDials.put(a.id, a);
             io.network().connect(new InetSocketAddress(address, port)).whenComplete((ch, dialError) -> {
                 long observed = now();
@@ -513,6 +545,25 @@ public final class NeighborManager implements AutoCloseable {
                 if (!post(() -> dialResult(a, ch, dialError, observed)) && ch != null) ch.close();
             });
         }));
+    }
+
+    private void rejectResolvedRepair(Attempt a, long checkedAt)
+    {
+        if(recovery.isCurrent(a.repair))
+        {
+            if(!activeView.isEmpty())
+                recovery.maintain(checkedAt);
+            else
+            {
+                var reason = checkedAt - a.repair.selectedAtNanos() >= OverlayRecovery.TOTAL_BUDGET
+                        ? OverlayRecovery.RecoveryReason.TIMEOUT
+                        : checkedAt - a.repair.queryStartedNanos() < 0
+                                || checkedAt - a.repair.queryStartedNanos() >= a.repair.ttlNanos()
+                                ? OverlayRecovery.RecoveryReason.EXPIRED : OverlayRecovery.RecoveryReason.CONFLICT;
+                recovery.onAttemptTerminal(a.repair, reason);
+            }
+        }
+        attemptFailed(a, Reason.STALE, null);
     }
     private void dialResult(Attempt a, Channel ch, Throwable error, long observed) {
         if(a.repair!=null && live(a) && (expired(a.connectBegan,connectBudget()) || observed-a.connectBegan>=connectBudget())) {
@@ -745,6 +796,11 @@ public final class NeighborManager implements AutoCloseable {
             public void diagnostic(NeighborDiscovery.Issue issue) {
                 NeighborManager.this.diagnostic(Reason.valueOf("DISCOVERY_"+issue.name()),null,null,null);
             }
+            public void accepted(DiscoveryAccepted event)
+            {
+                if(!stopping.get() && !draining.get())
+                    emit(event);
+            }
         });
         recovery=new OverlayRecovery(plan.config,instance,clock,UUID::randomUUID,new OverlayRecovery.RecoveryPorts() {
             public Map<String,Neighbor.Session> active(){return activeView;}
@@ -865,7 +921,8 @@ public final class NeighborManager implements AutoCloseable {
         p.state = Neighbor.State.ACTIVE; p.base = 0; p.delay = 0;
         p.selected=3;p.capability=CapabilityState.ACTIVE_DISCOVERY;p.currentReason=Reason.STALE;p.lastConfirmed=null;
         learner.up(p.session,c.request);
-        publish();if(recovery!=null)recovery.onNeighborUp(p.session); emit(new NeighborUp(p.session)); drain(c);
+        publish(); updateLearningAuthorization(null, 0, Reason.STALE);
+        if(recovery!=null)recovery.onNeighborUp(p.session); emit(new NeighborUp(p.session)); drain(c);
     }
     private void retain(Context c, ControlMessage m, long at) {
         int b = Math.min(4, plan.options.queueCapacity());
@@ -895,18 +952,39 @@ public final class NeighborManager implements AutoCloseable {
         var p = c.peer;
         if (p != null && p.context == c) {
             var old = p.session;
+            int before = activeView.size();
+            var lost = old == null || learner == null ? null : learner.source(old);
             if(old!=null&&learner!=null)learner.down(old);
             if(reason!=Reason.REQUIRED_DISCOVERY_MISSING&&reason!=Reason.UNSUPPORTED_VERSION&&reason!=Reason.INVALID_HANDSHAKE) {
                 p.capability=CapabilityState.TEMPORARILY_UNAVAILABLE;p.currentReason=reason;
             }
             p.context = null; p.session = null; p.state = stopping.get() ? Neighbor.State.CLOSED : Neighbor.State.DISCONNECTED;
             if (c.attempt != null) retire(c.attempt);
-            publish(); if (old != null) {if(recovery!=null)recovery.onNeighborDown(old);emit(new NeighborDown(old, reason));}
+            publish(); updateLearningAuthorization(lost, before, reason);
+            if (old != null) {if(recovery!=null)recovery.onNeighborDown(old);emit(new NeighborDown(old, reason));}
             repairTerminal(c.attempt,reason);
             if (!stopping.get()) retry(p);
         } else if (c.bootstrap && c.attempt != null && live(c.attempt)) {
             retire(c.attempt); retryDiscovery();
         }
+    }
+
+    private void updateLearningAuthorization(CandidateCache.SourceKey lost, int before, Reason reason)
+    {
+        if(learner == null)
+            return;
+        if(stopping.get() || draining.get() || phase != Phase.READY || activeView.size() != 1)
+            learningAuthorization = null;
+        else
+        {
+            var session = activeView.values().iterator().next();
+            var survivor = learner.source(session);
+            if(lost != null && before >= 2 && reason != Reason.SHUTDOWN && survivor != null)
+                learningAuthorization = new NeighborDiscovery.LearningContext(lost, survivor, now());
+            else if(learningAuthorization != null && !learningAuthorization.survivor.equals(survivor))
+                learningAuthorization = null;
+        }
+        learner.authorize(learningAuthorization);
     }
     private void retire(Attempt a) {
         a.live = false; phaseSlotCancel(a);
@@ -968,6 +1046,7 @@ public final class NeighborManager implements AutoCloseable {
     }
     private void cleanup() {
         if (cleanupDone) return; cleanupDone = true;
+        learningAuthorization = null;
         if (phase != Phase.FAILED) phase = Phase.CLOSED;
         if (phase != Phase.FAILED && failure.get() != null) diagnostic(failure.get() instanceof RejectedExecutionException
                 ? Reason.RESOURCE_LIMIT : Reason.CONSUMER_FAILURE, null, null, null);

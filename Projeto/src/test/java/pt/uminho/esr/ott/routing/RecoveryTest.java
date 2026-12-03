@@ -1313,10 +1313,6 @@ class RecoveryTest
         {
             var source = graph.nodes.get("S");
             var consumer = graph.nodes.get("C");
-            tcpAwait(() -> consumer.manager.candidates().toCompletableFuture().join().stream()
-                    .anyMatch(candidate -> candidate.nodeId().equals("S"))
-                    && source.manager.candidates().toCompletableFuture().join().stream()
-                    .anyMatch(candidate -> candidate.nodeId().equals("C")));
             tcpAwait(() -> consumer.router.snapshot().routes().containsKey(A)
                     && consumer.router.snapshot().routes().get(A).knownUpstream().isPresent());
             var token = UUID.randomUUID();
@@ -1328,6 +1324,10 @@ class RecoveryTest
             graph.bootstrap.close();
             graph.stop(first);
             tcpAwait(() -> consumer.forwarding() != null && !consumer.forwarding().path().contains(first));
+            tcpAwait(() -> consumer.manager.candidates().toCompletableFuture().join().stream()
+                    .anyMatch(candidate -> candidate.nodeId().equals("S"))
+                    && source.manager.candidates().toCompletableFuture().join().stream()
+                    .anyMatch(candidate -> candidate.nodeId().equals("C")));
             graph.stop(second);
             tcpAwait(() -> consumer.manager.snapshot().containsKey("S") && source.manager.snapshot().containsKey("C"));
             tcpAwait(() -> consumer.forwarding() != null && consumer.forwarding().path().equals(List.of("S", "C")));

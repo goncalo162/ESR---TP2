@@ -28,6 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
 import pt.uminho.esr.ott.app.OttApplication;
 
@@ -104,8 +105,21 @@ class MultiStreamIntegrationTest
             String first = bench.video("C1", 1);
             String second = bench.video("C2", 3);
             bench.nodes.get("B").finish();
+            int firstCursor = bench.nodes.get("C1").lines.size();
+            int secondCursor = bench.nodes.get("C2").lines.size();
             bench.nodes.get("R1").kill();
             bench.nodes.get("R3").kill();
+            long learningBegan = System.nanoTime();
+            while(!acceptedAfterLoss(bench.nodes.get("C1").lines, firstCursor, "C1", "R1", "R2", "S1")
+                    || !acceptedAfterLoss(bench.nodes.get("C2").lines, secondCursor, "C2", "R3", "R4", "S2"))
+            {
+                assertTrue(System.nanoTime() - learningBegan < Duration.ofSeconds(15).toNanos(),
+                        () -> "No correlated candidate acceptance between relay deaths: "
+                                + bench.nodes.get("C1").lines + " / " + bench.nodes.get("C2").lines);
+                assertTrue(bench.nodes.get("C1").process.isAlive());
+                assertTrue(bench.nodes.get("C2").process.isAlive());
+                Thread.sleep(20);
+            }
             bench.video("C1", 1);
             bench.video("C2", 3);
             bench.nodes.get("R2").kill();
@@ -131,6 +145,80 @@ class MultiStreamIntegrationTest
 
 
     //* === Auxiliar === *
+
+    private static final Pattern ACCEPTED = Pattern.compile(
+            "DiscoveryAccepted\\[source=SourceKey\\[nodeId=([A-Za-z0-9_-]{1,32}), instanceId=([0-9a-f-]{36}), "
+                    + "connectionId=([0-9a-f-]{36}), helloRequestId=([0-9a-f-]{36})\\], queryId=([0-9a-f-]{36}), "
+                    + "lostConnectionId=([0-9a-f-]{36}), lossAtNanos=(-?[0-9]+), queryStartedNanos=(-?[0-9]+), "
+                    + "learnedNanos=(-?[0-9]+), generation=([0-9]+), availableCandidateIds=\\[([^\\]]*)\\]\\]");
+
+
+    private static boolean acceptedAfterLoss(List<String> lines, int cursor, String node,
+            String lost, String survivor, String target)
+    {
+        var snapshot = List.copyOf(lines);
+        for(int i = cursor; i < snapshot.size(); i++)
+        {
+            String line = snapshot.get(i);
+            if(!line.startsWith("EVENT node=" + node + " instance="))
+                continue;
+            var event = ACCEPTED.matcher(line);
+            if(!event.find() || !event.group(1).equals(survivor)
+                    || !List.of(event.group(11).split(", ")).contains(target))
+                continue;
+            long lossAt = Long.parseLong(event.group(7));
+            long started = Long.parseLong(event.group(8));
+            long learned = Long.parseLong(event.group(9));
+            if(started - lossAt <= 0 || learned - started < 0 || learned - started >= 2_000_000_000L
+                    || Long.parseLong(event.group(10)) <= 0)
+                continue;
+            String prefix = line.substring(0, line.indexOf("DiscoveryAccepted["));
+            String sourceSession = "NeighborUp[session=Session[nodeId=" + survivor + ", instanceId="
+                    + event.group(2) + ", connectionId=" + event.group(3) + ",";
+            String lostConnection = "connectionId=" + event.group(6) + ",";
+            boolean sourceSeen = false, lossSeen = false;
+            for(int j = 0; j < i; j++)
+            {
+                String previous = snapshot.get(j);
+                if(previous.startsWith(prefix + sourceSession))
+                    sourceSeen = true;
+                if(j >= cursor && previous.startsWith(prefix + "NeighborDown[session=Session[nodeId=" + lost + ",")
+                        && previous.contains(lostConnection))
+                    lossSeen = true;
+            }
+            if(sourceSeen && lossSeen)
+                return true;
+        }
+        return false;
+    }
+
+
+    @Test
+    void M22_missingEmptyStaleOrUncorrelatedAcceptanceCannotAdvanceRelayDeath()
+    {
+        String instance = "00000000-0000-4000-8000-000000000001";
+        String connection = "00000000-0000-4000-8000-000000000002";
+        String lost = "00000000-0000-4000-8000-000000000003";
+        String prefix = "EVENT node=C1 instance=" + instance + " ";
+        String up = prefix + "NeighborUp[session=Session[nodeId=R2, instanceId=" + instance
+                + ", connectionId=" + connection + ", endpoint=...]]";
+        String down = prefix + "NeighborDown[session=Session[nodeId=R1, instanceId=" + instance
+                + ", connectionId=" + lost + ", endpoint=...], reason=TRANSPORT]";
+        String accepted = prefix + "DiscoveryAccepted[source=SourceKey[nodeId=R2, instanceId=" + instance
+                + ", connectionId=" + connection + ", helloRequestId=" + instance + "], queryId=" + connection
+                + ", lostConnectionId=" + lost + ", lossAtNanos=1, queryStartedNanos=2, learnedNanos=3, "
+                + "generation=1, availableCandidateIds=[S1]]";
+        assertFalse(acceptedAfterLoss(List.of(up, down), 1, "C1", "R1", "R2", "S1"));
+        assertFalse(acceptedAfterLoss(List.of(up, down, accepted.replace("[S1]", "[]")), 1, "C1", "R1", "R2", "S1"));
+        assertFalse(acceptedAfterLoss(List.of(up, down, accepted), 3, "C1", "R1", "R2", "S1"));
+        assertFalse(acceptedAfterLoss(List.of(up, accepted), 1, "C1", "R1", "R2", "S1"));
+        assertFalse(acceptedAfterLoss(List.of(up, down, accepted.replace("queryStartedNanos=2", "queryStartedNanos=1")), 1,
+                "C1", "R1", "R2", "S1"));
+        assertFalse(acceptedAfterLoss(List.of(up, down, accepted.replace("lostConnectionId=" + lost, "lostConnectionId=" + instance)), 1,
+                "C1", "R1", "R2", "S1"));
+        assertFalse(acceptedAfterLoss(List.of(up, down, accepted), 1, "C1", "R1", "R3", "S1"));
+        assertTrue(acceptedAfterLoss(List.of(up, down, accepted), 1, "C1", "R1", "R2", "S1"));
+    }
 
     private static String uuid(int index)
     {

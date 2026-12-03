@@ -16,6 +16,117 @@ import static org.junit.jupiter.api.Assertions.*;
 @Timeout(20)
 class NeighborManagerTest {
     static final UUID ZERO = new UUID(0, 0);
+
+    @Test
+    void M04_M05_M06_serialLossThreeToTwoToOneWorksForEveryOverlayRole() throws Exception
+    {
+        for(var role : List.of(NodeRole.SERVER, NodeRole.RELAY, NodeRole.CLIENT))
+        {
+            var profile = new NodeConfiguration(Path.of("controlled-role.properties"), "Z", role,
+                    "127.0.0.1", "127.0.0.1", 19001, 19101,
+                    Optional.of(new NodeConfiguration.BootstrapContact("127.0.0.1", 19000)),
+                    Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), List.of());
+            try(var f = new Fixture(profile, false))
+            {
+                f.ready("R");
+                var remote = UUID.randomUUID();
+                var survivor = f.inbound("R", remote, true);
+                var original = f.manager.snapshot().get("R");
+                var aInstance = UUID.randomUUID();
+                var a = OverlayRecoveryTest.repair(f, "A", aInstance, 18000, true);
+                var b = OverlayRecoveryTest.repair(f, "B", UUID.randomUUID(), 18200, true);
+                assertEquals(3, f.manager.snapshot().size());
+                f.timers.advance(NeighborDiscovery.TICK);
+                f.pump();
+                assertTrue(survivor.extraWrites.isEmpty());
+                OverlayRecoveryTest.lose(f, b);
+                f.timers.advance(NeighborDiscovery.TICK);
+                f.pump();
+                assertEquals(2, f.manager.snapshot().size());
+                assertTrue(survivor.extraWrites.isEmpty());
+                f.message(a, new ControlMessage(MessageType.NODE_LEAVE, UUID.randomUUID(), "A", aInstance,
+                        new ControlMessage.Leave(0)));
+                long lostAt = f.clock.get();
+                assertEquals(Map.of("R", original), f.manager.snapshot());
+                assertTrue(survivor.extraWrites.isEmpty());
+                f.timers.advance(NeighborDiscovery.TICK);
+                f.pump();
+                var query = survivor.extraWrites.getLast();
+                var hello = ((DiscoveryMessage.Query) query.payload()).helloRequestId();
+                // Repeated Closed from an already removed context cannot replace the authorization.
+                f.io.sink.closed(b, Connection.CloseReason.PEER_EOF, f.clock.get());
+                f.pump();
+                f.message(survivor, new ControlMessage(MessageType.DISCOVERY_SNAPSHOT, query.requestId(), "R", remote,
+                        new DiscoveryMessage.Snapshot(hello, "Z", f.instance, 1,
+                                List.of(endpoint("S", UUID.randomUUID(), 18400)))));
+                var accepted = f.events.stream().filter(NeighborManager.DiscoveryAccepted.class::isInstance)
+                        .map(NeighborManager.DiscoveryAccepted.class::cast).toList();
+                assertEquals(1, accepted.size());
+                var event = accepted.getFirst();
+                assertEquals(a.id(), event.lostConnectionId());
+                assertEquals(lostAt, event.lossAtNanos());
+                assertEquals(NeighborDiscovery.TICK, event.queryStartedNanos() - lostAt);
+                assertEquals(original.connectionId(), event.source().connectionId());
+                assertEquals(query.requestId(), event.queryId());
+                assertEquals(List.of("S"), event.availableCandidateIds());
+                assertEquals(1, survivor.extraWrites.size());
+                assertTrue(a.extraWrites.isEmpty());
+                assertTrue(b.extraWrites.isEmpty());
+                assertEquals(Map.of("R", original), f.manager.snapshot());
+            }
+        }
+    }
+
+    @Test
+    void M07_shutdownAndConfirmedDownOrdersNeverAdmitNewLearning() throws Exception
+    {
+        for(boolean lossFirst : List.of(false, true))
+        {
+            try(var f = new Fixture("Z"))
+            {
+                f.ready("R");
+                var survivor = f.inbound("R", UUID.randomUUID(), true);
+                var lost = OverlayRecoveryTest.repair(f, "A", UUID.randomUUID(), 18000, true);
+                if(lossFirst)
+                    OverlayRecoveryTest.lose(f, lost);
+                f.timers.advance(NeighborDiscovery.TICK); // Queued owner tick, not yet executed.
+                f.manager.requestShutdown(0, Duration.ofSeconds(1));
+                if(!lossFirst)
+                    f.io.sink.closed(lost, Connection.CloseReason.PEER_EOF, f.clock.get());
+                f.pump();
+                assertTrue(survivor.extraWrites.isEmpty());
+                assertTrue(lost.extraWrites.isEmpty());
+                assertTrue(f.events.stream().noneMatch(NeighborManager.DiscoveryAccepted.class::isInstance));
+                assertTrue(f.manager.snapshot().isEmpty());
+                assertTrue(f.manager.awaitTermination(Duration.ofSeconds(1)));
+            }
+        }
+    }
+
+    @Test
+    void M16_discoveryAcceptedObserverFailureRetainsFatalCleanupPolicy()
+    {
+        try(var f = new Fixture("A"))
+        {
+            f.ready("B");
+            var channel = f.outbound(true);
+            var remote = UUID.randomUUID();
+            f.ok(channel, remote);
+            f.enableLearning();
+            f.timers.advance(NeighborDiscovery.TICK);
+            f.pump();
+            var query = channel.extraWrites.getLast();
+            var hello = ((DiscoveryMessage.Query) query.payload()).helloRequestId();
+            f.observerFails = true;
+            f.message(channel, discoveryReply(f, remote, query, hello, 1, endpoint("S", UUID.randomUUID(), 18000)));
+            assertEquals(1, f.events.stream().filter(NeighborManager.DiscoveryAccepted.class::isInstance).count());
+            assertTrue(f.manager.snapshot().isEmpty());
+            assertTrue(f.io.stopped);
+            assertFalse(channel.open);
+            assertTrue(f.events.stream().anyMatch(e -> e instanceof NeighborManager.Diagnostic diagnostic
+                    && diagnostic.reason() == NeighborManager.Reason.CONSUMER_FAILURE));
+        }
+    }
     static ControlMessage.Endpoint endpoint(String id, UUID instance, int port) {
         return new ControlMessage.Endpoint(id, instance, "127.0.0.1", port, port + 100, NodeRole.RELAY);
     }
@@ -153,6 +264,7 @@ class NeighborManagerTest {
         final ManualOwner owner = new ManualOwner();
         final FakeIo io = new FakeIo(); final FakeTimers timers = new FakeTimers(clock);
         final List<NeighborManager.Event> events = new ArrayList<>();
+        final Set<UUID> preparationConnections = new HashSet<>();
         final UUID instance = UUID.randomUUID();
         long jitterMode; boolean observerFails;
         final NeighborManager manager; int factories;
@@ -196,8 +308,33 @@ class NeighborManagerTest {
             message(c, new ControlMessage(MessageType.HELLO, UUID.randomUUID(), id, remote,
                     new ControlMessage.Hello(endpoint(id, remote, 19002),3,3))); return c;
         }
-        long ups() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborUp).count(); }
-        long downs() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborDown).count(); }
+        void enableLearning()
+        {
+            var before = manager.snapshot();
+            assertEquals(1, before.size());
+            var extra = new FakeChannel();
+            var remote = UUID.randomUUID();
+            io.sink.opened(extra, clock.get());
+            pump();
+            message(extra, new ControlMessage(MessageType.REPAIR_HELLO, UUID.randomUUID(), "T_SETUP", remote,
+                    new ControlMessage.Hello(endpoint("T_SETUP", remote, 19004), 3, 3)));
+            assertEquals(2, manager.snapshot().size());
+            var added = manager.snapshot().get("T_SETUP");
+            assertNotNull(added);
+            preparationConnections.add(added.connectionId());
+            extra.close();
+            io.sink.closed(extra, Connection.CloseReason.PEER_EOF, clock.get());
+            pump();
+            assertEquals(before, manager.snapshot(), "Preparation loss must preserve the tested session");
+            assertEquals(1, events.stream().filter(e -> e instanceof NeighborManager.NeighborUp up
+                    && up.session().equals(added)).count());
+            assertEquals(1, events.stream().filter(e -> e instanceof NeighborManager.NeighborDown down
+                    && down.session().equals(added)).count());
+        }
+        long ups() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborUp up
+                && !preparationConnections.contains(up.session().connectionId())).count(); }
+        long downs() { return events.stream().filter(e -> e instanceof NeighborManager.NeighborDown down
+                && !preparationConnections.contains(down.session().connectionId())).count(); }
         List<NeighborManager.Received> received() { return events.stream().filter(e -> e instanceof NeighborManager.Received).map(e -> (NeighborManager.Received)e).toList(); }
         public void close() { manager.requestClose(); pump(); assertTrue(manager.awaitTermination(Duration.ofSeconds(1))); }
     }
@@ -779,7 +916,7 @@ class NeighborManagerTest {
         try(var f=new Fixture("Z")) {
             var boot=f.discovery();f.message(boot,new ControlMessage(MessageType.REGISTER_OK,boot.last().requestId(),"BOOT",UUID.randomUUID(),
                 new ControlMessage.NeighborList(List.of(endpoint("A",ZERO,19002),endpoint("B",ZERO,19003)))));
-            var remote=UUID.randomUUID();var healthy=f.inbound("A",remote,true);var healthySession=f.manager.snapshot().get("A");
+            var remote=UUID.randomUUID();var healthy=f.inbound("A",remote,true);var healthySession=f.manager.snapshot().get("A");f.enableLearning();
             var bad=new FakeChannel();f.io.sink.opened(bad,f.clock.get());f.pump();var rejectedInstance=UUID.randomUUID();
             f.message(bad,new ControlMessage(MessageType.HELLO,UUID.randomUUID(),"B",rejectedInstance,new ControlMessage.Hello(endpoint("B",rejectedInstance,19003),1,0)));
             assertFalse(bad.open);assertEquals(healthySession,f.manager.snapshot().get("A"));assertEquals(1,f.ups());assertEquals(0,f.downs());
@@ -862,7 +999,7 @@ class NeighborManagerTest {
     }
     @Test void D07eOldHelloTokenOnCurrentConnectionPreservesQueryAndClaims() {
         for(String kind:List.of("snapshot","query","rejected-snapshot","rejected-query"))try(var f=new Fixture("A")) {
-            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);
+            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);f.enableLearning();
             var session=f.manager.snapshot().get("B");f.timers.advance(NeighborDiscovery.TICK);f.pump();
             var first=channel.extraWrites.getLast();var hello=((DiscoveryMessage.Query)first.payload()).helloRequestId();
             var candidate=endpoint("S",UUID.randomUUID(),18000);
@@ -900,7 +1037,7 @@ class NeighborManagerTest {
     }
     @Test void D07eOldGenerationPreservesCurrentQueryUntilValidResponse() {
         for(long stale:List.of(1L,4L))try(var f=new Fixture("A")) {
-            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);
+            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);f.enableLearning();
             var session=f.manager.snapshot().get("B");f.timers.advance(NeighborDiscovery.TICK);f.pump();
             var first=channel.extraWrites.getLast();var hello=((DiscoveryMessage.Query)first.payload()).helloRequestId();
             var candidate=endpoint("S",UUID.randomUUID(),18000);
@@ -922,7 +1059,7 @@ class NeighborManagerTest {
     }
     @Test void D07eOldTokenDoesNotMaskIncompatibleSenderOrRecipient() {
         for(boolean rejected:List.of(false,true))for(int field=0;field<4;field++)try(var f=new Fixture("A")) {
-            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);
+            f.ready("B");var channel=f.outbound(true);var remote=UUID.randomUUID();f.ok(channel,remote);f.enableLearning();
             f.timers.advance(NeighborDiscovery.TICK);f.pump();var query=channel.extraWrites.getLast();
             var oldHello=UUID.randomUUID();String sender=field==0?"OTHER":"B",recipient=field==2?"OTHER":"A";
             var senderInstance=field==1?UUID.randomUUID():remote;var recipientInstance=field==3?UUID.randomUUID():f.instance;
