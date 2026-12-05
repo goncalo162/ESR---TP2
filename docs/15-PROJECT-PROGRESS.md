@@ -1,5 +1,29 @@
 # Progresso do projeto
 
+## IMP-025 /029-core — Implement para revisão (preparação offline)
+
+Plan e LOCAL01/02 aprovados. [Walkthrough](../memory-bank/bolts/029-core/implementation-walkthrough.md).
+49 testes offline atuais OK;negativos preservados. Não é regressão Java ou
+V-025-B real. Docker desktop-linux sem socket e runtime transitório ausente:
+prova afetada interrompida antes do arranque. Sem instalação/infraestrutura.
+Ferramentas de recolha/análise e manual preparados;metrics.csv só tem cabeçalho.
+Capturas/medições CORE,manual humano antes de aprovar Test,G-CORE,revisão final
+Denji e integração pendentes. Implement por aprovar,nãoTest;stages_completed
+apenasPlan. TASK-025 IN PROGRESS até conferênciaA+B. Sem Java/topologia/perfis/
+media/demo alterados,staging,commits,push ou fecho.
+
+## IMP-025 /029-core — checkpoint Plan proposto
+
+Base8f88fd2a,main inicialmente limpo. Dependências014-core/028-video completas e
+integradas;unidade005 complete. [Plan](../memory-bank/bolts/029-core/implementation-plan.md).
+Só preparação documental:PCAP porligação/chave,janelas fixas,Stops/poda medida,
+contadores/fontes e manual. Nenhuma sessão CORE ou medição nova;históricoA preservado.
+LOCAL01:source transitórioA/B ausente;binários equivalentes porhash disponíveis.
+LOCAL02:contadores PCAP+video propostos,sem inventar counters internos porpeer.
+029 in-progress/current_stage=plan,stages_completed vazio,história planned;
+TASK-025/unidade006 em progresso. Plan,G-CORE,V-025-B,manual,Denji e integração
+pendentes. Sem Implement,Java/topologia/infraestrutura,staging,commits ou push.
+
 ## IMP-024 — 014-core concluído (2026-12-03T17:20:25Z)
 
 Test/V-025-A, G-CORE e G-GUI foram confirmados por Luis após a repetição

@@ -1,0 +1,2686 @@
+diff --git a/docs/15-PROJECT-PROGRESS.md b/docs/15-PROJECT-PROGRESS.md
+index 7ab176a4..8959b3d5 100644
+--- a/docs/15-PROJECT-PROGRESS.md
++++ b/docs/15-PROJECT-PROGRESS.md
+@@ -1,5 +1,29 @@
+ # Progresso do projeto
+ 
++## IMP-025 /029-core — Implement para revisão (preparação offline)
++
++Plan e LOCAL01/02 aprovados. [Walkthrough](../memory-bank/bolts/029-core/implementation-walkthrough.md).
++49 testes offline atuais OK;negativos preservados. Não é regressão Java ou
++V-025-B real. Docker desktop-linux sem socket e runtime transitório ausente:
++prova afetada interrompida antes do arranque. Sem instalação/infraestrutura.
++Ferramentas de recolha/análise e manual preparados;metrics.csv só tem cabeçalho.
++Capturas/medições CORE,manual humano antes de aprovar Test,G-CORE,revisão final
++Denji e integração pendentes. Implement por aprovar,nãoTest;stages_completed
++apenasPlan. TASK-025 IN PROGRESS até conferênciaA+B. Sem Java/topologia/perfis/
++media/demo alterados,staging,commits,push ou fecho.
++
++## IMP-025 /029-core — checkpoint Plan proposto
++
++Base8f88fd2a,main inicialmente limpo. Dependências014-core/028-video completas e
++integradas;unidade005 complete. [Plan](../memory-bank/bolts/029-core/implementation-plan.md).
++Só preparação documental:PCAP porligação/chave,janelas fixas,Stops/poda medida,
++contadores/fontes e manual. Nenhuma sessão CORE ou medição nova;históricoA preservado.
++LOCAL01:source transitórioA/B ausente;binários equivalentes porhash disponíveis.
++LOCAL02:contadores PCAP+video propostos,sem inventar counters internos porpeer.
++029 in-progress/current_stage=plan,stages_completed vazio,história planned;
++TASK-025/unidade006 em progresso. Plan,G-CORE,V-025-B,manual,Denji e integração
++pendentes. Sem Implement,Java/topologia/infraestrutura,staging,commits ou push.
++
+ ## IMP-024 — 014-core concluído (2026-12-03T17:20:25Z)
+ 
+ Test/V-025-A, G-CORE e G-GUI foram confirmados por Luis após a repetição
+diff --git a/docs/tasks/PHASE-06/TASK-025.md b/docs/tasks/PHASE-06/TASK-025.md
+index 0c7b8473..0580fa37 100644
+--- a/docs/tasks/PHASE-06/TASK-025.md
++++ b/docs/tasks/PHASE-06/TASK-025.md
+@@ -89,3 +89,27 @@ integrado localmente; V-025-B continua por executar no 029-core. A TASK-025
+ mantém-se IN PROGRESS até V-025-B e à revisão do pai.
+ [Resultados e limitações](../../../memory-bank/bolts/014-core/test-walkthrough.md) ·
+ [Fecho do bolt](../../../memory-bank/bolts/014-core/closure-walkthrough.md)
++
++## Parte B — checkpoint Plan,por aprovar
++
++IMP-025/029-core preparado apenas emPlan na base8f88fd2a.
++[Plano](../../../memory-bank/bolts/029-core/implementation-plan.md):capturas
++canónicas deR porinterface/direção,mesmaA emC1/C2,chaves/bytes/contadores,janelas
++pré-fixadas,Stop parcial e final,poda medida,perdas de captura e cleanup limitados.
++ParteA não é reexecutada nesta etapa;histórico/negativos preservados. Os sources
++transitóriosA/B faltam,mas os mesmos binários porhash existem nos recursos do
++projeto;origem equivalente proposta emLOCAL01. LOCAL02 distingue contadores
++PCAP de contadores internos não expostos pelaCLI,sem extensão Java inferida.
++V-025-B/G-CORE desta parte,manual humano,Denji e integração ainda pendentes.
++TASK-025 continua IN PROGRESS;apenas conferência dos critériosA+B permite propor
++fecho do pai. Nenhuma sessão/medição ou aprovação atual foi inventada.
++
++## ParteB — Implement para revisão,prova real pendente
++
++[Walkthrough029-core](../../../memory-bank/bolts/029-core/implementation-walkthrough.md).
++Plan/LOCAL01/02 aprovados;49 testes offline atuais do analisador/coletor OK.
++Negativos preservados,sem alterar Java/topologia/infraestrutura. Docker indisponível
++e runtime antigo ausente impediram prova CORE:nenhuma medição/captura real ou
++manual humano desta parte executado. métricasCSV só com cabeçalho.
++V-025-B integral,G-CORE,manual humano,Test,revisão Denji e integração pendentes.
++TASK-025 mantém IN PROGRESS;A+B têm de ser conferidas antes de DONE.
+diff --git a/memory-bank/bolts/029-core/bolt.md b/memory-bank/bolts/029-core/bolt.md
+index c0aeb563..3b7242df 100644
+--- a/memory-bank/bolts/029-core/bolt.md
++++ b/memory-bank/bolts/029-core/bolt.md
+@@ -3,14 +3,14 @@ id: "029-core"
+ unit: "006-core"
+ intent: "001-ott-streaming"
+ type: "simple-construction-bolt"
+-status: "planned"
++status: "in-progress"
+ stories: ["005-medir-partilha-no-cenario-de-quatro-nos"]
+ created: "2026-11-02T15:36:48Z"
+-updated: "2026-12-03T17:24:41Z"
+-started: null
++updated: "2026-12-05T16:37:16Z"
++started: "2026-12-05T15:41:31Z"
+ completed: null
+-current_stage: null
+-stages_completed: []
++current_stage: "implement"
++stages_completed: [{"name":"plan","completed":"2026-12-05T16:09:26Z","artifact":"implementation-plan.md"}]
+ requires_bolts: ["014-core", "028-video"]
+ enables_bolts: ["015-core"]
+ requires_units: ["005-video"]
+@@ -48,7 +48,7 @@ Ler [IMP-025](../../../add.md#imp-025) e as ADR aí indicadas antes de qualquer
+ 
+ ## Etapas e validação
+ 
+-1. [ ] **plan** → `implementation-plan.md`; validar a etapa contra IMP-025 e as ADR do ADD.
++1. [x] **plan** → `implementation-plan.md`; validar a etapa contra IMP-025 e as ADR do ADD.
+ 2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-025 e as ADR do ADD.
+ 3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-025 e as ADR do ADD.
+ 
+@@ -67,3 +67,30 @@ Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/
+ - Prova futura: `experiments/construction/029-core/` e relatório local do bolt.
+ - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
+ - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
++
++## Checkpoint Plan — proposta,por aprovar
++
++[Plano](implementation-plan.md):base8f88fd2a,dependências014/028 concluídas.
++V-025-B por executar:três PCAPs canónicos emR,correlação por chave/bytes,
++W1/W2/W3 fixas,Stops/poda medida,perdas de captura e cleanup físicos.
++LOCAL01/02 propõem media de origem equivalente porhash e contadores PCAP+video,
++sem contadores internos por peer inventados. Plan não aprovado;stages_completed
++permanece vazio. G-CORE desta parte,manual,Denji e integração pendentes.
++Sem sessão,Implement,Java/topologia/infraestrutura,staging,commits ou push.
++
++## Plan aprovado;apenas Implement autorizado
++
++Utilizador aprovou LOCAL01/02,3repetições,60s e meta operacional7s (não SLA).
++Implement em curso;prova CORE interrompida antes do arranque por falta do socket
++Docker/runtime temporário. Preparação offline continua;sem instalações ou
++infraestrutura alterada. Test,G-CORE,manual humano,Denji e integração pendentes.
++
++## Checkpoint Implement — para revisão,sem Test
++
++[Walkthrough](implementation-walkthrough.md).49 testes offline do analisador/
++coletor passaram;negativos01–03 preservados. Sem testes históricos enfraquecidos.
++metrics.csv só tem cabeçalho,sem medições inventadas. A prova CORE afetada foi
++interrompida:docker ps não liga ao socket e o runtime temporário anterior falta.
++Nenhuma sessão/JVM/captura real,instalação ou infraestrutura alterada. Ferramentas
++e manual preparados;integração real por validar. G-CORE,V-025-B,manual humano,
++Test,Denji e integração pendentes. ApenasPlan emstages_completed;sem fecho.
+diff --git a/memory-bank/intents/001-ott-streaming/units/006-core/construction-log.md b/memory-bank/intents/001-ott-streaming/units/006-core/construction-log.md
+index ec439672..73f37db1 100644
+--- a/memory-bank/intents/001-ott-streaming/units/006-core/construction-log.md
++++ b/memory-bank/intents/001-ott-streaming/units/006-core/construction-log.md
+@@ -9,3 +9,31 @@
+ - **2026-12-03T17:09:22Z** — CORE 1 com cenário 1. O ensaio automático registou preflight, cinco JVMs READY, frames em duas janelas X11 e cinco pares de códigos de saída zero. A sessão mantém uma nova execução interativa para a observação de Luis. V-025-A, G-CORE e G-GUI aguardam confirmação pessoal. [Resultados](../../../../bolts/014-core/test-walkthrough.md)
+ - **2026-12-03T17:17:54Z** — Luis confirmou o ensaio pessoal positivo e revisto e autorizou o fecho de Test e do bolt. V-025-A, G-CORE e G-GUI aceites. Cinco saídas Java/awk zero. A primeira recusa de Play em C1 ficou registada, com causa desconhecida. [Confirmação e resultados](../../../../bolts/014-core/test-walkthrough.md)
+ - **2026-12-03T17:20:25Z** — `014-core` concluído após integração local da versão revista `bb5e684` e confirmação de 69 hashes. IMP-024 DONE. TASK-025 continua em curso, com V-025-B no 029-core. [Fecho](../../../../bolts/014-core/closure-walkthrough.md)
++
++## 2026-12-05T15:41:31Z —029-core/IMP-025 iniciado apenas emPlan
++
++Base8f88fd2a7179ad818198c94b1f7ece722c5bbaeb,main limpo antes de escrever.
++Dependências014/028 e unidade005 concluídas. Plano proposto com allowlist,
++B01–B12,janelas/Stops/poda,PCAPs direcionais,contadores,fontes,limites,manual e
++Denji previsto. [Plan](../../../../bolts/029-core/implementation-plan.md).
++12payloads do manifesto conferidos:10sources originais presentes e2media A/B
++transitórios ausentes;equivalentes completos nos recursos porSHA conferidos.
++Histórico reportava13ficheiros incluindo controlo;nenhuma medição atual daí inferida.
++LOCAL01/02 para aprovação. Só validação documental/preservação,nãoV-025-B.
++G-CORE,manual,revisão final e integração pendentes. TASK-025 IN PROGRESS;
++stages_completed vazio,sem Implement,sessão,Java/topologia/infraestrutura,
++staging,commits,push ou outroIMP.
++
++## 2026-12-05T16:37:16Z —029-core/IMP-025 Implement para revisão
++
++Aprovação explícita dePlan/LOCAL01/02:3repetições,60s,metaoperacional7s,nãoSLA.
++Ferramentas offline na allowlist,parserindependente,PCAPs direcionais,chaves/bytes,
++contadoresPCAP corroboradosporvideo real.49 testes offline passaram;negativos
++28/2falhas,43/1falha+1erro e43/1falha preservados. Correções de pipe/PID não
++reabremJava;recusa de prova física sem/proc é explícita.
++Docker desktop-linux falha por socket ausente,runtime temporário antigo ausente.
++Prova afetada interrompida antes de iniciarCORE/JVM/captura. Nenhuma instalação
++ou infraestrutura nova. Manual preparado,não executado;metrics.csv só cabeçalho.
++[Implement](../../../../bolts/029-core/implementation-walkthrough.md) pendente
++de revisão/aceitação. G-CORE/V-025-B,manual humano,Test,Denji e integração pendentes.
++ConferirA+B antes de fecharTASK-025;sem staging,commits,push,uploads ou fecho.
+diff --git a/memory-bank/intents/001-ott-streaming/units/006-core/stories/005-medir-partilha-no-cenario-de-quatro-nos.md b/memory-bank/intents/001-ott-streaming/units/006-core/stories/005-medir-partilha-no-cenario-de-quatro-nos.md
+index c579ddd5..d047e77c 100644
+--- a/memory-bank/intents/001-ott-streaming/units/006-core/stories/005-medir-partilha-no-cenario-de-quatro-nos.md
++++ b/memory-bank/intents/001-ott-streaming/units/006-core/stories/005-medir-partilha-no-cenario-de-quatro-nos.md
+@@ -36,3 +36,19 @@ A tarefa normativa é [IMP-025](../../../../../../add.md#imp-025); o bolt só or
+ - Bolts anteriores: 014-core, 028-video.
+ - Responsável de origem: Waheed; revisor: Denji.
+ - Gates: G-CORE.
++
++## Plan proposto do IMP-025
++
++[Plan](../../../../../bolts/029-core/implementation-plan.md) preparado para
++aprovação,não implementado;história mantém planned/sem implemented=true.
++Dependências014/028 complete. V-025-B,manual humano,revisão final Denji e
++integração pendentes. Fontes/limitações históricas deA preservadas. A TASK-025
++só fecha depois de conferir os critérios deA+B. Nenhuma medição atual declarada.
++
++## Implement preparado offline,pendente de revisão
++
++Plan/LOCAL01/02 aprovados. [Implement](../../../../../bolts/029-core/implementation-walkthrough.md)
++com49 testes offline OK e negativos preservados. Prova CORE não iniciada por
++ambiente indisponível;nenhuma medição atual,V-025-B ou manual humano aprovado.
++História planned/sem implemented=true até aceitação real dos critérios.
++G-CORE,Test,Denji e integração pendentes;conferirA+B antes de fechar TASK-025.
+diff --git a/memory-bank/intents/001-ott-streaming/units/006-core/unit-brief.md b/memory-bank/intents/001-ott-streaming/units/006-core/unit-brief.md
+index 2a685502..11925e56 100644
+--- a/memory-bank/intents/001-ott-streaming/units/006-core/unit-brief.md
++++ b/memory-bank/intents/001-ott-streaming/units/006-core/unit-brief.md
+@@ -1,11 +1,11 @@
+ ---
+ unit: "006-core"
+ intent: "001-ott-streaming"
+-phase: "inception"
++phase: "construction"
+ source_phase: "PHASE-06"
+-status: "ready"
++status: "in-progress"
+ created: "2026-11-02T15:02:08Z"
+-updated: "2026-11-03T20:54:11Z"
++updated: "2026-12-05T15:41:31Z"
+ unit_type: "cli"
+ default_bolt_type: "simple-construction-bolt"
+ owned_requirements: ["NFR-002", "CON-001", "REQ-020"]
+@@ -33,3 +33,18 @@ Arquitetura e critérios normativos no [ADD](../../../../../add.md). Esta unidad
+ ## Dependências e critérios de fecho
+ 
+ Concluir 005-video; aplicar também requires_bolts de cada incremento. Histórias e validações devem ter evidência real; TASK pai composta só fecha após todas as partes, revisão e integração. Não presumir GUI, CORE ou submissão.
++
++## Estado atual — Plan do029-core
++
++014-core/IMP-024 complete com limitações preservadas.029-core/IMP-025 apenas em
++Plan por aprovar;nenhuma medição nova. [Plano](../../../../bolts/029-core/implementation-plan.md).
++TASK-025 continua IN PROGRESS;restantes bolts planned. G-CORE/medição,manual,
++Denji e integração desta parte pendentes;sem Implement ou novo cenário iniciado.
++
++## Atualização — Implement029-core
++
++Plan aprovado. Preparação offline com49 testes do analisador/coletor OK,sem
++regressão Java executada. CORE indisponível:nenhuma sessão/captura/medição real.
++[Implement para revisão](../../../../bolts/029-core/implementation-walkthrough.md).
++Unidade em progresso;V-025-B,G-CORE,manual humano,Test,Denji e integração pendentes.
++A parteA e os seus limites históricos permanecem preservados;TASK-025 não fechada.
+diff --git a/memory-bank/project.yaml b/memory-bank/project.yaml
+index f9d7334f..48642da8 100644
+--- a/memory-bank/project.yaml
++++ b/memory-bank/project.yaml
+@@ -17,9 +17,9 @@ architecture_source: add.md
+ specification_source: specs.md
+ 
+ phase_02_completed_at: 2026-11-12T10:46:24Z
+-current_bolt: null
+-current_stage: null
+-next_bolt: "029-core / IMP-025 — V-025-B planeado"
++current_bolt: "029-core"
++current_stage: "implement"
++next_bolt: "029-core / IMP-025 — Implement para revisão;G-CORE indisponivel"
+ phase_04_status: "complete"
+ phase_04_started_at: 2026-11-17T15:29:06Z
+ 
+diff --git a/memory-bank/story-index.md b/memory-bank/story-index.md
+index a9122020..c455133a 100644
+--- a/memory-bank/story-index.md
++++ b/memory-bank/story-index.md
+@@ -820,3 +820,18 @@ base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
+ estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
+ O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
+ e 10 planeados. [Registo de fecho](bolts/036-overlay/closure-walkthrough.md)
++
++## Estado atual de029-core / IMP-025 — Plan proposto
++
++[Plano](bolts/029-core/implementation-plan.md),base8f88fd2a,dependências014/028
++complete. Bolt in-progress/plan,história005planned,sem implemented=true.
++V-025-B/G-CORE não executados nesta etapa;manual humano,Denji e integração
++pendentes. TASK-025 só fecha depois da conferênciaA+B. Plan para aprovação;
++sem Implement,Java/topologia/infraestrutura ou resultados históricos reutilizados.
++
++##029-core/IMP-025 — Implement proposto,nãoTest
++
++Plan/LOCAL01/02 aprovados. [Walkthrough](bolts/029-core/implementation-walkthrough.md),
++49 testes offline OK e negativos preservados. Sem sessão/mediçãoCORE por falta
++do ambiente;V-025-B/G-CORE,manual humano,Test,Denji e integração pendentes.
++História005planned/sem implemented=true,TASK-025/unidade006 em progresso.
+diff --git a/experiments/scenario-1/manual-instructions.md b/experiments/scenario-1/manual-instructions.md
+new file mode 100644
+index 00000000..32954e09
+--- /dev/null
++++ b/experiments/scenario-1/manual-instructions.md
+@@ -0,0 +1,116 @@
++# V-025-B — manual humano preparado,por executar
++
++Usar apenas após aprovação de Implement/autorização de Test e ambiente CORE
++real disponível. Na retoma de Implement não se iniciou Docker,sessão ou JVM.
++[Plano de medição](measurement-plan.md),[ambiente herdado](environment.md).
++O manual deLuis em014-core não é este manual. Revisor final previsto:Denji,
++sem aprovação presumida. G-CORE e TASK-025 continuam pendentes de evidência nova.
++
++## Preparação pelo operador
++
++1. Disponibilizar o CORE9.2.1 existente,sem instalação ou alteração de imagem.
++   Conferir contentor/imagem,versão real,display/cookie e JDK21 gráfico compatível.
++   O JDK headless da imagem e o volume temporário antigo não são presumidos prontos.
++   Não executar setup.sh,compose build/up ou mudar xhost/firewall para contornar
++   falha. Perante falta de recurso,guardar diagnóstico e parar a prova afetada.
++2. Na raiz do projeto,escolher uma pasta NOVA do volume existente. Com paths reais:
++
++   ```bash
++   python3 -B experiments/scenario-1/tools/measure-run.py stage \
++     --repo "$PWD" --destination "$PWD/CORE/volume/ott/NOVA_PASTA_DO_OPERADOR"
++   ```
++
++   NOVA_PASTA_DO_OPERADOR é uma escolha ainda por fazer,não uma run existente.
++   Conferir resolved-sources.json e SHA256SUMS;não copiar ponteiros LFS. A/B
++   provêm dos caminhos equivalentes aprovados,só após hashes conferirem.
++3. Abrir uma NOVA sessão do cenario1.xml na GUI CORE,como no guia herdado.
++   Registar o ID REAL e observar os quatro nós. Abrir os quatro terminais de nó,
++   incluindo o segundo deServidor paraBOOT. Cada terminal pode revelar o PID do
++   shell com echo $$;registar namespace por readlink /proc/self/ns/net.
++   Não reutilizar sessão de outra pessoa nem PIDs de relatório antigo.
++4. Preparar um JSON de prefixos argv verificados,sem strings de shell:BOOT eS
++   entram no namespace Servidor,R emRouter1,C1 emCliente1,C2 emCliente2.
++   Uma opção com ferramentas já existentes é nsenter --target PID_REAL --net
++   --mount --uts --ipc --,com PID do terminal CORE correspondente;confirmar
++   existência de nsenter e os resultados ip addr/route/readlink antes de usar.
++   Os cinco prefixos podem incluir env com DISPLAY/LD_LIBRARY_PATH/XAUTHORITY
++   efetivos,sem expor o cookie. O coletor exige PID/time namespace partilhado
++   e quatro namespaces de rede distintos. Não adivinhar sockets vcmd ou IDs.
++   Guardar o JSON em preflight/namespace-prefixes.json da evidência de preparação.
++5. Guardar preflight/environment.json com dados reais:core_version,session_id,
++   fresh_session=true,operator_verified=true,image_id e image_inspect (objeto
++   JSON da inspeção real da imagem,com Id correspondente). Recolher versão CORE
++   e inspeção Docker por comandos em leitura no ambiente já disponível. Estes
++   campos não têm valores de exemplo a passar por factos. Se não conferirem,
++   parar. Guardar stdout original das inspeções em preflight/.
++
++## Execução de cada repetição
++
++Executar o coletor num shell do contentor CORE já disponível,não no Mac nem no
++namespace isolado de um cliente. Usar paths ABSOLUTOS reais e output inexistente:
++
++```bash
++python3 -B /volume/ott/PASTA_REAL/tools/measure-run.py run \
++  --runtime /volume/ott/PASTA_REAL \
++  --output /volume/ott/PASTA_REAL/RUN_ID_NOVO \
++  --prefixes /volume/ott/PASTA_REAL/preflight/namespace-prefixes.json \
++  --environment /volume/ott/PASTA_REAL/preflight/environment.json \
++  --session-id ID_REAL --core-session-confirmed \
++  --java /CAMINHO_REAL_JDK21_GRAFICO/bin/java \
++  --operator NOME_REAL --kind human
++code=$?
++printf 'COLLECTOR_EXIT=%s\n' "$code"
++```
++
++Substituir todos os placeholders;nenhum número/identidade é presumido.
++Não preencher variáveis HOME/JAVA_HOME por inferência. O JDK e as libs devem
++já estar disponíveis no volume,compatíveis com a imagem,sem instalar nesta tarefa.
++Cinco JVMs e três capturas são iniciadas pelo coletor no contexto verificado;
++o operador mantém canvas e janelas visíveis e responde aos sete prompts com
++observação própria (ou FAIL):
++
++1. Canvas,mapa,versão e preflight reais.
++2. SóC1 recebe/apresentaA;janela W1 de60s.
++3. C1 eC2 recebem a MESMA A;janela W2 de60s.
++4. StopC1 conserva imagem emC2;W3 de60s e ramoC1 podado.
++5. ÚltimoStopC2;sinalização/silêncio medidos,sem matar origem/relay para obter zero.
++6. Análise das capturas válida,contadores PCAP identificados,limites/drops conferidos.
++7. Cleanup dos processos próprios,saídas e portas;remover só a sessão criada.
++
++O budget600s inclui as respostas humanas. Uma resposta em falta/FAIL não é
++aprovação. Nenhum ensaio automático fornece notas humanas. O coletor não troca
++silenciosamente um Play recusado por outro:nova tentativa exige run nova com
++negativo preservado. Não alterar fps,perda,banda,durações ou prazos para passar.
++
++O programa recolhe Java_exit explícito e wrapper_exit em cleanup.json;não são
++saídas de um wrapper gráfico não observado. Capture/collector PASS é só o âmbito
++de dados/cleanup:manual-report.json mantém Test_approved=false e Denji pendente.
++Se algum PID/start-time,estatística de drops,relógio ou interface não conferir,
++classificar inconclusivo e parar a prova afetada. Não inventar WRAPPER_EXIT.
++
++## Prova posterior e conservação
++
++Depois dequit/capturas concluídos,remover a sessãoCORE própria pela GUI e guardar
++prova de sessão ausente e processosOTT ausentes,distinta do cleanup do coletor.
++Este não remove sessão alheia e deixa CORE_session_removed=false até essa prova
++externa ser consolidada. Sem ela,G-CORE/cleanup final permanecem pendentes.
++Recolher a pasta completa para experiments/scenario-1/runs/RUN_ID_NOVO,sem
++sobrescrever anterior;conferir SHA256SUMS do cenário e checksums.sha256 da run.
++Assegurar que não se copiam cookies,libs/JDK,media duplicados ou ficheiros alheios
++para a allowlist versionada. Conservar qualquer negativo e saída crua.
++
++Repetir tecnicamente três vezes com novas runs/sessões/épocas,sem reutilizar
++PCAP ou confirmação antiga. Se o humano cobrir só uma run,identificar essa
++run no conjunto;as restantes são técnicas,nunca apresentações humanas inventadas.
++O analisador pode ser repetido offline,com output novo,sem alterar os PCAPs:
++
++```bash
++python3 -B experiments/scenario-1/tools/analyze-captures.py CAMINHO_RUN \
++  --output PASTA_NOVA_DA_ANALISE
++```
++
++Publicar metrics.csv apenas com dados reais verificados,via --metrics-output,
++um RUN-ID uma só vez;preservar manifestos/status negativos. O ficheiro atual
++só tem cabeçalho,não resultados. Guardar relatório e observações;submeter à
++aprovação deTest. Depois continuam necessários Denji,integração e conferência
++final deA+B antes de fechar TASK-025. Sem commits/push/upload por estes comandos.
+diff --git a/experiments/scenario-1/measurement-plan.md b/experiments/scenario-1/measurement-plan.md
+new file mode 100644
+index 00000000..e8d0207f
+--- /dev/null
++++ b/experiments/scenario-1/measurement-plan.md
+@@ -0,0 +1,105 @@
++# V-025-B — protocolo de recolha e análise
++
++Estado: ferramentas preparadas em Implement;nenhuma medição CORE atual.
++[Plano aprovado](../../memory-bank/bolts/029-core/implementation-plan.md).
++LOCAL-01/02 aprovadas: A/B completos dos sources equivalentes por hash;contadores
++PCAP explicitamente derivados,corroborados por deltas reais de frames/presented.
++Não são contadores internos independentes da aplicação. Não se alteram Java,
++perfis,topologia,imagem CORE ou o guia/evidência histórica de014-core.
++
++## Ferramentas
++
++- tools/measure-run.py stage:confere o manifesto aprovado e os binários completos,
++  recusa ponteiros LFS e destinos existentes,prepara uma pasta NOVA em CORE/volume.
++  resolved-sources.json regista historical_source e resolved_source. Não inicia
++  Docker/CORE,instala,descarrega ou altera originais. A/B equivalentes são
++  Projeto/src/main/resources/media/a.Mjpeg e b.Mjpeg.
++- tools/measure-run.py run:executa DENTRO do contentor Linux CORE já disponível,
++  numa sessão nova aberta pelo operador. Requer prefixos argv dos quatro namespaces
++  reais e BOOT/S no mesmo namespace,com PID/time namespace comum ao coletor.
++  Verifica endereços,rotas,portas,qdisc,MTU,JDK,hashes e grafo;inicia cinco JVMs e
++  três tcpdump próprios. Toda recusa de Play/alteração de contexto interrompe a
++  prova afetada;sem retries ocultos nem seleção posterior de janelas.
++- tools/analyze-captures.py RUN:parser independente de PCAP clássico (micro/nano,
++  little/big endian,Ethernet/SLL/SLL2/raw IPv4),OTT1 e correlação por chave/bytes.
++  PCAPNG/linktype não suportado,fragmentação IP,perdas desconhecidas/positivas,
++  truncatura,hash alterado ou excesso de limites dão INCONCLUSIVE. Discrepância
++  por chave em captura válida dá FAIL. Um campo booleano não é contador zero.
++- tools/test-analyzer.py:49 testes offline com golden bytes independentes e
++  datasets sintéticos temporários. Não constituem vídeo/CORE/GUI/manual reais.
++
++## Capturas e fases
++
++No namespace Router1,usar exclusivamente as observações canónicas:
++SR=eth0/in,10.0.0.20:5101→10.0.0.1:5301;
++RC1=eth2/out,10.0.0.1:5301→10.0.2.20:5401;
++RC2=eth1/out,10.0.0.1:5301→10.0.1.20:5501.
++Cada tcpdump usa BPF exato de src/dst IPv4 e portas,-Q,-s0,-U,-B4096.
++O IP fonte deR nos dois ramos continua10.0.0.1. Não somar bridges/veth/any nem
++outras observações. Capturas diagnósticas são explicitamente excluídas do oráculo.
++Duplicado na observação canónica é preservado,não deduplicado.
++
++Cada run mede baseline10s,W1 sóC1(60s),transição/warm-up10s,W2 C1+C2(60s),StopC1,
++poda7s/warm-up10s,W3 sóC2(60s),últimoStopC2 e silêncio mínimo10s após deadline7s.
++Admissão até20s. Três repetições independentes,mesmoUUID A,novas runs/épocas.
++As janelas constam do manifesto antes da análise. Sem reduzir duração por testes
++ou para contornar falha. A meta7s é operacional,não SLA do enunciado.
++
++Intervalo numérico de frameSeq vem do tronco com guard1s por lado e exclusão
++somente do primeiro/último frame nessa fronteira. Não é interseção de chaves.
++Faltas interiores,fragmentos incompletos,frames fora da janela,hash diferente,
++chaves extra ou multiplicidade diferente de1 reprovam. O relatório guarda limites,
++contagens cruas e alinhadas. A revisão do lease pode avançar legitimamente;
++verifica-se consumidor/stream/época/autoridade estáveis,sem exigir grantRevision
++constante durante renovações saudáveis. Snapshots de início/fim ficam preservados.
++
++O clock de captura e coletor tem de pertencer ao mesmo domínio verificado.
++Registam-se pares UTC/monotónico;variação de offset superior5ms invalida o timing
++(tolerância de validade instrumental,não meta de rede ou SLA). Stop fica delimitado
++por before_ns e reply_ns;last_packet-before_ns é tráfego residual conservador,não
++instante interno exato da poda. Verificar silêncio até ao fim realmente coberto
++pela captura,não ignorar reaparecimento posterior aos10s mínimos. O cutoff é
++registado ANTES de pedir SIGINT,com flush_finished_ns separado.
++
++## Dados,proveniência e limites
++
++Cada run nova conserva manifest.json,preflight/,logs/,captures/,events.csv,
++conditions.json,counter-snapshots.json,normalized.csv,key-counts.csv,analysis.json,
++report.md,cleanup.json,manual-report.json e checksums.sha256. O manifesto liga a
++versão/hash dos scripts,JAR,inputs e resolved_source,versão CORE/imagem inspecionada,
++JDK/kernel/arquitetura,namespaces,session CORE,operador,clock,janelas e estatísticas.
++Imagem/sessão são dados reais fornecidos pelo operador,nunca preenchidos da expectativa.
++Não guardar cookie X11 nem segredos na evidência. DISPLAY isolado não prova janela.
++
++metrics.csv tem neste momento APENAS cabeçalho,zero linhas de medição. O analisador
++pode publicar dados de run técnica/humana CORE verificada com --metrics-output;
++recusa dados sintéticos e run duplicada. A fase associa-se ao timestamp/janela no
++manifesto;capture_video_* e client_frames_* distinguem as fontes. Runs negativas
++continuam identificadas pelo analysis.json/manifesto;CSV sozinho não é aprovação.
++
++Limites:600s de deadline global/run,3capturadores,5JVMs,128MiB/PCAP,1milhão de
++registos na análise,log16MiB/processo e linha8192bytes. Comandos de preflight têm
++prazo5s e saída1MiB;esperas de prontidão20s/captura5s. Leituras/filas são limitadas.
++SQLite usa cache8MiB,spool com max_page_count512MiB;analisador CLI Linux executa
++separado com RLIMIT_AS256MiB e RLIMIT_FSIZE512MiB. Esses limites NÃO são herdados
++pelas JVMs. O coletor interrompe quando PCAP atinge128MiB;eventual excedente entre
++amostras fica negativo,inconclusivo,não é aceito nem sobrescrito. Reservar2GiB
++livres antes de CADA run e espaço para conservar as três. Sem rotação com overwrite.
++
++## Cleanup e aceitação
++
++Stop/silêncio precedem o fecho das capturas. SIGINT só aos PIDs próprios verificados,
++flush/saída/estatísticas até5s. quit C1/C2,R,S,BOOT,deadline3s por JVM;se houver
++falha,forçar somente processos próprios identificados e registar cleanup inconclusivo.
++JAVA_EXIT é recolhido por shell próprio,separado de wrapper_exit. Ausência do código
++não é zero. Leitor/pipe/PID/portas são verificados;PID sem start-time verificável
++não é declarado terminado. OSPF/IP do CORE não são processos OTT.
++
++O coletor nunca remove uma sessão externa automaticamente. Depois de confirmar o
++cleanup,operador remove APENAS a sessão nova que criou e fornece prova posterior
++à parte (sessão ausente,zero JVMs OTT),com hashes atualizados na recolha final.
++A indicação CORE_session_removed=false no cleanup é honesta:significa não removida
++pelo coletor,e mantém o gate pendente até haver evidência externa de remoção.
++PASS da análise/coleta não aprova Test,G-CORE,manual,revisão ou TASK-025.
++[Manual humano](manual-instructions.md). Conferir A+B,revisão final Denji e
++integração antes de propor fecho do pai;sem publicação implícita.
+diff --git a/experiments/scenario-1/metrics.csv b/experiments/scenario-1/metrics.csv
+new file mode 100644
+index 00000000..f02eec78
+--- /dev/null
++++ b/experiments/scenario-1/metrics.csv
+@@ -0,0 +1 @@
++run_id,sample_time_utc,elapsed_ms,node_id,stream_id,direction,neighbor_id,metric_name,metric_value,unit
+diff --git a/experiments/scenario-1/tools/analyze-captures.py b/experiments/scenario-1/tools/analyze-captures.py
+new file mode 100644
+index 00000000..4f56ed7d
+--- /dev/null
++++ b/experiments/scenario-1/tools/analyze-captures.py
+@@ -0,0 +1,457 @@
++#!/usr/bin/env python3
++"""Bounded, offline V-025-B analysis. PCAP counters are not application counters."""
++import argparse
++import csv
++import datetime
++import hashlib
++import io
++import json
++import os
++import platform
++from pathlib import Path
++import sqlite3
++import struct
++import tempfile
++import uuid
++
++LINKS = {
++    'SR': ('eth0', 'in', '10.0.0.20', 5101, '10.0.0.1', 5301),
++    'RC1': ('eth2', 'out', '10.0.0.1', 5301, '10.0.2.20', 5401),
++    'RC2': ('eth1', 'out', '10.0.0.1', 5301, '10.0.1.20', 5501),
++}
++METRICS_HEADER = ['run_id', 'sample_time_utc', 'elapsed_ms', 'node_id', 'stream_id',
++                  'direction', 'neighbor_id', 'metric_name', 'metric_value', 'unit']
++MAX_RECORDS = 1000000
++MAX_PCAP = 128 * 1024 * 1024
++MAX_MANIFEST = 1024 * 1024
++
++
++class InvalidCapture(ValueError):
++    pass
++
++
++def bounded_json(path):
++    if path.stat().st_size > MAX_MANIFEST:
++        raise InvalidCapture('Manifest/input exceeds 1MiB')
++    return json.loads(path.read_text(encoding='utf-8'))
++
++
++def within(root, name):
++    p = (root / name).resolve()
++    if root != p and root not in p.parents:
++        raise InvalidCapture('Input/output escapes run directory')
++    return p
++
++
++def sha256(path):
++    h = hashlib.sha256()
++    with path.open('rb') as f:
++        for data in iter(lambda: f.read(1024 * 1024), b''):
++            h.update(data)
++    return h.hexdigest()
++
++
++def pcap(path):
++    """Classic micro/nanosecond PCAP; unknown containers/linktypes fail closed."""
++    if path.stat().st_size > MAX_PCAP:
++        raise InvalidCapture('PCAP exceeds 128MiB')
++    formats = {b'\xd4\xc3\xb2\xa1': ('<', 1000), b'\xa1\xb2\xc3\xd4': ('>', 1000),
++               b'\x4d\x3c\xb2\xa1': ('<', 1), b'\xa1\xb2\x3c\x4d': ('>', 1)}
++    with path.open('rb') as f:
++        h = f.read(24)
++        if len(h) != 24 or h[:4] not in formats:
++            raise InvalidCapture('Missing/unsupported PCAP header (PCAPNG not accepted)')
++        endian, multiplier = formats[h[:4]]
++        major, minor, _, _, snap, link = struct.unpack(endian + 'HHiIII', h[4:])
++        if (major, minor) != (2, 4) or snap < 1280 or snap > 1048576:
++            raise InvalidCapture('Unsupported PCAP version/snaplen')
++        if link not in (1, 113, 276, 101):
++            raise InvalidCapture('Unsupported linktype ' + str(link))
++        for _ in range(MAX_RECORDS + 1):
++            header = f.read(16)
++            if not header:
++                return
++            if len(header) != 16:
++                raise InvalidCapture('Truncated record header')
++            sec, fraction, size, wire = struct.unpack(endian + 'IIII', header)
++            if size != wire or size > min(snap, 65536) or size == 0:
++                raise InvalidCapture('Truncated/oversized capture record')
++            if fraction >= 1000000000 // multiplier:
++                raise InvalidCapture('Invalid timestamp fraction')
++            data = f.read(size)
++            if len(data) != size:
++                raise InvalidCapture('Truncated record bytes')
++            yield sec * 1000000000 + fraction * multiplier, link, data
++        raise InvalidCapture('Record limit exceeded')
++
++
++def udp_payload(link, data):
++    if link == 1:
++        if len(data) < 14:
++            raise InvalidCapture('Short Ethernet')
++        proto, offset = struct.unpack_from('!H', data, 12)[0], 14
++        for _ in range(2):
++            if proto not in (0x8100, 0x88a8):
++                break
++            if len(data) < offset + 4:
++                raise InvalidCapture('Short VLAN')
++            proto = struct.unpack_from('!H', data, offset + 2)[0]
++            offset += 4
++    elif link == 113:
++        if len(data) < 16:
++            raise InvalidCapture('Short SLL')
++        proto, offset = struct.unpack_from('!H', data, 14)[0], 16
++    elif link == 276:
++        if len(data) < 20:
++            raise InvalidCapture('Short SLL2')
++        proto, offset = struct.unpack_from('!H', data, 0)[0], 20
++    else:
++        proto, offset = 0x800, 0
++    if proto != 0x800:
++        raise InvalidCapture('Unexpected non-IPv4 record in canonical capture')
++    ip = data[offset:]
++    if len(ip) < 20 or ip[0] >> 4 != 4:
++        raise InvalidCapture('Short/invalid IPv4')
++    ihl = (ip[0] & 15) * 4
++    total, flags = struct.unpack_from('!HH', ip, 2)[0], struct.unpack_from('!H', ip, 6)[0]
++    if ihl < 20 or total < ihl + 8 or total > len(ip) or ip[9] != 17:
++        raise InvalidCapture('Invalid IP/UDP lengths or protocol')
++    if flags & 0x3fff:
++        raise InvalidCapture('Unexpected IP fragmentation')
++    src = '.'.join(map(str, ip[12:16]))
++    dst = '.'.join(map(str, ip[16:20]))
++    sport, dport, length = struct.unpack_from('!HHH', ip, ihl)
++    if length != total - ihl or length < 8:
++        raise InvalidCapture('UDP/IP length mismatch')
++    return (src, sport, dst, dport), ip[ihl + 8:total]
++
++
++def ott(data):
++    if not 65 <= len(data) <= 1200:
++        raise ValueError('OTT1 datagram length')
++    if data[:8] != b'OTT1\x01\x00\x00\x40':
++        raise ValueError('OTT1 magic/version/flags/header')
++    stream, epoch = str(uuid.UUID(bytes=data[8:24])), str(uuid.UUID(bytes=data[24:40]))
++    seq, media, length, index, count = struct.unpack_from('!qqIHH', data, 40)
++    if seq < 0 or media < 0 or not 1 <= length <= 2097152:
++        raise ValueError('OTT1 sequence/time/frame length')
++    expected_count = (length + 1135) // 1136
++    if count != expected_count or not 1 <= count <= 1847 or index >= count:
++        raise ValueError('OTT1 fragment count/index')
++    expected_length = min(1136, length - index * 1136)
++    if len(data) != 64 + expected_length:
++        raise ValueError('OTT1 fragment payload length')
++    return stream, epoch, seq, index, count, length, media
++
++
++def utc(ns):
++    return datetime.datetime.fromtimestamp(ns / 1e9, datetime.timezone.utc).isoformat()
++
++
++def analyze(root, output=None):
++    root = Path(root).resolve()
++    output = Path(output).resolve() if output else root
++    output.mkdir(parents=True, exist_ok=True)
++    if any((output / name).exists() for name in
++           ('analysis.json', 'report.md', 'normalized.csv', 'key-counts.csv')):
++        raise InvalidCapture('Fresh analysis output required;preserve prior results')
++    m = bounded_json(root / 'manifest.json')
++    result = {'status': 'INCONCLUSIVE', 'scope': 'V-025-B capture analysis,not human/Test approval',
++              'counter_source': 'PCAP-derived,not independent application counters',
++              'run_id': m['run_id'], 'errors': [], 'error_count': 0, 'windows': [], 'stops': [],
++              'metrics_rows': [], 'capture_sha256': {}, 'excluded_diagnostics': []}
++
++    def problem(message):
++        result['error_count'] += 1
++        if len(result['errors']) < 100:
++            result['errors'].append(str(message))
++
++    valid = True
++    captures = {}
++    for c in m.get('captures', []):
++        if c.get('role') == 'diagnostic':
++            result['excluded_diagnostics'].append(c['file'])
++            continue
++        name = c['observer']
++        if name not in LINKS or name in captures:
++            problem('Duplicate/unknown canonical observer'); valid = False; continue
++        captures[name] = c
++        stats = c.get('statistics', {})
++        if (any(type(stats.get(k)) is not int or stats[k] != 0
++                for k in ('kernel_dropped', 'interface_dropped'))
++                or type(stats.get('written')) is not int
++                or c.get('exit_code') != 0 or not c.get('ready_ns')):
++            problem(name + ': unknown/nonzero drops,readiness or capture failure'); valid = False
++        if (c.get('interface'), c.get('direction')) != LINKS[name][:2]:
++            problem(name + ': interface/direction mismatch'); valid = False
++    if set(captures) != set(LINKS):
++        problem('Exactly three canonical captures required'); valid = False
++    windows = m.get('windows', [])
++    if len(windows) > 3 or len(captures) > 3:
++        raise InvalidCapture('Window/observer resource limit')
++    if [(w.get('name'), w.get('active')) for w in windows] != [
++            ('W1', ['C1']), ('W2', ['C1', 'C2']), ('W3', ['C2'])]:
++        problem('Expected W1/W2/W3 in fixed order'); valid = False
++    previous_end = 0
++    for w in windows:
++        if w['end_ns'] - w['start_ns'] != 60000000000 or w['start_ns'] < previous_end:
++            problem('Windows must be disjoint fixed60s'); valid = False
++        previous_end = w['end_ns']
++        for name, c in captures.items():
++            if c.get('ready_ns', 2**63) > w['start_ns'] or c.get('ended_ns', 0) < w['end_ns']:
++                problem(name + ': window not covered by capture'); valid = False
++    baseline = m.get('baseline', {})
++    if (not isinstance(baseline.get('start_ns'), int) or not isinstance(baseline.get('end_ns'), int)
++            or baseline['end_ns'] - baseline['start_ns'] != 10000000000):
++        problem('Missing/fixed10s baseline not verified'); valid = False
++    else:
++        for name, c in captures.items():
++            if c.get('ready_ns', 2**63) > baseline['start_ns'] or c.get('ended_ns', 0) < baseline['end_ns']:
++                problem(name + ': baseline capture not covered'); valid = False
++    if len(windows) == 3:
++        first_stop = m.get('stops', {}).get('C1', {}).get('before_ns')
++        last_stop = m.get('stops', {}).get('C2', {}).get('before_ns')
++        if (not isinstance(first_stop, int) or not isinstance(last_stop, int)
++                or not windows[1]['end_ns'] <= first_stop < windows[2]['start_ns']
++                or last_stop < windows[2]['end_ns']):
++            problem('Stop/window chronology invalid'); valid = False
++    samples = m.get('clock_samples', [])
++    if len(samples) < 2 or not m.get('same_clock_domain_verified'):
++        problem('Missing verified capture/collector clock mapping'); valid = False
++    elif max(s['wall_ns'] - s['mono_ns'] for s in samples) - min(
++            s['wall_ns'] - s['mono_ns'] for s in samples) > 5000000:
++        problem('Clock offset drift exceeds5ms validity tolerance'); valid = False
++    if m.get('configured_loss_percent') != 0 or m.get('configured_dup_percent') != 0:
++        problem('Baseline must have zero configured loss/duplication'); valid = False
++
++    dbfile = tempfile.NamedTemporaryFile(prefix='v025-', suffix='.sqlite', dir=output, delete=False)
++    dbfile.close()
++    db = sqlite3.connect(dbfile.name)
++    db.executescript('PRAGMA cache_size=-8192; PRAGMA temp_store=FILE; PRAGMA mmap_size=0; '
++                     'PRAGMA max_page_count=131072; '
++                     'CREATE TABLE p(t INTEGER,o TEXT,s INTEGER,i INTEGER,n INTEGER,l INTEGER,b INTEGER,h TEXT);')
++    normalized = output / 'normalized.csv'
++    try:
++        with normalized.open('w', newline='') as f:
++            writer = csv.writer(f)
++            writer.writerow(['observer', 'timestamp_ns', 'stream', 'session', 'frame', 'index',
++                             'fragment_count', 'frame_length', 'datagram_bytes', 'ott_sha256'])
++            records = 0
++            for name, c in captures.items():
++                path = within(root, c['file'])
++                try:
++                    if path.stat().st_size > MAX_PCAP:
++                        raise InvalidCapture('PCAP exceeds128MiB before hashing/reading')
++                    result['capture_sha256'][name] = sha256(path)
++                    if c.get('sha256') and c['sha256'] != result['capture_sha256'][name]:
++                        raise InvalidCapture('Captured file hash changed after collection')
++                    for t, link, data in pcap(path):
++                        records += 1
++                        if records > MAX_RECORDS:
++                            raise InvalidCapture('Global record limit')
++                        endpoints, payload = udp_payload(link, data)
++                        if endpoints != LINKS[name][2:]:
++                            raise InvalidCapture('Unexpected canonical endpoint')
++                        try:
++                            stream, epoch, seq, index, count, length, _ = ott(payload)
++                        except ValueError as ex:
++                            problem(name + ': ' + str(ex)); continue
++                        if stream != m['stream_id'] or epoch != m['epoch']:
++                            problem(name + ': stream/epoch changed'); continue
++                        digest = hashlib.sha256(payload).hexdigest()
++                        db.execute('INSERT INTO p VALUES(?,?,?,?,?,?,?,?)',
++                                   (t, name, seq, index, count, length, len(payload), digest))
++                        writer.writerow([name, t, stream, epoch, seq, index, count, length, len(payload), digest])
++                    if c.get('statistics', {}).get('written') != db.execute(
++                            'SELECT COUNT(*) FROM p WHERE o=?', (name,)).fetchone()[0]:
++                        problem(name + ': written count differs from valid records')
++                except (InvalidCapture, OSError) as ex:
++                    problem(name + ': ' + str(ex)); valid = False
++        db.executescript('CREATE INDEX ix ON p(s,i,o); CREATE INDEX tx ON p(o,t);')
++        db.commit()
++        if baseline.get('start_ns') is not None and baseline.get('end_ns') is not None:
++            count = db.execute('SELECT COUNT(*) FROM p WHERE t>=? AND t<?',
++                               (baseline['start_ns'], baseline['end_ns'])).fetchone()[0]
++            result['baseline_video_datagrams'] = count
++            if count:
++                problem('Video observed before any Play in baseline')
++        metric_rows = result['metrics_rows']
++
++        def metric(w, observer, name, value, unit):
++            peer = {'SR': 'S', 'RC1': 'C1', 'RC2': 'C2'}[observer]
++            metric_rows.append([m['run_id'], utc(w['end_ns']),
++                                (w['end_ns'] - m['started_ns']) / 1000000, 'R', m['stream_id'],
++                                'ingress' if observer == 'SR' else 'egress', peer, name, value, unit])
++
++        with (output / 'key-counts.csv').open('w', newline='') as f:
++            writer = csv.writer(f); writer.writerow(['window', 'frame', 'index', 'SR', 'RC1', 'RC2', 'different_hashes'])
++            for w in windows:
++                active = ['SR'] + ['R' + c for c in w['active']]
++                lo, hi = db.execute('SELECT MIN(s),MAX(s) FROM p WHERE o=? AND t>=? AND t<?',
++                                    ('SR', w['start_ns'] + 1000000000, w['end_ns'] - 1000000000)).fetchone()
++                if lo is None or hi - lo < 3:
++                    problem(w['name'] + ': no nonempty aligned frame range'); continue
++                lo, hi = lo + 1, hi - 1
++                detail = {'name': w['name'], 'start_ns': w['start_ns'], 'end_ns': w['end_ns'],
++                          'first_frame': lo, 'last_frame': hi,
++                          'boundary_rule': '1s guard then exclude only first/last trunk frame;no key intersection',
++                          'counters': {}}
++                for observer in LINKS:
++                    raw = db.execute('SELECT COUNT(*),COALESCE(SUM(b),0) FROM p WHERE o=? AND t>=? AND t<?',
++                                     (observer, w['start_ns'], w['end_ns'])).fetchone()
++                    n, unique, total_bytes = db.execute(
++                        'SELECT COUNT(*),COUNT(DISTINCT s||":"||i),COALESCE(SUM(b),0) '
++                        'FROM p WHERE o=? AND s BETWEEN ? AND ?', (observer, lo, hi)).fetchone()
++                    detail['counters'][observer] = {'raw_datagrams': raw[0], 'raw_bytes': raw[1],
++                        'aligned_datagrams': n, 'aligned_bytes': total_bytes, 'unique_keys': unique,
++                        'extra_copies': n - unique, 'source': 'PCAP'}
++                    metric(w, observer, 'capture_video_datagrams', n, 'datagrams')
++                    metric(w, observer, 'capture_video_bytes', total_bytes, 'bytes')
++                    metric(w, observer, 'capture_extra_copies', n - unique, 'datagrams')
++                    if observer not in active and raw[0]:
++                        problem(w['name'] + ': video on inactive branch ' + observer)
++                    if observer in active:
++                        seqs = db.execute('SELECT COUNT(DISTINCT s) FROM p WHERE o=? AND s BETWEEN ? AND ?',
++                                          (observer, lo, hi)).fetchone()[0]
++                        if seqs != hi - lo + 1:
++                            problem(w['name'] + ': interior missing frame ' + observer)
++                        for seq, fragments, minimum, maximum, lengths, first, last in db.execute(
++                                'SELECT s,COUNT(DISTINCT i),MIN(n),MAX(n),COUNT(DISTINCT l),MIN(t),MAX(t) '
++                                'FROM p WHERE o=? AND s BETWEEN ? AND ? GROUP BY s', (observer, lo, hi)):
++                            if fragments != minimum or minimum != maximum or lengths != 1:
++                                problem(w['name'] + ': incomplete/inconsistent interior frame ' + str(seq))
++                            if first < w['start_ns'] or last >= w['end_ns']:
++                                problem(w['name'] + ': aligned frame outside declared window')
++                for seq, index, sr, c1, c2, hashes in db.execute(
++                        'SELECT s,i,SUM(o="SR"),SUM(o="RC1"),SUM(o="RC2"),COUNT(DISTINCT h) '
++                        'FROM p WHERE s BETWEEN ? AND ? GROUP BY s,i', (lo, hi)):
++                    counts = {'SR': sr, 'RC1': c1, 'RC2': c2}
++                    writer.writerow([w['name'], seq, index, sr, c1, c2, hashes])
++                    if hashes != 1 or any(counts[o] != (1 if o in active else 0) for o in LINKS):
++                        problem(w['name'] + ': key mismatch/duplicate ' + str((seq, index)))
++                for client in w['active']:
++                    pair = m.get('client_counters', {}).get(w['name'], {}).get(client)
++                    if not pair or len(pair) != 2:
++                        problem(w['name'] + ': missing client counter pair'); continue
++                    a, b = pair
++                    # A healthy lease renewal may advance grantRevision.
++                    identity = ['selection', 'epoch', 'consumer']
++                    if (any(a.get(k) != b.get(k) for k in identity)
++                            or a.get('selection') != m['stream_id'] or a.get('epoch') != m['epoch']
++                            or not a.get('authorityValid') or not b.get('authorityValid')
++                            or not a.get('consumer') or not a.get('grantRevision')
++                            or b.get('frames', 0) <= a.get('frames', 0)
++                            or b.get('presented', 0) <= a.get('presented', 0)
++                            or not (a.get('at_ns', 0) <= w['start_ns'] <= w['end_ns'] <= b.get('at_ns', 0))):
++                        problem(w['name'] + ': no stable advancing client authority/counters')
++                    for key, name in [('frames', 'client_frames_complete'), ('presented', 'client_frames_shown')]:
++                        metric_rows.append([m['run_id'], utc(b['at_ns']),
++                            (b['at_ns'] - m['started_ns']) / 1000000, client, m['stream_id'], 'local', '',
++                            name, b.get(key, 0) - a.get(key, 0), 'frames'])
++                result['windows'].append(detail)
++        for client, observers in [('C1', ['RC1']), ('C2', list(LINKS))]:
++            stop = m.get('stops', {}).get(client, {})
++            before, reply = stop.get('before_ns'), stop.get('reply_ns')
++            if not isinstance(before, int) or not isinstance(reply, int) or reply < before:
++                problem('Missing/bracket-invalid Stop ' + client); continue
++            end = before + 17000000000
++            for observer in observers:
++                c = captures.get(observer, {})
++                if c.get('ended_ns', 0) < end:
++                    problem('Quiet interval not covered ' + client); valid = False
++                pre = db.execute('SELECT COUNT(*) FROM p WHERE o=? AND t>=? AND t<?',
++                                 (observer, before - 10000000000, before)).fetchone()[0]
++                late = db.execute('SELECT COUNT(*) FROM p WHERE o=? AND t>=? AND t<?',
++                                  (observer, before + 7000000000, end)).fetchone()[0]
++                # Do not ignore contradictory video recorded AFTER the minimum
++                # ten-second quiet window (e.g. while the human is observing).
++                observed_end = c.get('ended_ns', end)
++                late = db.execute('SELECT COUNT(*) FROM p WHERE o=? AND t>=? AND t<?',
++                                  (observer, before + 7000000000, observed_end)).fetchone()[0]
++                last = db.execute('SELECT MAX(t) FROM p WHERE o=? AND t>=? AND t<?',
++                                  (observer, before, observed_end)).fetchone()[0]
++                needs_prior_traffic = client == 'C1' or observer in ('SR', 'RC2')
++                if (needs_prior_traffic and pre == 0) or late:
++                    problem('Stop lacks positive traffic or exceeds7s ' + client + '/' + observer)
++                result['stops'].append({'client': client, 'observer': observer, 'before_ns': before,
++                    'reply_ns': reply, 'last_packet_ns': last, 'late_packets': late,
++                    'residual_upper_ms': max(0, (last - before) / 1000000) if last else 0,
++                    'limit_ms': 7000, 'not_PDF_SLA': True, 'required_quiet_end_ns': end,
++                    'quiet_end_ns': observed_end})
++        if not m.get('stable_context_verified'):
++            problem('Stable context/session/route observations not verified'); valid = False
++        result['status'] = 'INCONCLUSIVE' if not valid else ('FAIL' if result['error_count'] else 'PASS')
++    except (sqlite3.Error, OSError, InvalidCapture) as ex:
++        problem(ex); result['status'] = 'INCONCLUSIVE'
++    finally:
++        db.close()
++        os.unlink(dbfile.name)
++    (output / 'analysis.json').write_text(json.dumps(result, indent=2) + '\n')
++    (output / 'report.md').write_text('# V-025-B capture analysis\n\nStatus: ' + result['status']
++        + '\n\nPCAP-derived counters,not independent application counters.\n'
++        + 'No human/Test/G-CORE acceptance is inferred.\n\n'
++        + '\n'.join('- ' + x for x in result['errors']) + '\n')
++    return result
++
++
++def publish_metrics(root, result, destination):
++    m = bounded_json(Path(root) / 'manifest.json')
++    if m.get('kind') not in ('technical', 'human') or not m.get('core_session_verified'):
++        raise InvalidCapture('Synthetic/unverified data cannot enter scenario metrics.csv')
++    destination = Path(destination)
++    existing = []
++    original = b''
++    if destination.exists():
++        if destination.stat().st_size > 16 * 1024 * 1024:
++            raise InvalidCapture('Metrics aggregate limit')
++        with destination.open(newline='') as f:
++            reader = csv.reader(f)
++            if next(reader, None) != METRICS_HEADER:
++                raise InvalidCapture('Metrics header mismatch')
++            existing = list(reader)
++        original = destination.read_bytes()
++        if original and not original.endswith(b'\n'):
++            raise InvalidCapture('Metrics aggregate missing final newline')
++    if any(row[0] == m['run_id'] for row in existing):
++        raise InvalidCapture('Run already published;refuse duplicate aggregate')
++    new = io.StringIO(newline='')
++    writer = csv.writer(new, lineterminator='\n')
++    if not original:
++        writer.writerow(METRICS_HEADER)
++    writer.writerows(result['metrics_rows'])
++    addition = new.getvalue().encode('utf-8')
++    if len(original) + len(addition) > 16 * 1024**2:
++        raise InvalidCapture('Metrics aggregate limit after append')
++    tmp = tempfile.NamedTemporaryFile(prefix='.metrics-', dir=destination.parent, delete=False)
++    try:
++        with tmp:
++            tmp.write(original); tmp.write(addition); tmp.flush(); os.fsync(tmp.fileno())
++        os.chmod(tmp.name, destination.stat().st_mode & 0o777 if destination.exists() else 0o644)
++        os.replace(tmp.name, destination)
++    finally:
++        if os.path.exists(tmp.name):
++            os.unlink(tmp.name)
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__)
++    ap.add_argument('run', type=Path)
++    ap.add_argument('--output', type=Path)
++    ap.add_argument('--metrics-output', type=Path)
++    args = ap.parse_args()
++    try:
++        if platform.system() == 'Linux':
++            import resource
++            resource.setrlimit(resource.RLIMIT_AS, (256 * 1024**2, 256 * 1024**2))
++            resource.setrlimit(resource.RLIMIT_FSIZE, (512 * 1024**2, 512 * 1024**2))
++        result = analyze(args.run, args.output)
++        if args.metrics_output:
++            publish_metrics(args.run, result, args.metrics_output)
++        print(json.dumps({k: result[k] for k in ['status', 'error_count', 'counter_source']}))
++        return {'PASS': 0, 'FAIL': 1, 'INCONCLUSIVE': 2}[result['status']]
++    except (ValueError, KeyError, OSError) as ex:
++        print('INCONCLUSIVE: ' + str(ex)); return 2
++
++
++if __name__ == '__main__':
++    raise SystemExit(main())
+diff --git a/experiments/scenario-1/tools/fixtures/golden-expected.json b/experiments/scenario-1/tools/fixtures/golden-expected.json
+new file mode 100644
+index 00000000..eaf6d7ed
+--- /dev/null
++++ b/experiments/scenario-1/tools/fixtures/golden-expected.json
+@@ -0,0 +1,11 @@
++{
++  "scope": "Independent synthetic test vector,not JPEG or CORE evidence",
++  "stream": "00000000-0000-4000-8000-000000000001",
++  "session": "11111111-1111-4111-8111-111111111111",
++  "frame": 7,
++  "index": 0,
++  "fragment_count": 1,
++  "frame_length": 1,
++  "media_time_us": 1000,
++  "datagram_length": 65
++}
+diff --git a/experiments/scenario-1/tools/fixtures/golden-ott1.hex b/experiments/scenario-1/tools/fixtures/golden-ott1.hex
+new file mode 100644
+index 00000000..d274f063
+--- /dev/null
++++ b/experiments/scenario-1/tools/fixtures/golden-ott1.hex
+@@ -0,0 +1,9 @@
++4f54543101000040
++00000000000040008000000000000001
++11111111111141118111111111111111
++0000000000000007
++00000000000003e8
++00000001
++0000
++0001
++ff
+diff --git a/experiments/scenario-1/tools/measure-run.py b/experiments/scenario-1/tools/measure-run.py
+new file mode 100644
+index 00000000..dd4e8257
+--- /dev/null
++++ b/experiments/scenario-1/tools/measure-run.py
+@@ -0,0 +1,671 @@
++#!/usr/bin/env python3
++"""Prepare immutable inputs or collect one fresh CORE run;never install/start Docker."""
++import argparse
++from collections import deque
++import csv
++import datetime
++import hashlib
++import importlib.util
++import json
++import os
++from pathlib import Path
++import platform
++import re
++import select
++import shutil
++import signal
++import subprocess
++import sys
++import threading
++import time
++import uuid
++
++HERE = Path(__file__).resolve().parent
++spec = importlib.util.spec_from_file_location('capture_analysis', HERE / 'analyze-captures.py')
++A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)
++STREAM = '00000000-0000-4000-8000-000000000001'
++SCENARIO_MANIFEST_SHA256 = 'f9fd88a29fae975738adcc71ee7d18d959eeb7511817cdd2f8e5f39eb0bf33d9'
++NODES = {'BOOT': ('BOOTSTRAP', '10.0.0.20'), 'S': ('SERVER', '10.0.0.20'),
++         'R': ('RELAY', '10.0.0.1'), 'C1': ('CLIENT', '10.0.2.20'), 'C2': ('CLIENT', '10.0.1.20')}
++PORTS = {'BOOT': ([5002], []), 'S': ([5100], [5101]), 'R': ([5300], [5301]),
++         'C1': ([5400], [5401]), 'C2': ([5500], [5501])}
++
++
++class StopProof(RuntimeError):
++    pass
++
++
++def now():
++    return {'wall_ns': time.time_ns(), 'mono_ns': time.monotonic_ns()}
++
++
++def write_json(p, value):
++    p.write_text(json.dumps(value, indent=2, ensure_ascii=False) + '\n')
++
++
++def repository(path):
++    p = Path(path).resolve()
++    if not (p / 'experiments/scenario-1/config/manifest.json').is_file():
++        raise StopProof('Repository/scenario manifest not found')
++    return p
++
++
++def stage(repo, destination):
++    """Only a NEW directory in the existing volume;no Git writes or downloads."""
++    repo = repository(repo)
++    dest = Path(destination).resolve()
++    volume = (repo / 'CORE/volume').resolve()
++    if volume not in dest.parents or not volume.exists() or dest.exists():
++        raise StopProof('Destination must be new and inside existing CORE/volume')
++    config = repo / 'experiments/scenario-1/config'
++    if A.sha256(config / 'manifest.json') != SCENARIO_MANIFEST_SHA256:
++        raise StopProof('Approved scenario manifest diverged;do not alter historical evidence')
++    m = A.bounded_json(config / 'manifest.json')
++    sources = []
++    for logical, entry in m['inputs'].items():
++        src = repo / entry['source']
++        if not src.is_file() and logical in ('media/a.Mjpeg', 'media/b.Mjpeg'):
++            src = repo / 'Projeto/src/main/resources/media' / Path(logical).name
++        if not src.is_file() or A.sha256(src) != entry['sha256']:
++            raise StopProof('Missing/hash-mismatching approved input: ' + logical)
++        with src.open('rb') as f:
++            if f.read(64).startswith(b'version https://git-lfs.github.com/spec/'):
++                raise StopProof('LFS pointer cannot substitute full media')
++        sources.append((logical, src, entry))
++    need = sum(src.stat().st_size for _, src, _ in sources) + 2 * 1024**3
++    if shutil.disk_usage(volume).free < need:
++        raise StopProof('Insufficient volume space (inputs plus2GiB reserve)')
++    dest.mkdir(parents=True)
++    resolved = []
++    for logical, src, entry in sources:
++        target = A.within(dest, logical); target.parent.mkdir(parents=True, exist_ok=True)
++        shutil.copyfile(src, target)
++        if A.sha256(target) != entry['sha256']:
++            raise StopProof('Copy verification failed: ' + logical)
++        resolved.append({'logical_path': logical, 'historical_source': entry['source'],
++                         'resolved_source': str(src), 'sha256': entry['sha256'],
++                         'bytes': target.stat().st_size})
++    for name in ('manifest.json', 'SHA256SUMS'):
++        target = dest / 'config' / name
++        target.parent.mkdir(parents=True, exist_ok=True)
++        shutil.copyfile(config / name, target)
++    (dest / 'tools').mkdir()
++    for name in ('measure-run.py', 'analyze-captures.py'):
++        shutil.copyfile(HERE / name, dest / 'tools' / name)
++    write_json(dest / 'resolved-sources.json', resolved)
++    return {'stage': str(dest), 'resolved_source': resolved, 'sessions_started': False}
++
++
++class OwnedProcess:
++    """Owns bounded logs and commands;no global pkill/session/container teardown."""
++    def __init__(self, args, log, capture=False):
++        self.args, self.log = args, log
++        self.lines = deque(maxlen=256)
++        self.condition = threading.Condition()
++        self.error = None
++        self.pid = None
++        self.start_ticks = None
++        self.bytes = 0
++        self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                                     stderr=subprocess.STDOUT, start_new_session=True,
++                                     env={**os.environ, 'LC_ALL': 'C'})
++        self.thread = threading.Thread(target=self._read, name='measurement-reader', daemon=True)
++        self.thread.start()
++
++    def _read(self):
++        try:
++            with self.log.open('xb') as f:
++                while True:
++                    line = self.proc.stdout.readline(8193)
++                    if not line:
++                        break
++                    self.bytes += len(line)
++                    if len(line) > 8192 or self.bytes > 16 * 1024**2:
++                        raise StopProof('Bounded log/line limit reached')
++                    f.write(line); f.flush()
++                    text = line.decode('utf-8', errors='strict').rstrip()
++                    with self.condition:
++                        self.lines.append((time.time_ns(), text))
++                        match = re.search(r'(?:OWNED_PID=|\bpid=)(\d+)', text)
++                        if match and self.pid is None:
++                            self.pid = int(match.group(1))
++                            self.start_ticks = self._ticks(self.pid)
++                        self.condition.notify_all()
++        except Exception as ex:
++            self.error = str(ex)
++
++    @staticmethod
++    def _ticks(pid):
++        try:
++            # comm can contain spaces;field22 is index19 after final ')'.
++            return Path('/proc', str(pid), 'stat').read_text().rsplit(')', 1)[1].split()[19]
++        except OSError:
++            return None
++
++    def send(self, command):
++        if self.proc.poll() is not None or self.error:
++            raise StopProof('Owned process exited/logger failed: ' + str(self.error))
++        self.proc.stdin.write((command + '\n').encode()); self.proc.stdin.flush()
++
++    def wait_lines(self, since, predicate, timeout=3):
++        end = time.monotonic() + timeout
++        with self.condition:
++            while time.monotonic() < end:
++                rows = [(t, s) for t, s in self.lines if t >= since]
++                if predicate(rows):
++                    return rows
++                if self.error or self.proc.poll() is not None:
++                    raise StopProof('Process/logger failed before expected response')
++                self.condition.wait(min(.1, end - time.monotonic()))
++        raise StopProof('CLI/readiness deadline expired')
++
++    def signal_owned(self, sig):
++        # Node commands must share the collector PID namespace (preflight checks).
++        if self.pid and self.start_ticks and self._ticks(self.pid) == self.start_ticks:
++            os.kill(self.pid, sig)
++        elif self.proc.poll() is None:
++            # This group belongs to the wrapper we created,never a user process.
++            os.killpg(self.proc.pid, sig)
++
++    def finish(self, capture=False):
++        normal = True
++        try:
++            if self.proc.poll() is None:
++                if capture:
++                    self.signal_owned(signal.SIGINT)
++                else:
++                    self.send('quit')
++            self.proc.wait(timeout=5 if capture else 3)
++        except (OSError, StopProof, subprocess.TimeoutExpired):
++            normal = False
++            try:
++                self.signal_owned(signal.SIGKILL)
++                self.proc.wait(timeout=2)
++            except (OSError, subprocess.TimeoutExpired):
++                pass
++        try:
++            self.proc.stdin.close()
++        except OSError:
++            normal = False
++        self.thread.join(timeout=1)
++        if not self.thread.is_alive():
++            self.proc.stdout.close()
++        java_codes = [int(s.split('=', 1)[1]) for _, s in self.lines
++                      if re.fullmatch(r'JAVA_EXIT=\d+', s)]
++        return {'wrapper_exit': self.proc.poll(), 'owned_pid': self.pid,
++                'java_exit': java_codes[-1] if java_codes else None,
++                'pid_gone': bool(self.pid and self.start_ticks and self._ticks(self.pid) is None),
++                'reader_terminated': not self.thread.is_alive(), 'logger_error': self.error,
++                'normal_deadline': normal}
++
++
++class Run:
++    def __init__(self, args):
++        self.args = args
++        self.output = args.output.resolve()
++        if self.output.exists():
++            raise StopProof('Fresh output directory required;never overwrite a run')
++        self.output.mkdir(parents=True)
++        for name in ('preflight', 'logs', 'captures'):
++            (self.output / name).mkdir()
++        self.deadline = time.monotonic() + 600
++        self.processes, self.captures = {}, {}
++        self.prefixes = A.bounded_json(args.prefixes)
++        if set(self.prefixes) != set(NODES) or any(
++                not isinstance(v, list) or not 1 <= len(v) <= 64
++                or not all(isinstance(s, str) and 0 < len(s) <= 4096 for s in v)
++                for v in self.prefixes.values()):
++            raise StopProof('Five explicit verified namespace argv prefixes required')
++        self.m = {'run_id': self.output.name, 'kind': args.kind, 'stream_id': STREAM,
++                  'started_ns': time.time_ns(), 'session_id_CORE': args.session_id,
++                  'core_session_verified': False, 'epoch': None, 'captures': [], 'windows': [],
++                  'client_counters': {}, 'stops': {}, 'clock_samples': [now()],
++                  'stable_context_verified': False, 'same_clock_domain_verified': False,
++                  'configured_loss_percent': None, 'configured_dup_percent': None,
++                  'manual_approval': False, 'final_review': 'pending Denji',
++                  'namespace_prefixes': self.prefixes, 'tools_sha256': {
++                      name: A.sha256(HERE / name) for name in ('measure-run.py', 'analyze-captures.py')}}
++        self.snapshots = {}
++        self.events = []
++        self.captures_closed = False
++        self.confirmations = []
++
++    def check_time(self):
++        if time.monotonic() >= self.deadline:
++            raise StopProof('Global600s deadline')
++        if any(p.error for p in list(self.processes.values()) + list(self.captures.values())):
++            raise StopProof('Bounded logger failure')
++        for name in A.LINKS:
++            p = self.output / 'captures' / (name + '.pcap')
++            if p.exists() and p.stat().st_size >= A.MAX_PCAP:
++                raise StopProof('128MiB capture limit;partial run inconclusive')
++
++    def event(self, name, **details):
++        self.events.append(dict(now(), event=name, **details))
++
++    def confirm(self, stage_name):
++        if self.args.kind != 'human':
++            return
++        print('OPERATOR ' + stage_name + ': descreve o que observaste (ou FAIL):', flush=True)
++        self.check_time()
++        ready, _, _ = select.select([sys.stdin], [], [], max(0, self.deadline - time.monotonic()))
++        note = sys.stdin.readline().strip() if ready else ''
++        if not note or note.upper().startswith('FAIL'):
++            raise StopProof('Human stage not confirmed: ' + stage_name)
++        self.confirmations.append(dict(now(), stage=stage_name, operator=self.args.operator, note=note))
++
++    def command(self, node, argv, name, timeout=5, allow_failure=False):
++        self.check_time()
++        proc = subprocess.Popen(self.prefixes[node] + argv, stdout=subprocess.PIPE,
++                                stderr=subprocess.STDOUT, start_new_session=True,
++                                env={**os.environ, 'LC_ALL': 'C'})
++        logfile = self.output / 'preflight' / (node + '-' + name + '.log')
++        suffix = 1
++        while logfile.exists():
++            logfile = self.output / 'preflight' / (node + '-' + name + '-attempt' + str(suffix) + '.log')
++            suffix += 1
++        data = bytearray()
++        end = time.monotonic() + min(timeout, max(0, self.deadline - time.monotonic()))
++        try:
++            while True:
++                if time.monotonic() >= end:
++                    raise StopProof('Bounded preflight command timeout')
++                ready, _, _ = select.select([proc.stdout], [], [], min(.1, end - time.monotonic()))
++                if ready:
++                    chunk = os.read(proc.stdout.fileno(), 4096)
++                    if not chunk:
++                        break
++                    if len(data) + len(chunk) > 1024**2:
++                        raise StopProof('Preflight command output exceeds1MiB')
++                    data.extend(chunk)
++            proc.wait(timeout=max(.001, end - time.monotonic()))
++        except Exception:
++            if proc.poll() is None:
++                os.killpg(proc.pid, signal.SIGKILL)
++                proc.wait(timeout=2)
++            raise
++        finally:
++            proc.stdout.close()
++            logfile.write_bytes(('EXIT=' + str(proc.returncode) + '\n').encode() + data)
++        if proc.returncode != 0 and not allow_failure:
++            raise StopProof('Preflight/namespace command failed ' + node + '/' + name)
++        return data.decode('utf-8', errors='strict')
++
++    def links_snapshot(self, tag):
++        rows = json.loads(self.command('R', ['ip', '-s', '-j', 'link', 'show'], tag))
++        result = {}
++        for row in rows:
++            name = row['ifname'].split('@')[0]
++            stats = row.get('stats64', row.get('stats'))
++            if name in ('eth0', 'eth1', 'eth2'):
++                if not stats:
++                    raise StopProof('Missing interface drop statistics')
++                result[name] = stats
++        if set(result) != {'eth0', 'eth1', 'eth2'}:
++            raise StopProof('Router interface mismatch')
++        return result
++
++    def preflight(self):
++        if platform.system() != 'Linux' or not self.args.core_session_confirmed:
++            raise StopProof('Run only inside existing Linux CORE container;operator must confirm fresh session')
++        env = A.bounded_json(self.args.environment)
++        if (env.get('core_version') != '9.2.1' or env.get('session_id') != self.args.session_id
++                or not env.get('operator_verified') or not env.get('fresh_session')
++                or not re.fullmatch(r'sha256:[a-f0-9]{64}', env.get('image_id', ''))
++                or not isinstance(env.get('image_inspect'), dict)):
++            raise StopProof('Need real CORE9.2.1/image inspect/fresh-session evidence from operator')
++        self.m['environment'] = env
++        self.m['collector_platform'] = {'kernel': platform.release(), 'architecture': platform.machine(),
++                                        'DISPLAY': os.environ.get('DISPLAY')}
++        self.m['collector_java'] = str(self.args.java)
++        if shutil.disk_usage(self.output).free < 2 * 1024**3:
++            raise StopProof('Need2GiB free for this repetition')
++        local_pid_ns = os.readlink('/proc/self/ns/pid')
++        local_time_ns = os.readlink('/proc/self/ns/time') if Path('/proc/self/ns/time').exists() else None
++        identities = {}
++        if A.sha256(self.args.runtime / 'config/manifest.json') != SCENARIO_MANIFEST_SHA256:
++            raise StopProof('Approved runtime manifest hash mismatch')
++        approved = A.bounded_json(self.args.runtime / 'config/manifest.json')
++        for logical, item in approved['inputs'].items():
++            src = A.within(self.args.runtime.resolve(), logical)
++            if not src.is_file() or A.sha256(src) != item['sha256']:
++                raise StopProof('Runtime hash mismatch ' + logical)
++        self.m['inputs'] = approved['inputs']
++        self.m['resolved_source'] = A.bounded_json(self.args.runtime / 'resolved-sources.json')
++        for node, (_, address) in NODES.items():
++            rows = json.loads(self.command(node, ['ip', '-j', '-4', 'address'], 'addresses'))
++            addresses = {a['local'] for r in rows for a in r.get('addr_info', [])}
++            if address not in addresses:
++                raise StopProof('Advertised address not local in ' + node)
++            if any(r.get('mtu', 0) < 1280 for r in rows if r['ifname'] != 'lo'):
++                raise StopProof('MTU incompatible with application datagram cap')
++            identity = self.command(node, ['sh', '-c',
++                'readlink /proc/self/ns/net; readlink /proc/self/ns/pid; readlink /proc/self/ns/time'], 'namespace').splitlines()
++            if len(identity) != 3 or identity[1] != local_pid_ns or identity[2] != local_time_ns:
++                raise StopProof('Collector and nodes require common PID/time namespace')
++            identities[node] = identity
++            self.command(node, ['ip', '-4', 'route'], 'routes')
++            for dest in ['10.0.0.20', '10.0.0.1', '10.0.2.20', '10.0.1.20']:
++                self.command(node, ['ip', '-4', 'route', 'get', dest, 'from', address], 'route-' + dest)
++            for flag, ports, suffix in [('-ltn', PORTS[node][0], 'tcp'), ('-lun', PORTS[node][1], 'udp')]:
++                sockets = self.command(node, ['ss', '-H', flag], suffix + '-before')
++                if any(re.search(r':' + str(p) + r'\s', sockets) for p in ports):
++                    raise StopProof('Application port already occupied ' + node)
++            qdisc = json.loads(self.command(node, ['tc', '-s', '-j', 'qdisc', 'show'], 'qdisc'))
++            if any(q.get('kind') == 'netem' or q.get('drops', 0) for q in qdisc):
++                raise StopProof('Non-baseline qdisc/drops;do not alter infrastructure')
++            self.command(node, [str(self.args.java), '-version'], 'java-version')
++        if identities['BOOT'][0] != identities['S'][0] or len({identities[n][0] for n in ('S', 'R', 'C1', 'C2')}) != 4:
++            raise StopProof('Expected four distinct CORE network namespaces')
++        if self.command('R', ['sysctl', '-n', 'net.ipv4.ip_forward'], 'forwarding').strip() != '1':
++            raise StopProof('IP forwarding not enabled')
++        info = self.command('R', ['tcpdump', '--version'], 'tcpdump-version')
++        self.command('R', ['tcpdump', '-h'], 'tcpdump-help')
++        self.m['namespace_identity'] = identities
++        self.m['tcpdump_version'] = info
++        self.m['core_session_verified'] = True
++        self.m['same_clock_domain_verified'] = True
++        self.m['configured_loss_percent'] = 0
++        self.m['configured_dup_percent'] = 0
++        self.before_interfaces = self.links_snapshot('link-counters-before')
++        self.confirm('1-preflight-version-canvas')
++
++    def start_nodes(self):
++        for node, (role, _) in NODES.items():
++            argv = self.prefixes[node] + ['sh', '-c',
++                '"$@"; code=$?; printf "JAVA_EXIT=%s\\n" "$code"; exit "$code"', 'java-wrapper',
++                str(self.args.java), '-cp', str(self.args.runtime / 'ott-streaming.jar'),
++                'pt.uminho.esr.ott.app.OttApplication', '--role', role,
++                '--config', str(self.args.runtime / 'config' / (node + '.properties'))]
++            p = OwnedProcess(argv, self.output / 'logs' / (node + '.log'))
++            self.processes[node] = p
++            p.wait_lines(0, lambda rows: any('READY node=' + node in s for _, s in rows), 20)
++            if node in ('C1', 'C2'):
++                p.wait_lines(0, lambda rows: any(s == 'GUI_READY' for _, s in rows), 3)
++        end = time.monotonic() + 20
++        while True:
++            try:
++                self.neighbors(); break
++            except StopProof:
++                if time.monotonic() >= end:
++                    raise
++                self.wait(.15)
++
++    def query(self, node, command, terminal):
++        p = self.processes[node]; since = time.time_ns(); p.send(command)
++        return p.wait_lines(since, lambda rows: any(terminal in s for _, s in rows))
++
++    def neighbors(self):
++        rows = self.query('R', 'neighbors', 'NEIGHBORS node=R')
++        # Snapshot header precedes its declared entries;do not wait for entries
++        # which were not in that snapshot (startup retries take a NEW snapshot).
++        since = rows[0][0]
++        header = next(s for _, s in rows if s.startswith('NEIGHBORS node=R'))
++        count = int(re.search(r'count=(\d+)', header).group(1))
++        if count != 3:
++            raise StopProof('Router degree not yet3')
++        rows = self.processes['R'].wait_lines(since,
++            lambda values: sum(s.startswith('NEIGHBOR ') for _, s in values) == 3)
++        values = sorted(s for _, s in rows if s.startswith('NEIGHBOR '))
++        peers = {re.search(r'node=([^ ]+)', s).group(1) for s in values}
++        if (len(values) != 3 or peers != {'S', 'C1', 'C2'}
++                or not all('state=ACTIVE' in s for s in values)):
++            raise StopProof('Router expected three confirmed ACTIVE neighbors')
++        return values
++
++    def video(self, node):
++        rows = self.query(node, 'video', 'VIDEO phase=')
++        t, line = next((t, s) for t, s in reversed(rows) if s.startswith('VIDEO phase='))
++        parts = dict(re.findall(r'(\w+)=([^ ]+)', line))
++        for name in ('frames', 'presented', 'refused'):
++            parts[name] = int(parts[name])
++        parts['authorityValid'] = parts.get('authorityValid') == 'true'
++        parts['at_ns'] = t
++        return parts
++
++    def context(self, active):
++        neighbors = self.neighbors()
++        rows = self.query('R', 'routes', 'ROUTES_END')
++        route = next((s for _, s in rows if s.startswith('ROUTE stream=' + STREAM)), None)
++        if not route or 'state=ACTIVE' not in route:
++            raise StopProof('Relay route not ACTIVE')
++        selected = re.search(r'epoch=([^ ]+) selected=(.*?) state=', route)
++        if not selected:
++            raise StopProof('Cannot identify stable parent/epoch')
++        if self.m['epoch'] and self.m['epoch'] not in selected.group(1):
++            raise StopProof('Relay/client epoch mismatch')
++        values = {n: self.video(n) for n in active}
++        for v in values.values():
++            if not v['authorityValid'] or v.get('selection') != STREAM or v.get('epoch') in (None, 'NONE'):
++                raise StopProof('Client authority/selection invalid')
++        fingerprint = (neighbors, selected.groups(),
++                       {n: [v.get(k) for k in ('selection', 'epoch', 'consumer', 'refused')] for n, v in values.items()})
++        return hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(), values
++
++    def wait(self, seconds):
++        end = time.monotonic() + seconds
++        while time.monotonic() < end:
++            self.check_time(); time.sleep(min(.1, max(0, end - time.monotonic())))
++
++    def play(self, node):
++        self.event('play-request', node=node, stream=STREAM)
++        rows = self.query(node, 'play ' + STREAM, 'PLAY stream=')
++        if not any('requested=true' in s for _, s in rows):
++            raise StopProof('Play refused;preserve this run,do not retry silently')
++        self.event('play-reply-accepted', node=node, stream=STREAM)
++        end = time.monotonic() + 20
++        while time.monotonic() < end:
++            v = self.video(node)
++            if v['authorityValid'] and v['presented'] > 0:
++                if self.m['epoch'] and self.m['epoch'] != v['epoch']:
++                    raise StopProof('Clients selected different epoch')
++                self.m['epoch'] = v['epoch']
++                self.event('client-presentation-observed', node=node, epoch=v['epoch'], presented=v['presented'])
++                return
++            self.wait(.15)
++        raise StopProof('No real client frames within20s')
++
++    def warmup(self, active):
++        fingerprint, _ = self.context(active)
++        self.event('warmup-start', active=active)
++        for _ in range(10):
++            self.wait(1)
++            value, _ = self.context(active)
++            if value != fingerprint:
++                raise StopProof('Context changed during fixed warm-up')
++        self.event('warmup-end', active=active)
++
++    def window(self, name, active):
++        fingerprint, before = self.context(active)
++        start = time.time_ns(); end = start + 60000000000
++        self.event('window-start', name=name, start_ns=start)
++        while time.time_ns() < end:
++            self.wait(min(1, max(0, (end - time.time_ns()) / 1e9)))
++            current, _ = self.context(active)
++            if current != fingerprint:
++                raise StopProof('Context changed inside fixed window;no post-hoc reselection')
++            self.m['clock_samples'].append(now())
++        _, after = self.context(active)
++        w = {'name': name, 'start_ns': start, 'end_ns': end, 'active': active}
++        self.m['windows'].append(w)
++        self.m['client_counters'][name] = {n: [before[n], after[n]] for n in active}
++        self.snapshots[name] = {'before': before, 'after': after, 'stable_context_sha256': fingerprint}
++        self.event('window-end', name=name, end_ns=end)
++
++    def stop(self, node):
++        before = time.time_ns()
++        rows = self.query(node, 'stop', 'STOP requested=true')
++        reply = next(t for t, s in rows if 'STOP requested=true' in s)
++        self.m['stops'][node] = {'before_ns': before, 'reply_ns': reply}
++        self.event('stop', node=node, before_ns=before, reply_ns=reply)
++
++    def start_captures(self):
++        for name, (iface, direction, src, sport, dst, dport) in A.LINKS.items():
++            filt = f'udp and src host {src} and src port {sport} and dst host {dst} and dst port {dport}'
++            argv = self.prefixes['R'] + ['sh', '-c', 'echo OWNED_PID=$$; exec "$@"', 'capture',
++                'tcpdump', '-n', '-i', iface, '-Q', direction, '-s', '0', '-U', '-B', '4096',
++                '-w', str(self.output / 'captures' / (name + '.pcap')), filt]
++            p = OwnedProcess(argv, self.output / 'logs' / (name + '-tcpdump.log'), capture=True)
++            self.captures[name] = p
++            rows = p.wait_lines(0, lambda rows: any('listening on ' + iface in s for _, s in rows), 5)
++            ready = next(t for t, s in rows if 'listening on ' + iface in s)
++            self.m['captures'].append({'observer': name, 'interface': iface, 'direction': direction,
++                'file': 'captures/' + name + '.pcap', 'ready_ns': ready, 'filter': filt,
++                'source': 'Router1 canonical capture'})
++
++    def close_captures(self):
++        if self.captures_closed:
++            return
++        after = self.links_snapshot('link-counters-after')
++        for c in self.m['captures']:
++            name = c['observer']; p = self.captures[name]
++            c['ended_ns'] = time.time_ns()  # conservative cutoff:BEFORE requesting SIGINT
++            outcome = p.finish(capture=True); c['flush_finished_ns'] = time.time_ns()
++            c['cleanup'] = outcome; c['exit_code'] = outcome['wrapper_exit']
++            text = p.log.read_text()
++            written = re.search(r'(\d+) packets? captured', text)
++            dropped = re.search(r'(\d+) packets? dropped by kernel', text)
++            iface, direction = A.LINKS[name][:2]; counter = 'rx' if direction == 'in' else 'tx'
++            start_value = self.before_interfaces[iface][counter].get('dropped')
++            end_value = after[iface][counter].get('dropped')
++            delta = end_value - start_value if isinstance(start_value, int) and isinstance(end_value, int) else None
++            c['statistics'] = {'written': int(written.group(1)) if written else None,
++                'kernel_dropped': int(dropped.group(1)) if dropped else None, 'interface_dropped': delta,
++                'interface_counter_source': f'ip -s -j link {iface}/{counter}.dropped delta (all traffic)'}
++            c['sha256'] = A.sha256(self.output / c['file'])
++        self.captures_closed = True
++
++    def cleanup(self):
++        result = {}
++        if self.captures and not self.captures_closed:
++            try:
++                self.close_captures()
++            except Exception as ex:
++                result['capture_cleanup_error'] = str(ex)
++                for name, p in self.captures.items():
++                    result[name] = p.finish(capture=True)
++        for name in ['C1', 'C2', 'R', 'S', 'BOOT']:
++            if name in self.processes:
++                result[name] = self.processes[name].finish()
++        sockets = {}
++        for node in self.processes:
++            sockets[node] = {}
++            for flag, ports in [('-ltn', PORTS[node][0]), ('-lun', PORTS[node][1])]:
++                try:
++                    value = self.command(node, ['ss', '-H', flag], 'sockets-after-' + flag)
++                    sockets[node][flag] = not any(re.search(r':' + str(p) + r'\s', value) for p in ports)
++                except Exception as ex:
++                    sockets[node][flag] = False
++                    sockets[node]['error'] = str(ex)
++        result['application_ports_free'] = sockets
++        result['CORE_session_removed'] = False
++        result['session_note'] = 'Externally created fresh session;operator must remove only this session and record confirmation'
++        result['session_id_CORE'] = self.args.session_id
++        write_json(self.output / 'cleanup.json', result)
++        return result
++
++    def execute(self):
++        status, failure = 'INCONCLUSIVE', None
++        try:
++            self.preflight(); self.start_nodes(); self.start_captures()
++            self.m['baseline'] = {'start_ns': time.time_ns()}
++            self.event('baseline-start'); self.wait(10); self.event('baseline-end')
++            self.m['baseline']['end_ns'] = self.m['baseline']['start_ns'] + 10000000000
++            self.play('C1'); self.warmup(['C1']); self.window('W1', ['C1'])
++            self.confirm('2-C1-alone')
++            self.play('C2'); self.warmup(['C1', 'C2']); self.window('W2', ['C1', 'C2'])
++            self.confirm('3-same-stream-two-clients')
++            self.stop('C1'); self.wait(7); self.warmup(['C2']); self.window('W3', ['C2'])
++            self.confirm('4-partial-stop-C2-continues')
++            self.stop('C2'); self.wait(17); self.confirm('5-last-stop-quiet')
++            self.close_captures(); self.m['clock_samples'].append(now())
++            self.m['stable_context_verified'] = True
++            write_json(self.output / 'manifest.json', self.m)
++            # Separate bounded process:the analyzer's256MiB address-space cap
++            # must NEVER be inherited by the Java application processes.
++            self.command('R', [sys.executable, '-B', str(HERE / 'analyze-captures.py'), str(self.output)],
++                         'capture-analysis', timeout=60, allow_failure=True)
++            result = A.bounded_json(self.output / 'analysis.json'); status = result['status']
++            if status != 'PASS':
++                raise StopProof('Capture analysis ' + status + ':' + ';'.join(result['errors'][:3]))
++            self.confirm('6-capture-analysis-and-limits')
++        except Exception as ex:
++            failure = str(ex)
++            if isinstance(ex, StopProof) and ('Context changed' in failure or 'Play refused' in failure):
++                status = 'FAIL'
++        finally:
++            outcome = self.cleanup()
++            self.m['clock_samples'].append(now())
++            write_json(self.output / 'manifest.json', self.m)
++            write_json(self.output / 'counter-snapshots.json', self.snapshots)
++            write_json(self.output / 'conditions.json', {'loss_percent': self.m['configured_loss_percent'],
++                'dup_percent': self.m['configured_dup_percent'], 'mode': 'unchanged baseline,see preflight',
++                'not_PDF_SLA': True, 'prune_target_ms': 7000})
++            with (self.output / 'events.csv').open('w', newline='') as f:
++                writer = csv.writer(f); writer.writerow(['wall_ns', 'mono_ns', 'event', 'details_json'])
++                for e in self.events:
++                    writer.writerow([e['wall_ns'], e['mono_ns'], e['event'], json.dumps(e)])
++        bad = [n for n in NODES if n in outcome and not all([
++            outcome[n].get('wrapper_exit') == 0, outcome[n].get('java_exit') == 0,
++            outcome[n].get('pid_gone'),
++            outcome[n].get('reader_terminated'), outcome[n].get('normal_deadline'),
++            not outcome[n].get('logger_error')])]
++        capture_bad = any(not c.get('cleanup', {}).get('reader_terminated')
++                          or not c.get('cleanup', {}).get('pid_gone')
++                          or not c.get('cleanup', {}).get('normal_deadline') for c in self.m['captures'])
++        if bad or capture_bad or any(not v for row in outcome.get('application_ports_free', {}).values() for v in row.values()):
++            status, failure = 'INCONCLUSIVE', 'Physical cleanup not confirmed:' + str(bad)
++        if status == 'PASS':
++            try:
++                self.confirm('7-own-process-cleanup-and-remove-session')
++            except StopProof as ex:
++                status, failure = 'INCONCLUSIVE', str(ex)
++        write_json(self.output / 'manual-report.json', {'kind': self.args.kind,
++            'operator': self.args.operator, 'confirmations': self.confirmations,
++            'human_stage_confirmations_complete': self.args.kind == 'human' and len(self.confirmations) == 7,
++            'Test_approved': False, 'Denji_review': 'pending', 'CORE_session_removal': 'operator evidence required'})
++        self.m['collection_result'] = {'status': status, 'failure': failure,
++            'capture_analysis_only': True, 'full_G_CORE': 'pending session-removal/human/Test validation',
++            'Test_approved': False, 'review': 'pending Denji'}
++        write_json(self.output / 'manifest.json', self.m)
++        with (self.output / 'report.md').open('a') as f:
++            f.write('\n## Collection/cleanup\n\n' + json.dumps(self.m['collection_result'], indent=2) + '\n')
++        with (self.output / 'checksums.sha256').open('w') as f:
++            for p in sorted(self.output.rglob('*')):
++                if p.is_file() and p.name != 'checksums.sha256':
++                    f.write(A.sha256(p) + '  ' + str(p.relative_to(self.output)) + '\n')
++        print(json.dumps({'status': status, 'failure': failure, 'output': str(self.output)}))
++        return 0 if status == 'PASS' else 2
++
++
++def main():
++    ap = argparse.ArgumentParser(description=__doc__)
++    sub = ap.add_subparsers(dest='operation', required=True)
++    stagep = sub.add_parser('stage')
++    stagep.add_argument('--repo', type=Path, required=True)
++    stagep.add_argument('--destination', type=Path, required=True)
++    runp = sub.add_parser('run')
++    runp.add_argument('--runtime', type=Path, required=True)
++    runp.add_argument('--output', type=Path, required=True)
++    runp.add_argument('--prefixes', type=Path, required=True,
++                      help='Operator-verified namespace argv prefixes,not shell strings')
++    runp.add_argument('--environment', type=Path, required=True,
++                      help='Actual image-inspect/session/version evidence;never fabricated by collector')
++    runp.add_argument('--session-id', type=int, required=True)
++    runp.add_argument('--core-session-confirmed', action='store_true')
++    runp.add_argument('--java', type=Path, required=True)
++    runp.add_argument('--operator', required=True)
++    runp.add_argument('--kind', choices=['technical', 'human'], required=True)
++    args = ap.parse_args()
++    try:
++        if args.operation == 'stage':
++            print(json.dumps(stage(args.repo, args.destination), indent=2)); return 0
++        if args.session_id <= 0 or not args.java.is_absolute() or not args.runtime.is_absolute():
++            raise StopProof('Positive actual session ID and absolute runtime/java paths required')
++        return Run(args).execute()
++    except (StopProof, ValueError, OSError) as ex:
++        print('INCONCLUSIVE: ' + str(ex)); return 2
++
++
++if __name__ == '__main__':
++    raise SystemExit(main())
+diff --git a/experiments/scenario-1/tools/test-analyzer.py b/experiments/scenario-1/tools/test-analyzer.py
+new file mode 100644
+index 00000000..4acb2caa
+--- /dev/null
++++ b/experiments/scenario-1/tools/test-analyzer.py
+@@ -0,0 +1,433 @@
++#!/usr/bin/env python3
++"""Independent golden bytes and adverse datasets;none are CORE measurements."""
++import copy
++import importlib.util
++import json
++from pathlib import Path
++import struct
++import tempfile
++import argparse
++import hashlib
++import sys
++import time
++import unittest
++from unittest import mock
++
++HERE = Path(__file__).resolve().parent
++spec = importlib.util.spec_from_file_location('capture_analysis', HERE / 'analyze-captures.py')
++A = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(A)
++runner_spec = importlib.util.spec_from_file_location('measurement', HERE / 'measure-run.py')
++R = importlib.util.module_from_spec(runner_spec)
++runner_spec.loader.exec_module(R)
++GOLD = bytes.fromhex((HERE / 'fixtures/golden-ott1.hex').read_text())
++EXPECTED = json.loads((HERE / 'fixtures/golden-expected.json').read_text())
++BASE = 1700000000000000000
++NS = 1000000000
++
++
++def wire(observer, second, mutation=None):
++    # Header expectation above is literal,not produced by the production encoder.
++    payload = bytearray(GOLD)
++    payload[40:48] = second.to_bytes(8, 'big')
++    if mutation:
++        mutation(payload)
++    addresses = {'SR': (b'\x0a\x00\x00\x14', 5101, b'\x0a\x00\x00\x01', 5301),
++                 'RC1': (b'\x0a\x00\x00\x01', 5301, b'\x0a\x00\x02\x14', 5401),
++                 'RC2': (b'\x0a\x00\x00\x01', 5301, b'\x0a\x00\x01\x14', 5501)}
++    src, sport, dst, dport = addresses[observer]
++    ethernet = b'\x00' * 12 + b'\x08\x00'
++    ip = b'\x45\x00' + (28 + len(payload)).to_bytes(2, 'big')
++    ip += b'\x00\x01\x40\x00\x40\x11\x00\x00' + src + dst
++    udp = struct.pack('!HHHH', sport, dport, 8 + len(payload), 0)
++    return ethernet + ip + udp + payload
++
++
++def write_pcap(path, observer, samples, mutate=None, endian='<', nano=False, link=1):
++    magic = (b'\x4d\x3c\xb2\xa1' if nano else b'\xd4\xc3\xb2\xa1')
++    if endian == '>':
++        magic = b'\xa1\xb2\x3c\x4d' if nano else b'\xa1\xb2\xc3\xd4'
++    with path.open('wb') as f:
++        f.write(magic + struct.pack(endian + 'HHiIII', 2, 4, 0, 0, 65535, link))
++        for second in samples:
++            data = wire(observer, second, mutate if second == 120 else None)
++            ip = data[14:]
++            if link == 113:
++                data = b'\x00' * 14 + b'\x08\x00' + ip
++            elif link == 276:
++                data = b'\x08\x00' + b'\x00' * 18 + ip
++            elif link == 101:
++                data = ip
++            sec = BASE // NS + second
++            f.write(struct.pack(endian + 'IIII', sec, 0, len(data), len(data)))
++            f.write(data)
++
++
++def dataset(root):
++    captures = []
++    for observer, samples in [('SR', range(10, 241)), ('RC1', range(10, 161)), ('RC2', range(90, 241))]:
++        name = observer + '.pcap'; write_pcap(root / name, observer, samples)
++        iface, direction = {'SR': ('eth0', 'in'), 'RC1': ('eth2', 'out'), 'RC2': ('eth1', 'out')}[observer]
++        captures.append({'observer': observer, 'file': name, 'interface': iface, 'direction': direction,
++            'ready_ns': BASE, 'ended_ns': BASE + 260 * NS, 'exit_code': 0,
++            'statistics': {'written': len(samples), 'kernel_dropped': 0, 'interface_dropped': 0}})
++    windows = [{'name': name, 'start_ns': BASE + start * NS, 'end_ns': BASE + end * NS, 'active': active}
++               for name, start, end, active in [('W1', 20, 80, ['C1']),
++                   ('W2', 100, 160, ['C1', 'C2']), ('W3', 180, 240, ['C2'])]]
++    clients = {}
++    for w in windows:
++        clients[w['name']] = {}
++        for client in w['active']:
++            a = {'selection': EXPECTED['stream'], 'epoch': EXPECTED['session'],
++                 'consumer': client + '-consumer', 'grantRevision': '1', 'frames': 10, 'presented': 8,
++                 'authorityValid': True, 'at_ns': w['start_ns']}
++            b = dict(a, grantRevision='30', frames=610, presented=608, at_ns=w['end_ns'])
++            clients[w['name']][client] = [a, b]
++    return {'run_id': 'synthetic-only', 'kind': 'synthetic', 'core_session_verified': False,
++        'stream_id': EXPECTED['stream'], 'epoch': EXPECTED['session'], 'started_ns': BASE,
++        'baseline': {'start_ns': BASE, 'end_ns': BASE + 10 * NS},
++        'captures': captures, 'windows': windows, 'client_counters': clients,
++        'stops': {'C1': {'before_ns': BASE + 161 * NS, 'reply_ns': BASE + 161 * NS + 1},
++                  'C2': {'before_ns': BASE + 241 * NS, 'reply_ns': BASE + 241 * NS + 1}},
++        'clock_samples': [{'wall_ns': BASE, 'mono_ns': 0}, {'wall_ns': BASE + 260 * NS, 'mono_ns': 260 * NS}],
++        'same_clock_domain_verified': True, 'stable_context_verified': True,
++        'configured_loss_percent': 0, 'configured_dup_percent': 0}
++
++
++class AnalyzerTests(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.root = Path(self.tmp.name)
++        self.m = dataset(self.root)
++
++    def tearDown(self):
++        self.tmp.cleanup()
++
++    def run_analysis(self):
++        (self.root / 'manifest.json').write_text(json.dumps(self.m))
++        return A.analyze(self.root)
++
++    def assert_status(self, expected, message=None):
++        r = self.run_analysis()
++        self.assertEqual(expected, r['status'], r['errors'])
++        if message:
++            self.assertTrue(any(message in e for e in r['errors']), r['errors'])
++        return r
++
++    def rewrite(self, observer, samples, mutation=None):
++        write_pcap(self.root / (observer + '.pcap'), observer, samples, mutation)
++        next(c for c in self.m['captures'] if c['observer'] == observer)['statistics']['written'] = len(samples)
++
++    def test_literal_golden(self):
++        self.assertEqual(65, len(GOLD))
++        self.assertEqual((EXPECTED['stream'], EXPECTED['session'], 7, 0, 1, 1, 1000), A.ott(GOLD))
++
++    def test_shared_trunk_stop_and_renewed_grant_positive(self):
++        r = self.assert_status('PASS')
++        w2 = next(w for w in r['windows'] if w['name'] == 'W2')
++        self.assertEqual(56, w2['counters']['SR']['aligned_datagrams'])
++        self.assertEqual(56, w2['counters']['RC1']['aligned_datagrams'])
++        self.assertEqual(56, w2['counters']['RC2']['aligned_datagrams'])
++        self.assertEqual(0, sum(s['late_packets'] for s in r['stops']))
++
++    def test_duplicate_trunk_is_not_deduplicated(self):
++        samples = sorted(list(range(10, 241)) + [120])
++        self.rewrite('SR', samples)
++        self.assert_status('FAIL', 'duplicate')
++
++    def test_missing_interior_branch_not_hidden_by_intersection(self):
++        self.rewrite('RC1', [s for s in range(10, 161) if s != 120])
++        self.assert_status('FAIL', 'interior missing frame')
++
++    def test_same_total_different_key_fails(self):
++        samples = sorted([s for s in range(10, 161) if s != 120] + [121])
++        self.rewrite('RC1', samples)
++        self.assert_status('FAIL')
++
++    def test_diagnostic_observer_not_added(self):
++        self.m['captures'].append({'role': 'diagnostic', 'file': 'SR.pcap', 'observer': 'S-egress'})
++        self.assertEqual(['SR.pcap'], self.assert_status('PASS')['excluded_diagnostics'])
++
++    def test_duplicate_canonical_observer_inconclusive(self):
++        self.m['captures'].append(copy.deepcopy(self.m['captures'][0]))
++        self.assert_status('INCONCLUSIVE', 'Duplicate')
++
++    def test_changed_ott_bytes_fails(self):
++        self.rewrite('RC2', list(range(90, 241)), lambda p: p.__setitem__(64, 0))
++        self.assert_status('FAIL', 'mismatch')
++
++    def test_epoch_change_not_merged(self):
++        self.rewrite('RC2', list(range(90, 241)), lambda p: p.__setitem__(24, 0x22))
++        self.assert_status('FAIL', 'epoch')
++
++    def test_stream_change_not_merged(self):
++        self.rewrite('RC2', list(range(90, 241)), lambda p: p.__setitem__(8, 0x22))
++        self.assert_status('FAIL', 'stream')
++
++    def test_malformed_header_fails(self):
++        self.rewrite('RC2', list(range(90, 241)), lambda p: p.__setitem__(5, 1))
++        self.assert_status('FAIL', 'header')
++
++    def test_incomplete_interior_frame_fails_even_all_observers_match(self):
++        def fragment(p):
++            p[56:60] = (1137).to_bytes(4, 'big')
++            p[60:62] = (1).to_bytes(2, 'big')
++            p[62:64] = (2).to_bytes(2, 'big')
++        for o, samples in [('SR', range(10, 241)), ('RC1', range(10, 161)), ('RC2', range(90, 241))]:
++            self.rewrite(o, list(samples), fragment)
++        self.assert_status('FAIL', 'incomplete')
++
++    def test_kernel_capture_drop_inconclusive(self):
++        self.m['captures'][0]['statistics']['kernel_dropped'] = 1
++        self.assert_status('INCONCLUSIVE', 'drops')
++
++    def test_unknown_interface_drop_not_zero(self):
++        del self.m['captures'][0]['statistics']['interface_dropped']
++        self.assert_status('INCONCLUSIVE', 'drops')
++
++    def test_truncated_record_inconclusive(self):
++        p = self.root / 'SR.pcap'; p.write_bytes(p.read_bytes()[:-1])
++        self.assert_status('INCONCLUSIVE', 'Truncated')
++
++    def test_capture_direction_mismatch(self):
++        self.m['captures'][0]['direction'] = 'out'
++        self.assert_status('INCONCLUSIVE', 'direction')
++
++    def test_capture_starts_late(self):
++        self.m['captures'][0]['ready_ns'] = BASE + 25 * NS
++        self.assert_status('INCONCLUSIVE', 'covered')
++
++    def test_silence_capture_ends_early(self):
++        self.m['captures'][0]['ended_ns'] = BASE + 250 * NS
++        self.assert_status('INCONCLUSIVE', 'Quiet interval')
++
++    def test_last_stop_late_packet(self):
++        self.rewrite('SR', list(range(10, 241)) + [250])
++        self.assert_status('FAIL', 'exceeds7s')
++
++    def test_partial_stop_does_not_allow_late_branch(self):
++        self.rewrite('RC1', list(range(10, 161)) + [180])
++        self.assert_status('FAIL', 'inactive')
++
++    def test_no_client_progress_is_failure(self):
++        pair = self.m['client_counters']['W2']['C2']; pair[1]['frames'] = pair[0]['frames']
++        self.assert_status('FAIL', 'advancing')
++
++    def test_old_consumer_cannot_corrobate_current_one(self):
++        self.m['client_counters']['W2']['C2'][1]['consumer'] = 'substitute'
++        self.assert_status('FAIL', 'authority')
++
++    def test_clock_jump_invalidates_timing(self):
++        self.m['clock_samples'][1]['wall_ns'] += NS
++        self.assert_status('INCONCLUSIVE', 'Clock')
++
++    def test_missing_context_not_silently_trusted(self):
++        self.m['stable_context_verified'] = False
++        self.assert_status('INCONCLUSIVE', 'context')
++
++    def test_synthetic_not_published_as_real_metrics(self):
++        r = self.assert_status('PASS')
++        with self.assertRaises(A.InvalidCapture):
++            A.publish_metrics(self.root, r, self.root / 'metrics.csv')
++
++    def test_metrics_atomic_append_preserves_old_bytes_and_refuses_duplicate(self):
++        # Serialization-only test with simulated collector flags IN A TEMP DIR.
++        # This is not a real CORE run and never touches scenario-1/metrics.csv.
++        self.m['kind'] = 'technical'; self.m['core_session_verified'] = True
++        r = self.assert_status('PASS')
++        destination = self.root / 'aggregate.csv'
++        original = (','.join(A.METRICS_HEADER) + '\r\n').encode()
++        destination.write_bytes(original)
++        A.publish_metrics(self.root, r, destination)
++        complete = destination.read_bytes()
++        self.assertTrue(complete.startswith(original))
++        with self.assertRaises(A.InvalidCapture):
++            A.publish_metrics(self.root, r, destination)
++        self.assertEqual(complete, destination.read_bytes())
++
++    def test_analysis_refuses_overwriting_existing_positive_or_negative_evidence(self):
++        self.assert_status('PASS')
++        original = (self.root / 'analysis.json').read_bytes()
++        with self.assertRaises(A.InvalidCapture):
++            A.analyze(self.root)
++        self.assertEqual(original, (self.root / 'analysis.json').read_bytes())
++
++    def test_pcap_endian_timestamp_and_linktypes(self):
++        for endian in ['<', '>']:
++            for nano in [False, True]:
++                for link in [1, 113, 276, 101]:
++                    p = self.root / 'variant.pcap'
++                    write_pcap(p, 'SR', [7], endian=endian, nano=nano, link=link)
++                    items = list(A.pcap(p)); self.assertEqual(1, len(items))
++                    ts, dlt, data = items[0]
++                    self.assertEqual(BASE + 7 * NS, ts)
++                    endpoints, payload = A.udp_payload(dlt, data)
++                    self.assertEqual(('10.0.0.20', 5101, '10.0.0.1', 5301), endpoints)
++                    self.assertEqual(GOLD, payload)
++
++    def test_resource_limit_before_packet_allocation(self):
++        p = self.root / 'bad.pcap'
++        p.write_bytes((self.root / 'SR.pcap').read_bytes()[:24]
++                      + struct.pack('<IIII', 1, 0, 0xffffffff, 0xffffffff))
++        with self.assertRaises(A.InvalidCapture):
++            list(A.pcap(p))
++
++    def test_path_escape_rejected(self):
++        self.m['captures'][0]['file'] = '../escape.pcap'
++        self.assert_status('INCONCLUSIVE', 'escapes')
++
++    def test_hash_changed_since_collection(self):
++        self.m['captures'][0]['sha256'] = '0' * 64
++        self.assert_status('INCONCLUSIVE', 'hash changed')
++
++    def test_boolean_unknown_drop_not_counted_as_zero(self):
++        self.m['captures'][0]['statistics']['kernel_dropped'] = False
++        self.assert_status('INCONCLUSIVE', 'drops')
++
++    def test_video_reappears_after_minimum_quiet_interval(self):
++        self.rewrite('SR', list(range(10, 241)) + [259])
++        self.assert_status('FAIL', 'exceeds7s')
++
++    def test_configured_loss_not_baseline(self):
++        self.m['configured_loss_percent'] = 1
++        self.assert_status('INCONCLUSIVE', 'zero configured')
++
++    def test_silence_everywhere_is_not_a_pass(self):
++        for observer in A.LINKS:
++            self.rewrite(observer, [])
++        self.assert_status('FAIL', 'nonempty')
++
++    def test_non_sixty_second_window_rejected(self):
++        self.m['windows'][0]['end_ns'] -= NS
++        self.assert_status('INCONCLUSIVE', 'fixed60s')
++
++    def test_phase_count_bound(self):
++        self.m['windows'].append(copy.deepcopy(self.m['windows'][0]))
++        with self.assertRaises(A.InvalidCapture):
++            self.run_analysis()
++
++    def test_video_before_play_is_not_silently_excluded(self):
++        self.rewrite('SR', [5] + list(range(10, 241)))
++        self.assert_status('FAIL', 'before any Play')
++
++    def test_stop_cannot_be_moved_into_stable_window(self):
++        self.m['stops']['C1']['before_ns'] = BASE + 120 * NS
++        self.assert_status('INCONCLUSIVE', 'chronology')
++
++    def test_absence_baseline_not_assumed_without_record(self):
++        del self.m['baseline']
++        self.assert_status('INCONCLUSIVE', 'baseline')
++
++
++class CollectorTests(unittest.TestCase):
++    def setUp(self):
++        self.tmp = tempfile.TemporaryDirectory()
++        self.root = Path(self.tmp.name).resolve()
++
++    def tearDown(self):
++        self.tmp.cleanup()
++
++    def stage_fixture(self):
++        repo = self.root / 'repo'
++        config = repo / 'experiments/scenario-1/config'; config.mkdir(parents=True)
++        media = repo / 'Projeto/src/main/resources/media'; media.mkdir(parents=True)
++        (repo / 'CORE/volume').mkdir(parents=True)
++        content = b'synthetic-copy-test-only-not-a-JPEG'
++        (media / 'a.Mjpeg').write_bytes(content)
++        manifest = {'inputs': {'media/a.Mjpeg': {'source': 'absent/a.Mjpeg',
++                      'sha256': hashlib.sha256(content).hexdigest()}}}
++        (config / 'manifest.json').write_text(json.dumps(manifest))
++        (config / 'SHA256SUMS').write_text('Synthetic-only unit test\n')
++        return repo, config, media, repo / 'CORE/volume/new-run'
++
++    def test_stage_resolved_source_exact_hash_and_no_original_change(self):
++        repo, config, media, dest = self.stage_fixture()
++        pin = A.sha256(config / 'manifest.json')
++        with mock.patch.object(R, 'SCENARIO_MANIFEST_SHA256', pin):
++            result = R.stage(repo, dest)
++        self.assertEqual(str(media / 'a.Mjpeg'), result['resolved_source'][0]['resolved_source'])
++        self.assertEqual((media / 'a.Mjpeg').read_bytes(), (dest / 'media/a.Mjpeg').read_bytes())
++        self.assertFalse(result['sessions_started'])
++
++    def test_stage_refuses_existing_directory(self):
++        repo, _, _, dest = self.stage_fixture(); dest.mkdir()
++        with self.assertRaises(R.StopProof):
++            R.stage(repo, dest)
++        self.assertEqual([], list(dest.iterdir()))
++
++    def test_stage_refuses_outside_existing_volume(self):
++        repo, _, _, _ = self.stage_fixture()
++        with self.assertRaises(R.StopProof):
++            R.stage(repo, self.root / 'outside')
++        self.assertFalse((self.root / 'outside').exists())
++
++    def test_stage_hash_divergence_before_creating_destination(self):
++        repo, config, media, dest = self.stage_fixture()
++        pin = A.sha256(config / 'manifest.json'); (media / 'a.Mjpeg').write_bytes(b'different')
++        with mock.patch.object(R, 'SCENARIO_MANIFEST_SHA256', pin), self.assertRaises(R.StopProof):
++            R.stage(repo, dest)
++        self.assertFalse(dest.exists())
++
++    def test_stage_rejects_lfs_pointer_even_if_manifest_were_to_hash_pointer(self):
++        repo, config, media, dest = self.stage_fixture()
++        content = b'version https://git-lfs.github.com/spec/v1\noid sha256:' + b'0' * 64 + b'\nsize 10\n'
++        (media / 'a.Mjpeg').write_bytes(content)
++        m = json.loads((config / 'manifest.json').read_text())
++        m['inputs']['media/a.Mjpeg']['sha256'] = hashlib.sha256(content).hexdigest()
++        (config / 'manifest.json').write_text(json.dumps(m)); pin = A.sha256(config / 'manifest.json')
++        with mock.patch.object(R, 'SCENARIO_MANIFEST_SHA256', pin), self.assertRaises(R.StopProof):
++            R.stage(repo, dest)
++        self.assertFalse(dest.exists())
++
++    def test_preflight_refuses_unconfirmed_core_before_running_namespace_commands(self):
++        prefixes = self.root / 'prefixes.json'
++        prefixes.write_text(json.dumps({n: ['DO_NOT_EXECUTE'] for n in R.NODES}))
++        args = argparse.Namespace(output=self.root / 'run', prefixes=prefixes,
++            kind='technical', session_id=1, core_session_confirmed=False,
++            runtime=self.root / 'not-a-runtime', java=Path('/not-java'), operator='offline-unit-test')
++        r = R.Run(args)
++        with mock.patch.object(subprocess_stub := R.subprocess, 'Popen', side_effect=AssertionError('unexpected process')):
++            with self.assertRaises(R.StopProof):
++                r.preflight()
++
++    def test_own_reader_and_quit_terminate_no_unverified_physical_claim(self):
++        script = 'import os,sys; print("pid="+str(os.getpid()),flush=True); print("READY",flush=True); sys.stdin.readline()'
++        p = R.OwnedProcess([sys.executable, '-u', '-c', script], self.root / 'child.log')
++        try:
++            p.wait_lines(0, lambda rows: any(s == 'READY' for _, s in rows))
++        finally:
++            outcome = p.finish()
++        self.assertEqual(0, outcome['wrapper_exit'])
++        self.assertTrue(outcome['reader_terminated'])
++        self.assertTrue(p.proc.stdout.closed)
++        if not Path('/proc').exists():
++            self.assertFalse(outcome['pid_gone'])  # no fabricated /proc proof on macOS
++
++    def test_oversized_child_line_is_bounded_and_only_owned_child_cleaned(self):
++        script = 'import sys; print("x"*9000,flush=True); sys.stdin.readline()'
++        p = R.OwnedProcess([sys.executable, '-u', '-c', script], self.root / 'long.log')
++        end = time.monotonic() + 2
++        while p.error is None and time.monotonic() < end:
++            time.sleep(.01)
++        outcome = p.finish()
++        self.assertIn('Bounded log/line', outcome['logger_error'])
++        self.assertTrue(outcome['reader_terminated'])
++        self.assertIsNotNone(outcome['wrapper_exit'])
++
++    def test_explicit_child_exit_is_preserved_separately_from_wrapper(self):
++        # A Python helper tests the shell protocol,not a Java/CORE execution.
++        script = 'import sys; print("READY",flush=True); sys.stdin.readline(); sys.exit(3)'
++        shell = '"$@"; code=$?; printf "JAVA_EXIT=%s\\n" "$code"; exit "$code"'
++        p = R.OwnedProcess(['sh', '-c', shell, 'protocol-test', sys.executable, '-u', '-c', script],
++                           self.root / 'exit.log')
++        try:
++            p.wait_lines(0, lambda rows: any(s == 'READY' for _, s in rows))
++        finally:
++            outcome = p.finish()
++        self.assertEqual(3, outcome['wrapper_exit'])
++        self.assertEqual(3, outcome['java_exit'])
++        self.assertTrue(outcome['reader_terminated'])
++
++
++if __name__ == '__main__':
++    unittest.main(verbosity=2)
+diff --git a/memory-bank/bolts/029-core/RESUME.md b/memory-bank/bolts/029-core/RESUME.md
+new file mode 100644
+index 00000000..67236cd6
+--- /dev/null
++++ b/memory-bank/bolts/029-core/RESUME.md
+@@ -0,0 +1,132 @@
++# RESUME — IMP-025 / 029-core / TASK-025 parte B
++
++## Base e estado
++
++Base operacional: `8f88fd2a7179ad818198c94b1f7ece722c5bbaeb`, ramo `main`.
++O utilizador pediu um commit WIP local, sem push. Conferir HEAD, git status,
++allowlist e hashes antes de continuar. Não fazer checkout/reset/restauro que
++possa perder trabalho local ou evidência.
++
++Plan aprovado, incluindo LOCAL-01/02. A preparação offline foi aceite, mas
++**Implement continua aberto até verificar a integração real do coletor**.
++`stages_completed` contém apenas Plan. Test não está autorizado nem aprovado.
++G-CORE, V-025-B integral, manual humano antes de aprovar Test, revisão final de
++Denji e integração continuam pendentes. Bolt `in-progress`,
++`current_stage: implement`, `completed: null`; história 005 `planned`, sem
++`implemented=true`. TASK-025 e unidade 006 continuam em progresso.
++Só conferir os critérios das partes A e B permite propor o fecho do pai.
++
++## Trabalho realizado
++
++[Plano](implementation-plan.md), [walkthrough](implementation-walkthrough.md),
++[protocolo](../../../experiments/scenario-1/measurement-plan.md) e
++[manual preparado](../../../experiments/scenario-1/manual-instructions.md).
++
++Coletor Python, analisador PCAP/OTT1 independente, fixtures golden e testes em
++`experiments/scenario-1/tools/`. Capturas canónicas em R: SR em eth0/in, RC1 em
++eth2/out e RC2 em eth1/out. Mesma A e época nos dois clientes; correlação por
++(stream, session, frame, index) e bytes, sem interseção que esconda faltas interiores.
++Três repetições, janelas estáveis de 60 s e warm-up separado. Meta operacional de
++poda ≤7 s, que não é um SLA do enunciado. Contadores derivados dos PCAPs,
++corroborados por deltas reais de `video`, nunca apresentados como contadores
++internos independentes. `metrics.csv` contém só o cabeçalho: zero medições.
++
++## Verificações realmente executadas
++
++Última execução: **49 testes offline Python, zero falhas e erros**.
++[Log](../../../experiments/construction/029-core/implement-01/analyzer-tests-08.log) e
++[inventário](../../../experiments/construction/029-core/implement-01/test-inventory.json).
++São casos sintéticos e pequenos processos Python para verificar pipes/saídas;
++não são testes Java, CORE, GUI ou manual humano. Não se executou Maven nesta parte.
++V-ADD passou com zero erros; o WIP tem relatório próprio.
++
++Negativos preservados: 28 testes/2 falhas; 43/1 falha+1 erro; 43/1 falha.
++Verdes posteriores: 43/0, 44/0, 48/0 e 49/0. As fontes exatas de cada tentativa
++negativa não foram arquivadas individualmente. As correções incluíram fecho do
++pipe stdout e recusa de declarar um PID terminado sem start-time verificável.
++A ausência de `/proc` no Mac não é prova de terminação física no CORE.
++Os negativos do 014-core, a primeira recusa de Play em C1 sem causa estabelecida
++e as limitações do JDK gráfico permanecem intactos.
++
++## Bloqueio do ambiente e candidatos Linux
++
++Docker Desktop foi aberto por autorização e o daemon respondeu em `desktop-linux`.
++Não existe contentor CORE nem candidata CORE entre as oito imagens locais
++inspecionadas; cache de build Docker: zero. Nenhum volume CORE identificado entre
++21 nomes/labels. Não foram lidos dados internos das bases de dados alheias.
++O runtime temporário do 014-core está ausente. As ferramentas X11 existem no host,
++mas o JDK/libXtst encontrados são Mach-O macOS, não substitutos Linux.
++
++Não se iniciou sessão CORE, JVM OTT ou tcpdump neste incremento. Na verificação
++WIP não havia processos ativos do experimento; não foi necessário terminar nenhum.
++O Docker Desktop partilhado ficou aberto, sem alterar contentores alheios.
++
++**O utilizador autorizou os dois candidatos Linux para execução posterior, mas
++NÃO foram descarregados nem preparados.** A interrupção atual suspende a execução.
++Só foram obtidos metadados e checksums oficiais.
++[Registo da autorização atual](../../../experiments/construction/029-core/wip-01/linux-candidates-authorization.json).
++
++- Temurin HotSpot 21.0.13.1+2, JDK completo Linux x64, 207869899 bytes:
++  SHA-256 `bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e`.
++- Ubuntu Jammy security, `libxtst6_1.2.3-1ubuntu0.22.04.1_amd64.deb`, 13436 bytes:
++  SHA-256 `1cda20d06d364fbe534755cfbe60e387fcecac537e7ab5b8c7a9e83bffd911f8`.
++
++Os registos do 014-core não guardaram origem/hash exatos do JDK/libXtst.
++Os candidatos são reposição compatível, sem identidade binária histórica provada.
++[URLs e preparação](../../../experiments/construction/029-core/linux-artifacts-01/download-proposal.md),
++[proveniência](../../../experiments/construction/029-core/linux-artifacts-01/historical-provenance.md),
++[roteiro do ambiente](../../../experiments/construction/029-core/environment-resume-01/resume-roadmap.md).
++
++Os textos «aguarda autorização» nesses snapshots são anteriores à confirmação
++registada na mensagem WIP. Não reescrever os originais. A autorização dos dois
++arquivos não autoriza imagem/contentor CORE, build/pull, outras bibliotecas ou
++alterações globais de X11. A sua reposição continua separada.
++
++## Próximos comandos — apenas depois de retomar
++
++```bash
++git status --short
++git log -1 --format='%H %s'
++python3 -B scripts/validate-planning.py
++bash -n experiments/construction/029-core/linux-artifacts-01/prepare-linux-artifacts.sh
++```
++
++Conferir a [allowlist WIP](../../../experiments/construction/029-core/wip-01/allowlist.txt)
++e o [manifesto WIP](../../../experiments/construction/029-core/wip-01/manifest.json).
++Sem mudança de código não é necessário repetir os 49 testes. Se houver adaptação,
++repetir em log novo, preservando todos os negativos:
++
++```bash
++python3 -B experiments/scenario-1/tools/test-analyzer.py
++```
++
++Depois de o responsável retomar a execução, a autorização registada permite
++preparar os dois arquivos fixos, se âmbito e hashes continuarem iguais:
++
++```bash
++bash experiments/construction/029-core/linux-artifacts-01/prepare-linux-artifacts.sh --authorized
++```
++
++Não executar agora ou por timer. O script descarrega/confere/extrai apenas para
++uma pasta nova em `CORE/volume/ott/imp025-linux-XXXXXXXX`. Não executa binários
++Linux no Mac, não instala pacotes globais e não resolve a falta de imagem/contentor.
++Intervenções CORE/X11 e novos downloads precisam da autorização separada descrita
++na proposta. Não alterar originais, hashes ou usar binários macOS como substitutos.
++
++Quando houver ambiente real autorizado, retomar o roteiro e o preflight com versões,
++volumes, display e namespaces efetivos. Executar só a prova técnica autorizada se
++tudo conferir. Guardar cada negativo e parar a prova afetada perante divergência
++ou captura inválida. Reapresentar Implement antes de Test. Manual humano, Denji
++e integração não são presumidos de checks automáticos ou da aceitação histórica A.
++
++## WIP e transferência
++
++Mensagem: `wip(core): preservar IMP-025 e ponto de retoma do 029-core`.
++Só entram documentos, ferramentas e evidência desta allowlist. Excluem-se target/,
++binários temporários, caches, media/JAR duplicados, Java/infraestrutura, dados
++alheios e qualquer fecho. [Evidência WIP](../../../experiments/construction/029-core/wip-01/README.md).
++
++O commit só existe neste computador, sem push. Quem continuar noutro terá de
++receber o trabalho posteriormente, por meio a autorizar. Um clone/pull remoto
++não garante este WIP. Não foi criado bundle, push ou upload por inferência.
++Nenhum outro IMP foi iniciado.
+diff --git a/memory-bank/bolts/029-core/implementation-plan.md b/memory-bank/bolts/029-core/implementation-plan.md
+new file mode 100644
+index 00000000..62707047
+--- /dev/null
++++ b/memory-bank/bolts/029-core/implementation-plan.md
+@@ -0,0 +1,312 @@
++---
++stage: plan
++bolt: "029-core"
++implementation: "IMP-025"
++status: approved
++created: "2026-12-05T15:40:25Z"
++---
++# IMP-025 — Plan de V-025-B / TASK-025 parte B
++
++## Estado, fontes e dependências
++
++Base operacional8f88fd2a7179ad818198c94b1f7ece722c5bbaeb,main,checkout inicialmente
++limpo. Apenas Plan autorizado;nenhuma sessão,medição,Implement ou aprovação
++presumida. [Entrada e hashes](../../../experiments/construction/029-core/plan-01/entry.json).
++
++ADD secções2/5/6/8–12 e IMP-025,specs,intent/unidade/história,TASK-025,
++contratos docs07,stratégia docs09,DoD docs14 e progresso docs15 consultados.
++Reutilizar ADR-001/008/011/024 e aplicar ADR-026:sem novas dependências runtime,
++CI,linter,JaCoCo ou limiar percentual. TCP operacional v2/19 tipos,código3
++rejeitado,UDP OTT1 v1/cabeçalho64/datagrama1200/payload1136 permanecem intactos.
++
++Dependências fechadas:014-core/IMP-024 e028-video/IMP-023 complete,integrados;
++unidade005 complete. [Fecho A](../014-core/closure-walkthrough.md) e
++[Test A](../014-core/test-walkthrough.md) preservados. V-025-A/G-CORE/G-GUI foram
++aceites por Luis na execução anterior,sem prova de cópia única. O nome de revisor
++independente em A ficou por indicar;não converter essa aceitação num parecer de
++Denji. A conferência final do pai deverá preservar esta proveniência e obter a
++revisão dos critérios A+B. Nesta parte,o revisor final previsto é **Denji**,pendente.
++
++## Objetivo e fronteira
++
++Medir,numa NOVA sessão CORE real,a mesma stream A em C1/C2:uma cópia por chave
++no tronco e uma em cada ramo estável;Stop parcial conserva o outro consumidor;
++último Stop elimina vídeo no prazo medido. Não testar falhas/alternativas de outros
++cenários nem modificar aplicação,topologia,infraestrutura,perfis ou media.
++TASK-025 só fecha depois da conferência dos critérios A+B,manual,Test,revisão e
++integração. Nenhum resultado antigo é contado como medição desta parte.
++
++## Allowlist proposta
++
++Nesta etapa:este implementation-plan.md,bolt029,unidade006,história005,
++construction-log de006,project.yaml,story-index,docs15,TASK-025 e
++experiments/construction/029-core/plan-01/ (entrada,preservação,V-ADD,diff,numstat).
++Não modificar os ficheiros de014-core nem o ambiente existente durante Plan.
++
++Após aprovação,Implement fica limitado a:
++- experiments/scenario-1/measurement-plan.md e manual-instructions.md;
++- experiments/scenario-1/tools/measure-run.py,analyze-captures.py,test-analyzer.py;
++- experiments/scenario-1/tools/fixtures/ (PCAPs sintéticos pequenos/expectativas
++  independentes,apenas para testar a análise,nunca evidência CORE);
++- experiments/scenario-1/runs/<RUN-ID>/manifest.json,events.csv,conditions.json,
++  preflight/,logs/,captures/,normalized.csv,key-counts.csv,counter-snapshots.json,
++  analysis.json,report.md,cleanup.json,checksums.sha256 e manual-report.json;
++- experiments/scenario-1/metrics.csv,agregação rastreável de runs reais;
++- experiments/construction/029-core/ para evidência e os documentos de acompanhamento
++  acima,mais implementation-walkthrough.md e test-walkthrough.md quando autorizados.
++
++As paths por RUN-ID serão concretizadas em allowlist exata antes de integração;
++sem varrer todo o diretório nem incluir ficheiros alheios. Snapshot negativo é
++imutável;nova execução usa pasta nova. Nenhum CSV com valores fictícios agora.
++CORE/topologies/cenario1.xml,config/ existente,JAR,Java/testes/POM,outros XML,
++Dockerfile/compose/launchers,display global e demo ficam fora de alteração.
++Staging operacional numa pasta nova do volume já existente,como em014-core,
++é temporário,não versionado,não é instalação nem alteração de infraestrutura.
++
++## Ambiente e versão reutilizados
++
++[Guia A](../../../experiments/scenario-1/environment.md),
++[manifesto A](../../../experiments/scenario-1/config/manifest.json).
++CORE9.2.1/imagem efetiva e digest devem ser reconferidos em execução. JAR normal:
++SHA-25667c59771b93e3fd17ce98d1e2c0d3ae00827f15b4b2461dc045fd48e8a1edb81.
++A=00000000-0000-4000-8000-000000000001,10FPS configurados,loop=true;
++B permanece oferecido mas sem Play nesta experiência. BOOT é separado e não encaminha.
++
++| Nó/processo | Namespace CORE | UDP publicitado | TCP | Vizinhos |
++| --- | --- | --- | --- | --- |
++| BOOT | Servidor,id1 | nenhum |10.0.0.20:5002|grafo inicial |
++| S | Servidor,id1,eth0 |10.0.0.20:5101|5100|R |
++| R | Router1,id2,eth0 |10.0.0.1:5301|5300|S,C1,C2 |
++| C1 | Cliente1,id4,eth0 |10.0.2.20:5401|5400|R |
++| C2 | Cliente2,id3,eth0 |10.0.1.20:5501|5500|R |
++
++R tem eth1=10.0.1.1 e eth2=10.0.2.1. Mesmo no egress por eth1/eth2,a origem UDP
++é10.0.0.1,não o endereço dessas interfaces. Revalidar ip addr,ip route get com
++origem explícita,ss,IP forwarding,MTU,qdisc e ausência de perda/duplicação/delay
++adicionais. Bandwidth=0 no XML não é medição de capacidade infinita. Sem tc/offload
++ou firewall alterados por inferência. Se divergirem,guardar e parar a prova afetada.
++
++Pré-requisitos reais:volume/JAR/media/perfis por hash,JDK21 gráfico compatível,
++libs/X11/cookie e ferramentas de captura disponíveis no namespace. A imagem
++headless exigiu JDK completo21.0.13.1 e libXtst no volume em A;preservar essa
++limitação,rever a disponibilidade atual sem presumir que os ficheiros transitórios
++continuam presentes. Não instalar ou mudar imagem neste âmbito. Se indisponíveis,
++G-CORE fica pendente e apresenta-se proposta de âmbito antes de intervenção.
++
++## Questões locais apresentadas com Plan
++
++IMP-025-LOCAL-01 — Dois sources históricos de A apontam a
++experiments/construction/025-video/test-02/media/{a,b}.Mjpeg,agora ausentes.
++Os binários completos em Projeto/src/main/resources/media/{a,b}.Mjpeg conferem
++com os SHA aprovados ca461cb1...b0cca e ceb64976...37c5f. Proposta:copiar desses
++sources equivalentes para a pasta NOVA de run e registar resolved_source no seu
++manifesto;preservar guia/manifesto histórico e perfis. Alternativa:operador repõe
++os sources históricos exatos antes de arrancar. Não usar fixtures pequenas ou
++conteúdo parecido. Não foi feita cópia/alteração de guia nesta etapa.
++
++IMP-025-LOCAL-02 — CLI metrics expõe RTT,video expõe frames/presented e routes
++expõe seleção/estado;não há contador CLI de bytes/datagramas por peer da aplicação.
++Proposta sem Java:contadores por ligação derivados de PCAP,mais deltas reais de
++video nos clientes e estatísticas da captura. Distinguir as fontes;contadores PCAP
++não são confirmação independente de envio da aplicação. ip -s link é diagnóstico
++agregado (inclui controlo/OSPF),não substitui contadores OTT. Se for exigido contador
++interno independente por peer,parar essa parte e pedir extensão mínima;sem API
++ou instrumentação inventada. Ambas as propostas ficam para aprovação de Plan.
++
++## Capturas canónicas e filtros
++
++Três capturas primárias no MESMO namespace Router1,relógio de captura comum:
++
++| Ligação lógica | Interface/direção de R | Filtro BPF IPv4 exato |
++| --- | --- | --- |
++| S→R |eth0,in|udp and src host 10.0.0.20 and src port 5101 and dst host 10.0.0.1 and dst port 5301 |
++| R→C1 |eth2,out|udp and src host 10.0.0.1 and src port 5301 and dst host 10.0.2.20 and dst port 5401 |
++| R→C2 |eth1,out|udp and src host 10.0.0.1 and src port 5301 and dst host 10.0.1.20 and dst port 5501 |
++
++Modelo futuro de comando:tcpdump -n -i INTERFACE -Q in|out -s 0 -U -B 4096
++-w FICHEIRO 'FILTRO'. Verificar versão,suporte -Q,linktype,timestamp precision e
++privilégios no preflight. Não usar interface any,bridge/veth externa nem captura
++combinada sem identificação da interface. Iniciar e confirmar readiness das três
++capturas ANTES de Play;terminar só depois da janela de silêncio. stdout/stderr,
++PID,exit e estatísticas de cada tcpdump preservados. Não executar estes comandos
++em Plan. Se -Q não estiver disponível,propor adaptação documentada;sem alterar
++infraestrutura. Snaplen completo e datagramas sem truncatura são obrigatórios.
++
++Nunca somar observações de interfaces diferentes como duplicados. Uma eventual
++captura adicional em S/C1/C2 para diagnóstico é dataset separado,rotulado por
++observer/interface/direção e não entra na multiplicidade canónica. Duplicados na
++mesma captura válida NÃO são removidos:ficam como count>1 e reprovam o critério.
++
++## Relógios,eventos e janelas pré-fixadas
++
++Coletor dentro do mesmo contentor regista CLOCK_MONOTONIC e UTC emparelhados,
++envio dos comandos e receção das respostas. Conferir namespace de tempo e
++compatibilidade do relógio do PCAP;detetar salto de wall-clock e invalidar timing
++se não houver correspondência. Não usar hora de chegada ao Mac nem mediaTimeUs
++para inferir atraso unidirecional. Intervalos de ações humanas são delimitados por
++marcadores antes/depois;nenhum timestamp exato é inventado de uma nota humana.
++
++[PRESSUPOSTO proposto] Três repetições independentes com session/epoch/run novos;
++janela estável60s,warm-up mínimo10s,admissão/convergência limitada20s por fase.
++Origem destas escolhas:docs09/ADD e custo limitado da recolha,não obrigação do PDF.
++Sequência de cada repetição:
++1. Preflight,cinco JVMs READY,grafo1/3/1/1;capturas prontas,baseline sem Play10s.
++2. Play A só emC1,requested=true e frames apresentados. Excluir ativação e10s
++   sem mudanças;medir W1=60s com um consumidor.
++3. Play A emC2,mesma stream E serverEpoch;excluir transição/warm-up10s após ambos
++   admitidos. Medir W2=60s com dois consumidores.
++4. Stop C1 com marcador/resposta;registar transição e esperar silêncio do ramo
++   desligado,sem parar JVM/TCP deC1. Após10s estáveis,medir W3=60s:sóC2 continua.
++5. Último Stop emC2;medir fim do vídeo nas três ligações e observar silêncio10s
++   após o deadline. Só depois encerrar capturas/JVMs/sessão pertencentes ao run.
++
++Toda mudança deepoch,instância/sessão TCP,rota/parent,recusa Play ou autoridade
++inválida durante W1/2/3 invalida essa janela. Preservar a run negativa;não escolher
++retroativamente trechos favoráveis. Recusa Play inicial não é sucesso nem causa
++atribuída ao histórico;registar estado,resposta e,após nova elegibilidade,uma nova
++tentativa explicitamente marcada/repetição separada. Nunca esperar indefinidamente.
++
++A janela temporal vale [início,fim). Para equalizar fronteiras,usar frames com
++todos os fragmentos temporalmente cobertos nas três observações ativas,aparando
++apenas os frames que atravessam as DUAS fronteiras declaradas (com guard1s por
++lado fixo). Fixar antes da análise um intervalo NUMÉRICO de frameSeq pela cobertura
++inicial/final das capturas. NÃO usar interseção dos conjuntos de chaves para esconder
++faltas interiores. Preservar contagens da janela bruta e da janela alinhada,limites
++e razão de cada exclusão. Qualquer falta/duplicação interior permanece erro.
++
++## Correlação e critérios de multiplicidade
++
++Parser offline independente do encoder Java,não gerar expected com o próprio
++codec. Ler Ethernet/SLL conforme linktype real,IP/UDP por comprimentos válidos,
++rejeitar caplen<wirelen e payload truncado. OTT1:magic/version/flags/header64,
++streamUUID@8,sessionUUID@24,frameSeq@40,index@60,count@62,big-endian,limites e
++consistência do frame. Sem alocar por frameLength antes de validar;não montar JPEG
++para contar. Cap UDP2MiB distingue-se do JPEG do perfil99999.
++
++Chave K=(streamId,sessionId,frameSeq,fragmentIndex);sessionId é serverEpoch,não
++connectionId TCP. Guardar observers/endpoints,timestamp,len e SHA256 dos bytes
++OTT1. Em W2,para TODAS as chaves do intervalo elegível:
++count_SR(K)=count_RC1(K)=count_RC2(K)=1,mesmo hash de payload OTT1,comprimento,
++fragmentCount/frameLength. Conjuntos iguais,não apenas médias ou totais iguais.
++Chave extra num ramo,chave faltante,duplicação ou bytes divergentes reprovam.
++W1 eW3:tronco e ramo ativo iguais;ramo sem consumidor sem vídeo após poda.
++Exigir conjunto não vazio e avanço de frames nos clientes;zero tráfego não passa.
++A relação datagramas de tronco/ramo deve ser1,sem multiplicar tronco porN.
++W1/W2 não exigem MESMA taxa exata em frames distintos:o oráculo é por chave.
++
++## Captura válida e perdas
++
++Exigir início/fim cobrindo janelas,0 drops de kernel/interface reportados por
++capturador,saída íntegra,sem truncatura/rotação que sobrescreva dados. Guardar
++estatísticas originais;received-by-filter não é sinónimo de packets-written.
++Ausência de estatísticas não é zero drops. Snapshot ip -s link/qdisc antes/depois
++separa diagnóstico underlay de captura. IP fragmentation inesperada ou MTU
++incompatível invalida a análise,não reduzir o OTT1 nem ocultar fragmentos.
++
++Perda de captura>0/unknown,truncatura ou estouro de limite implica INCONCLUSIVE
++para prova de unicidade/ausência,com negativo e nova repetição;nunca compensar
++faltas descartando chaves. Captura válida com discrepância entre ligações é FAIL,
++sem causa de rede/aplicação presumida. Zero perda configurada não garante zero
++perda real. Avisos de checksum por offload ficam registados;sem alterar offload.
++
++## Stop,poda e contadores
++
++[PRESSUPOSTO proposto] Meta operacional de poda<=7000ms (docs09/ADD,não SLA do PDF).
++Capturar t_before (antes de submeter Stop),t_reply (STOP requested=true observado)
++e estados video posteriores. Ambos usam o coletor e o relógio correlacionado ao
++PCAP. O instante interno do comando fica num intervalo;não o inventar.
++
++Registar último datagrama em SR,RC1,RC2. Reportar last_packet-t_before como medida
++conservadora do tráfego residual,não instante interno exato de remoção da tabela.
++Se não houve tráfego positivo antes do Stop,o ensaio não prova poda. Para Stop
++parcial:ramoC1 silencioso a partir de t_before+7s,C2 com aumento de frames/presented
++e tronco/RC2 ativos emW3. Para último Stop:zero pacotes A em TODAS as três ligações
++em [t_before+7s,t_before+17s],com captura válida e overlay ainda vivo.
++Silêncio finito comprova apenas a janela observada. Poda>7s reprova a meta e deve
++ser investigada;vídeo persistente reprova o comportamento,não se aprova por tuning.
++Sem Play novo depois deStop,sem matar as JVMs para fabricar silêncio.
++
++Contadores por fase/ligação:total datagramas,bytes UDP-aplicação,chaves únicas,
++extra_copies=sum(max(count-1,0)),missing/extra keys,malformed e limites;deltas reais
++de VIDEO frames/presented com timestamp,seleção/epoch/consumer/grantRevision.
++Guardar os snapshots completos e lidar com reset como transição inválida.
++metrics.csv mantém o cabeçalho de docs09:
++run_id,sample_time_utc,elapsed_ms,node_id,stream_id,direction,neighbor_id,metric_name,metric_value,unit.
++Para R,SR é ingress/neighborS;RC1/RC2 egress/neighborC1/C2. Distinguir nomes
++capture_video_datagrams/capture_video_bytes de client_frames_complete/client_frames_shown.
++O manifesto liga cada métrica à fase/fonte/método e sample real;CSV não inventa
++counters internos. O sumário agrega runs identificadas e mantém os negativos.
++Não há resultados numéricos nem ficheiro metrics.csv preenchido em Plan.
++
++## Manifesto,limites e cleanup
++
++Manifesto por RUN-ID:commit,hash do plano/analisador/JAR/topologia/12payloads do manifesto e ficheiros de controlo,origem
++resolvida dos media,CORE/imagem+digest,JDK/libXtst/display (sem expor cookie),
++OS/kernel/arquitetura,operador,sessionId CORE,namespace/ifindex/MTU/endpoints,
++qdisc/delay/banda/perda/dup,janelas/relógios/precisão,comandos/seeds,PCAPs/logs/SHA,
++eventos,contadores,fontes,status e limitações. Anexar captura crua e normalizada;
++nenhuma inferência de configuração estática substitui observação desta sessão.
++
++[PRESSUPOSTO proposto] Máximo3capturadores e5JVMs da aplicação por repetição,
++600s/run,128MiB/PCAP e384MiB total de captura/run,logs16MiB/processo,análise
++até1milhão de registos/run e256MiB de memória;agregação streaming com spool
++disco limitado512MiB,não mapas ilimitados. Verificar espaço livre>=2GiB antes
++(e orçamentar3repetições). Ao atingir limite,parar como INCONCLUSIVE,preservar
++parcial;não usar ring/rotação com overwrite. stdout/stderr e buffers limitados.
++
++Cleanup:fazer Stop mantendo capturas pela janela de ausência;SIGINT apenas aos
++PIDs tcpdump próprios,esperar flush/estatísticas até5s,timeout é limitação explícita.
++quit C1/C2,R,S,BOOT,guardar códigos Java/awk/tee quando usados;não inventar saída
++de wrapper. Budget global shutdown3000ms existente por JVM,não o aumentar.
++Conferir PIDs/threads/listeners/UDP próprios terminados em cada namespace antes
++de remover só a sessão criada;serviços OSPF/IP do CORE não são processos OTT.
++Falha obriga cleanup limitado,sem pkill global,docker down alheio ou sessão oculta.
++
++## Oráculos V-025-B (todos por executar)
++
++| ID | Oráculo e evidência exigida |
++| --- | --- |
++| B01 | Preflight real e hashes/condições/endpoints;revalidação da parteA,sem novo resultado herdado. |
++| B02 | Três capturas canónicas com interface,direção,filtro,relógio e drops verificáveis. |
++| B03 | Analisador:duplicado real detetado,falta interior reprovada,captura duplicada noutro observer não somada. |
++| B04 | Negativos deparser:truncatura,OTT1 inválido,epoch diferente,frame incompleto,limites e drops desconhecidos não dão PASS. |
++| B05 | W1:uma stream emC1,SR=RC1 por chave,RC2 sem vídeo. |
++| B06 | W2:mesma stream/epoch emC1/C2,SR=RC1=RC2=1 por chave ebytes iguais,duas apresentações a avançar. |
++| B07 | Transições/warm-up excluídos por regra pré-fixada,sem interseção que esconda faltas. |
++| B08 | StopC1 conserva C2,W3 positiva,ramoC1 sem vídeo após deadline. |
++| B09 | ÚltimoStop:prazo medido por ligação e10s de silêncio válido após deadline,sem matar origem/relay. |
++| B10 | Contadores/CSV reprodutíveis dos dados crus,unidades/fontes/deltas explícitos. |
++| B11 | Três repetições ou desvio aprovado e justificado;indicar amostra mínima/máxima/mediana,sem p95 fictício. |
++| B12 | Cleanup físico,logs/saídas,PIDs/portas e hashes finais;negativos preservados. |
++
++B03/B04 usam fixtures próprias offline apenas emImplement;B01/02/05–12 exigem
++nova execução CORE. Não executar Maven nem alterar testes históricos para um
++incremento experimental sem Java;aplicar ADR-026 e validação documental.
++
++## Manual humano,gate e checkpoints
++
++Manual futuro:nova run kind=human,operador real confirma preflight/canvas/versão,
++C1 sozinho,C1+C2 mesmaA,StopC1 com C2 a continuar,últimoStop e silêncio,cleanup.
++Guardar sete confirmações com observações próprias,PCAP/contadores da MESMA run,
++relatório/hash e limites. Automatização pode executar recolha/análise mas não
++preencher confirmação humana,nem reutilizar confirmação deLuis em014-core.
++
++G-CORE desta parte só satisfeito após PCAPs/medições reais,B01–B12 aplicáveis e
++verificação humana. Janela gráfica/frames corroboram consumo;não declarar nova
++aprovação G-GUI herdada como resultado atual. Recursos indisponíveis mantêm
++prova afetada pendente,sem impedir preparação offline autorizada.
++
++Plan termina para aprovação,incluindo LOCAL01/02 e pressupostos. Implement só
++após autorização própria,com walkthrough/diff;Test consolida run técnica e manual
++humano antes de aceitação. Revisão final Denji vinculada aos hashes e integração
++comprovada continuam pendentes. Conferir explicitamente todos os critérios de
++TASK-025 partesA+B antes de solicitar DONE do pai;parteB isolada não o fecha.
++Sem staging,commits,push,uploads,instalações ou arranque de serviços nesta etapa.
++
++## Aprovação do checkpoint
++
++Plan e LOCAL01/02 aprovados explicitamente pelo utilizador;Implement autorizado.
++3repetições,janelas60s e meta7s aceites sem natureza de SLA do enunciado.
++Preservar originalidade/hashes e resolved_source;contadores PCAP não são
++contadores internos independentes. Texto acima conserva o checkpoint proposto.
++Apenas Implement:não é aprovação de Test,G-CORE,manual,Denji ou integração.
+diff --git a/memory-bank/bolts/029-core/implementation-walkthrough.md b/memory-bank/bolts/029-core/implementation-walkthrough.md
+new file mode 100644
+index 00000000..bc27bfdc
+--- /dev/null
++++ b/memory-bank/bolts/029-core/implementation-walkthrough.md
+@@ -0,0 +1,105 @@
++---
++stage: implement
++bolt: "029-core"
++status: pending-review
++created: "2026-12-05T16:36:26Z"
++---
++# IMP-025 — Implement para revisão,prova CORE interrompida
++
++## Summary
++
++Plan e LOCAL-01/02 aprovados explicitamente. Ferramentas offline de preparação,
++recolha e análise implementadas dentro da allowlist,sem Java/topologia/perfis/
++infraestrutura alterados. Não se avançou para Test. A prova real afetada parou
++antes de qualquer sessão/JVM/captura:docker ps no contexto desktop-linux falha
++por inexistência do socket. O runtime temporário de014-core também está ausente.
++
++## Structure Overview
++
++O coletor usa o runtime aprovado e prefixos argv dos namespaces de uma sessão
++CORE nova,preparada e confirmada pelo operador. Não instala nem inicia Docker,
++não adivinha IDs/PIDs e não altera permissões/display/imagem. Os contadores por
++ligação são derivados dos PCAPs,corroborados por deltas reais de frames/presented.
++O analisador é independente do encoder Java e mantém os duplicados como erros.
++
++## Completed Work
++
++- [x] [measure-run.py](../../../experiments/scenario-1/tools/measure-run.py):staging
++  de dados verificados com resolved_source,preflight limitado,cinco processos,
++  três capturas,relógios/janelas/Stops,saídas explícitas e cleanup próprio.
++- [x] [analyze-captures.py](../../../experiments/scenario-1/tools/analyze-captures.py):
++  PCAP clássico Ethernet/SLL/SLL2/raw IPv4,OTT1,chaves/bytes,fronteiras fixas,
++  perdas,Stop/poda,contadores PCAP e recusa de publicação sintética.
++- [x] [test-analyzer.py](../../../experiments/scenario-1/tools/test-analyzer.py):49
++  testes offline de parser/correlação/limites/fontes/saídas/cleanup. Fixtures de
++  bytes literais próprios,não JPEGs/vídeo nem resultados CORE.
++- [x] [golden bytes](../../../experiments/scenario-1/tools/fixtures/golden-ott1.hex)
++  e [expectativas independentes](../../../experiments/scenario-1/tools/fixtures/golden-expected.json).
++- [x] [Protocolo](../../../experiments/scenario-1/measurement-plan.md) e
++  [manual preparado](../../../experiments/scenario-1/manual-instructions.md):
++  procedimentos com dados reais a preencher,prazos/limites e sete confirmações.
++- [x] metrics.csv criado apenas com o cabeçalho de docs09,zero medições.
++
++## Resultados atuais e negativos
++
++[Inventário](../../../experiments/construction/029-core/implement-01/test-inventory.json):
++última execução offline49 testes,zero falhas/erros,OK. Não são1736testes Java
++novos,nem V-025-B/G-CORE. Os logs anteriores permanecem sem sobrescrita:
++28/2falhas;43/1falha+1erro;43/1falha;43/0;44/0;48/0;49/0.
++Primeiro negativo:expectativas de diagnóstico/retorno ajustadas à API que devolve
++INCONCLUSIVE em path inválida,sem enfraquecer a rejeição. Segundo:diretório
++config explicitamente criado,pipe stdout fechado e PID só declarado terminado
++quando start-time foi verificado (a ausência de /proc no Mac não é prova de fim).
++Terceiro:expectativa de path canónica corrigida para alias /var→/private/var.
++Logs/contagens preservados;as fontes exatas de cada tentativa negativa não foram
++arquivadas individualmente. Código atual e hashes permitem repetir os testes atuais.
++
++[Diagnóstico real do ambiente](../../../experiments/construction/029-core/implement-01/environment-readonly.json).
++Nenhum processo CORE/Java/tcpdump foi iniciado nesta retoma. Os pequenos processos
++Python dos testes de pipe/cleanup terminaram;nenhuma prova física CORE foi simulada
++como real. Não foi feita cópia dos media para runtime nem publicada linha métrica.
++
++## Key Decisions
++
++- LOCAL-01/02 aprovadas:mesmos binários completos por SHA,origem efetiva registada;
++  contadores PCAP nunca apresentados como contadores internos independentes.
++- Três repetições,60s e meta7s permanecem aceites;7s não é SLA do enunciado.
++- GrantRevision pode avançar por renovação saudável;consumidor,stream,epoch e
++  autoridade continuam estáveis. Não se exigiu congelar uma revisão de lease.
++- Clock mapping tem tolerância instrumental5ms;silêncio é verificado até ao cutoff
++  conservador anterior a SIGINT,com flush separado. Não ignorar reaparecimento
++  de tráfego posterior aos10s mínimos de ausência.
++- A análise CLI Linux é processo separado com cap256MiB,para não impor esse
++  limite ao espaço de endereços das JVMs. Sem dependências runtime novas.
++- A sessão CORE foi criada externamente:remoção posterior depende de prova do
++  operador;coletor não a declara removida por inferência nem apaga sessão alheia.
++
++## Deviations from Plan e limitações
++
++Sem alteração de âmbito. V-025-B real não pôde ser exercitado porque falta o
++ambiente;capturas,integração real e três repetições permanecem por executar.
++Prefixos/versão/imagem/JDK gráfico efetivos terão de ser verificados no CORE.
++O analisador não suporta PCAPNG;coletor pede PCAP clássico tcpdump e interrompe
++outro formato. Qdisc netem é conservadoramente recusado pelo preflight atual;
++não se altera rede para contornar essa recusa. Remoção da sessão é externa.
++Nenhuma conclusão de performance,multiplicidade real,poda real ou GUI é alegada.
++
++## Dependencies Added
++
++Nenhuma dependência Java/runtime,instalação,CI,linter ou cobertura percentual.
++Python standard library é ferramenta offline de experiência. ADR-026 preservada.
++
++## Developer Notes / checkpoint
++
++G-CORE,V-025-B integral,manual humano antes de aprovar Test,revisão final Denji e
++integração pendentes. Conferir os critériosA+B antes de fechar TASK-025;Luis emA
++não é revisão Denji deB. Implement permanece para revisão/aceitação;stages_completed
++contém apenasPlan. Sem staging,commits,push,uploads ou fecho.
++[Pacote e preservação](../../../experiments/construction/029-core/implement-01/README.md).
++
++Conferência final acrescentou casos de baseline semPlay,cronologia deStop inválida
++e publicação atómica deCSV que preserva bytes anteriores. São49casos offline,
++sem nova execução real. Baseline,Play e warm-up têm marcadores próprios emevents.csv.
++
++A análise exige output novo e recusa sobrescrever resultados positivos ou negativos;
++o caso adicional conserva os bytes do relatório anterior. Última execução49/0/0.

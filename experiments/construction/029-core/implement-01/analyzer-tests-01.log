@@ -1,0 +1,51 @@
+test_capture_direction_mismatch (__main__.AnalyzerTests) ... ok
+test_capture_starts_late (__main__.AnalyzerTests) ... ok
+test_changed_ott_bytes_fails (__main__.AnalyzerTests) ... ok
+test_clock_jump_invalidates_timing (__main__.AnalyzerTests) ... ok
+test_diagnostic_observer_not_added (__main__.AnalyzerTests) ... ok
+test_duplicate_canonical_observer_inconclusive (__main__.AnalyzerTests) ... ok
+test_duplicate_trunk_is_not_deduplicated (__main__.AnalyzerTests) ... ok
+test_epoch_change_not_merged (__main__.AnalyzerTests) ... ok
+test_incomplete_interior_frame_fails_even_all_observers_match (__main__.AnalyzerTests) ... ok
+test_kernel_capture_drop_inconclusive (__main__.AnalyzerTests) ... ok
+test_last_stop_late_packet (__main__.AnalyzerTests) ... ok
+test_literal_golden (__main__.AnalyzerTests) ... ok
+test_malformed_header_fails (__main__.AnalyzerTests) ... ok
+test_missing_context_not_silently_trusted (__main__.AnalyzerTests) ... FAIL
+test_missing_interior_branch_not_hidden_by_intersection (__main__.AnalyzerTests) ... ok
+test_no_client_progress_is_failure (__main__.AnalyzerTests) ... ok
+test_old_consumer_cannot_corrobate_current_one (__main__.AnalyzerTests) ... ok
+test_partial_stop_does_not_allow_late_branch (__main__.AnalyzerTests) ... ok
+test_path_escape_rejected (__main__.AnalyzerTests) ... FAIL
+test_pcap_endian_timestamp_and_linktypes (__main__.AnalyzerTests) ... ok
+test_resource_limit_before_packet_allocation (__main__.AnalyzerTests) ... ok
+test_same_total_different_key_fails (__main__.AnalyzerTests) ... ok
+test_shared_trunk_stop_and_renewed_grant_positive (__main__.AnalyzerTests) ... ok
+test_silence_capture_ends_early (__main__.AnalyzerTests) ... ok
+test_stream_change_not_merged (__main__.AnalyzerTests) ... ok
+test_synthetic_not_published_as_real_metrics (__main__.AnalyzerTests) ... ok
+test_truncated_record_inconclusive (__main__.AnalyzerTests) ... ok
+test_unknown_interface_drop_not_zero (__main__.AnalyzerTests) ... ok
+
+======================================================================
+FAIL: test_missing_context_not_silently_trusted (__main__.AnalyzerTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/maria/Documentos/Francisco/ESR/ESR---TP2/experiments/scenario-1/tools/test-analyzer.py", line 217, in test_missing_context_not_silently_trusted
+    self.assert_status('INCONCLUSIVE', 'context')
+  File "/Users/maria/Documentos/Francisco/ESR/ESR---TP2/experiments/scenario-1/tools/test-analyzer.py", line 105, in assert_status
+    self.assertTrue(any(message in e for e in r['errors']), r['errors'])
+AssertionError: False is not true : ['Stable session/route observations not verified']
+
+======================================================================
+FAIL: test_path_escape_rejected (__main__.AnalyzerTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/maria/Documentos/Francisco/ESR/ESR---TP2/experiments/scenario-1/tools/test-analyzer.py", line 247, in test_path_escape_rejected
+    self.run_analysis()
+AssertionError: InvalidCapture not raised
+
+----------------------------------------------------------------------
+Ran 28 tests in 1.050s
+
+FAILED (failures=2)

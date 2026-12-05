@@ -1,0 +1,55 @@
+{
+  "containers": {
+    "command": [
+      "docker",
+      "ps",
+      "-a",
+      "--format",
+      "{{.ID}} {{.Names}} {{.Image}} {{.Status}}"
+    ],
+    "exit": 0,
+    "stdout": "7ea94ad4bd7f mongo-27018 mongo:7 Exited (0) 24 hours ago\nb7c28b2acb94 bdnosql-7-mongodb-1 mongo:7 Exited (0) 25 hours ago\n08a5010ebf3d bdnosql-7-neo4j-1 neo4j:5 Exited (137) 26 hours ago\n34c3d996a9cc bdnosql-7-oracle-1 gvenzl/oracle-free:23-slim Exited (137) 7 days ago\n6d8c38759960 sonarqube sonarqube:community Exited (130) 2 days ago\nc2462df7d588 qdrant qdrant/qdrant Exited (143) 24 hours ago\n8c183465c85a oracle19 container-registry.oracle.com/database/enterprise:19.3.0.0 Exited (137) 2 weeks ago\n313729aa86c9 redisinsight redis/redisinsight:latest Exited (0) 2 weeks ago\n7c06f621bad6 redis redis:8 Exited (0) 24 hours ago\n",
+    "stderr": ""
+  },
+  "core_volumes": {
+    "command": [
+      "docker",
+      "volume",
+      "ls",
+      "--filter",
+      "label=com.docker.compose.project=core",
+      "--format",
+      "{{.Name}} {{.Driver}}"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "space_cache_summary": {
+    "command": [
+      "docker",
+      "system",
+      "df"
+    ],
+    "exit": 0,
+    "stdout": "TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE\nImages          8         8         20.56GB   0B (0%)\nContainers      9         0         4.668GB   4.668GB (100%)\nLocal Volumes   21        11        5.774GB   292.8kB (0%)\nBuild Cache     0         0         0B        0B\n",
+    "stderr": ""
+  },
+  "all_local_image_ids": {
+    "command": [
+      "docker",
+      "image",
+      "ls",
+      "-aq"
+    ],
+    "exit": 0,
+    "stdout": "c5fd91e41d44\n7b2296713a92\n41e8195b2791\n48a3d9db7fa7\nd277592721d2\n1f88291b4c57\nb5e19ee240ab\n2df7530ac815\n",
+    "stderr": ""
+  },
+  "image_inspection": {
+    "exit": 0,
+    "images_inspected": 8,
+    "CORE_candidates": [],
+    "stderr": ""
+  }
+}

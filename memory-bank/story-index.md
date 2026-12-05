@@ -820,3 +820,18 @@ base integrada confirmou os 79 hashes Java/POM, JAR, relatório manual, delta e
 estão aprovados, com 1736 testes JDK21 sem falhas e as nove confirmações de Luis.
 O bolt 036 e a história 008 estão `complete`. O plano mantém 26 bolts completos
 e 10 planeados. [Registo de fecho](bolts/036-overlay/closure-walkthrough.md)
+
+## Estado atual de029-core / IMP-025 — Plan proposto
+
+[Plano](bolts/029-core/implementation-plan.md),base8f88fd2a,dependências014/028
+complete. Bolt in-progress/plan,história005planned,sem implemented=true.
+V-025-B/G-CORE não executados nesta etapa;manual humano,Denji e integração
+pendentes. TASK-025 só fecha depois da conferênciaA+B. Plan para aprovação;
+sem Implement,Java/topologia/infraestrutura ou resultados históricos reutilizados.
+
+##029-core/IMP-025 — Implement proposto,nãoTest
+
+Plan/LOCAL01/02 aprovados. [Walkthrough](bolts/029-core/implementation-walkthrough.md),
+49 testes offline OK e negativos preservados. Sem sessão/mediçãoCORE por falta
+do ambiente;V-025-B/G-CORE,manual humano,Test,Denji e integração pendentes.
+História005planned/sem implemented=true,TASK-025/unidade006 em progresso.

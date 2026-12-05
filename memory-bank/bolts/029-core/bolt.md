@@ -3,14 +3,14 @@ id: "029-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "planned"
+status: "in-progress"
 stories: ["005-medir-partilha-no-cenario-de-quatro-nos"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-12-03T17:24:41Z"
-started: null
+updated: "2026-12-05T16:37:16Z"
+started: "2026-12-05T15:41:31Z"
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: "implement"
+stages_completed: [{"name":"plan","completed":"2026-12-05T16:09:26Z","artifact":"implementation-plan.md"}]
 requires_bolts: ["014-core", "028-video"]
 enables_bolts: ["015-core"]
 requires_units: ["005-video"]
@@ -48,7 +48,7 @@ Ler [IMP-025](../../../add.md#imp-025) e as ADR aí indicadas antes de qualquer 
 
 ## Etapas e validação
 
-1. [ ] **plan** → `implementation-plan.md`; validar a etapa contra IMP-025 e as ADR do ADD.
+1. [x] **plan** → `implementation-plan.md`; validar a etapa contra IMP-025 e as ADR do ADD.
 2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-025 e as ADR do ADD.
 3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-025 e as ADR do ADD.
 
@@ -67,3 +67,30 @@ Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/
 - Prova futura: `experiments/construction/029-core/` e relatório local do bolt.
 - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
 - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
+
+## Checkpoint Plan — proposta,por aprovar
+
+[Plano](implementation-plan.md):base8f88fd2a,dependências014/028 concluídas.
+V-025-B por executar:três PCAPs canónicos emR,correlação por chave/bytes,
+W1/W2/W3 fixas,Stops/poda medida,perdas de captura e cleanup físicos.
+LOCAL01/02 propõem media de origem equivalente porhash e contadores PCAP+video,
+sem contadores internos por peer inventados. Plan não aprovado;stages_completed
+permanece vazio. G-CORE desta parte,manual,Denji e integração pendentes.
+Sem sessão,Implement,Java/topologia/infraestrutura,staging,commits ou push.
+
+## Plan aprovado;apenas Implement autorizado
+
+Utilizador aprovou LOCAL01/02,3repetições,60s e meta operacional7s (não SLA).
+Implement em curso;prova CORE interrompida antes do arranque por falta do socket
+Docker/runtime temporário. Preparação offline continua;sem instalações ou
+infraestrutura alterada. Test,G-CORE,manual humano,Denji e integração pendentes.
+
+## Checkpoint Implement — para revisão,sem Test
+
+[Walkthrough](implementation-walkthrough.md).49 testes offline do analisador/
+coletor passaram;negativos01–03 preservados. Sem testes históricos enfraquecidos.
+metrics.csv só tem cabeçalho,sem medições inventadas. A prova CORE afetada foi
+interrompida:docker ps não liga ao socket e o runtime temporário anterior falta.
+Nenhuma sessão/JVM/captura real,instalação ou infraestrutura alterada. Ferramentas
+e manual preparados;integração real por validar. G-CORE,V-025-B,manual humano,
+Test,Denji e integração pendentes. ApenasPlan emstages_completed;sem fecho.

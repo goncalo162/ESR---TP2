@@ -89,3 +89,27 @@ integrado localmente; V-025-B continua por executar no 029-core. A TASK-025
 mantém-se IN PROGRESS até V-025-B e à revisão do pai.
 [Resultados e limitações](../../../memory-bank/bolts/014-core/test-walkthrough.md) ·
 [Fecho do bolt](../../../memory-bank/bolts/014-core/closure-walkthrough.md)
+
+## Parte B — checkpoint Plan,por aprovar
+
+IMP-025/029-core preparado apenas emPlan na base8f88fd2a.
+[Plano](../../../memory-bank/bolts/029-core/implementation-plan.md):capturas
+canónicas deR porinterface/direção,mesmaA emC1/C2,chaves/bytes/contadores,janelas
+pré-fixadas,Stop parcial e final,poda medida,perdas de captura e cleanup limitados.
+ParteA não é reexecutada nesta etapa;histórico/negativos preservados. Os sources
+transitóriosA/B faltam,mas os mesmos binários porhash existem nos recursos do
+projeto;origem equivalente proposta emLOCAL01. LOCAL02 distingue contadores
+PCAP de contadores internos não expostos pelaCLI,sem extensão Java inferida.
+V-025-B/G-CORE desta parte,manual humano,Denji e integração ainda pendentes.
+TASK-025 continua IN PROGRESS;apenas conferência dos critériosA+B permite propor
+fecho do pai. Nenhuma sessão/medição ou aprovação atual foi inventada.
+
+## ParteB — Implement para revisão,prova real pendente
+
+[Walkthrough029-core](../../../memory-bank/bolts/029-core/implementation-walkthrough.md).
+Plan/LOCAL01/02 aprovados;49 testes offline atuais do analisador/coletor OK.
+Negativos preservados,sem alterar Java/topologia/infraestrutura. Docker indisponível
+e runtime antigo ausente impediram prova CORE:nenhuma medição/captura real ou
+manual humano desta parte executado. métricasCSV só com cabeçalho.
+V-025-B integral,G-CORE,manual humano,Test,revisão Denji e integração pendentes.
+TASK-025 mantém IN PROGRESS;A+B têm de ser conferidas antes de DONE.

@@ -36,3 +36,19 @@ A tarefa normativa é [IMP-025](../../../../../../add.md#imp-025); o bolt só or
 - Bolts anteriores: 014-core, 028-video.
 - Responsável de origem: Waheed; revisor: Denji.
 - Gates: G-CORE.
+
+## Plan proposto do IMP-025
+
+[Plan](../../../../../bolts/029-core/implementation-plan.md) preparado para
+aprovação,não implementado;história mantém planned/sem implemented=true.
+Dependências014/028 complete. V-025-B,manual humano,revisão final Denji e
+integração pendentes. Fontes/limitações históricas deA preservadas. A TASK-025
+só fecha depois de conferir os critérios deA+B. Nenhuma medição atual declarada.
+
+## Implement preparado offline,pendente de revisão
+
+Plan/LOCAL01/02 aprovados. [Implement](../../../../../bolts/029-core/implementation-walkthrough.md)
+com49 testes offline OK e negativos preservados. Prova CORE não iniciada por
+ambiente indisponível;nenhuma medição atual,V-025-B ou manual humano aprovado.
+História planned/sem implemented=true até aceitação real dos critérios.
+G-CORE,Test,Denji e integração pendentes;conferirA+B antes de fechar TASK-025.

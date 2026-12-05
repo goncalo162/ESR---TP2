@@ -1,11 +1,11 @@
 ---
 unit: "006-core"
 intent: "001-ott-streaming"
-phase: "inception"
+phase: "construction"
 source_phase: "PHASE-06"
-status: "ready"
+status: "in-progress"
 created: "2026-11-02T15:02:08Z"
-updated: "2026-11-03T20:54:11Z"
+updated: "2026-12-05T15:41:31Z"
 unit_type: "cli"
 default_bolt_type: "simple-construction-bolt"
 owned_requirements: ["NFR-002", "CON-001", "REQ-020"]
@@ -33,3 +33,18 @@ Arquitetura e critérios normativos no [ADD](../../../../../add.md). Esta unidad
 ## Dependências e critérios de fecho
 
 Concluir 005-video; aplicar também requires_bolts de cada incremento. Histórias e validações devem ter evidência real; TASK pai composta só fecha após todas as partes, revisão e integração. Não presumir GUI, CORE ou submissão.
+
+## Estado atual — Plan do029-core
+
+014-core/IMP-024 complete com limitações preservadas.029-core/IMP-025 apenas em
+Plan por aprovar;nenhuma medição nova. [Plano](../../../../bolts/029-core/implementation-plan.md).
+TASK-025 continua IN PROGRESS;restantes bolts planned. G-CORE/medição,manual,
+Denji e integração desta parte pendentes;sem Implement ou novo cenário iniciado.
+
+## Atualização — Implement029-core
+
+Plan aprovado. Preparação offline com49 testes do analisador/coletor OK,sem
+regressão Java executada. CORE indisponível:nenhuma sessão/captura/medição real.
+[Implement para revisão](../../../../bolts/029-core/implementation-walkthrough.md).
+Unidade em progresso;V-025-B,G-CORE,manual humano,Test,Denji e integração pendentes.
+A parteA e os seus limites históricos permanecem preservados;TASK-025 não fechada.
