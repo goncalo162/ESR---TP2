@@ -1,0 +1,102 @@
+{
+  "status": "INCONCLUSIVE",
+  "errors": [
+    "Expected W1/W2/W3 in fixed order",
+    "W1: interior missing frame SR",
+    "W1: interior missing frame RC1",
+    "Missing/bracket-invalid Stop C1",
+    "Missing/bracket-invalid Stop C2",
+    "Stable context/session/route observations not verified"
+  ],
+  "window": {
+    "name": "W1",
+    "start_ns": 1796671183579918118,
+    "end_ns": 1796671243579918118,
+    "first_frame": 115,
+    "last_frame": 692,
+    "boundary_rule": "1s guard then exclude only first/last trunk frame;no key intersection",
+    "counters": {
+      "SR": {
+        "raw_datagrams": 4770,
+        "raw_bytes": 5339711,
+        "aligned_datagrams": 4647,
+        "aligned_bytes": 5202927,
+        "unique_keys": 4647,
+        "extra_copies": 0,
+        "source": "PCAP"
+      },
+      "RC1": {
+        "raw_datagrams": 4770,
+        "raw_bytes": 5339711,
+        "aligned_datagrams": 4647,
+        "aligned_bytes": 5202927,
+        "unique_keys": 4647,
+        "extra_copies": 0,
+        "source": "PCAP"
+      },
+      "RC2": {
+        "raw_datagrams": 0,
+        "raw_bytes": 0,
+        "aligned_datagrams": 0,
+        "aligned_bytes": 0,
+        "unique_keys": 0,
+        "extra_copies": 0,
+        "source": "PCAP"
+      }
+    }
+  },
+  "missing_aligned_frames": {
+    "SR": [
+      {
+        "sequence": 601,
+        "previous_frame_timestamp_ns": [
+          1796671233193227000,
+          1796671233193316000
+        ],
+        "next_frame_timestamp_ns": [
+          1796671233393074000,
+          1796671233393168000
+        ]
+      }
+    ],
+    "RC1": [
+      {
+        "sequence": 601,
+        "previous_frame_timestamp_ns": [
+          1796671233193611000,
+          1796671233193740000
+        ],
+        "next_frame_timestamp_ns": [
+          1796671233393421000,
+          1796671233393560000
+        ]
+      }
+    ]
+  },
+  "client_counter_delta": {
+    "C1": {
+      "frames": 599,
+      "presented": 599
+    }
+  },
+  "capture_statistics": {
+    "SR": {
+      "written": 5440,
+      "kernel_dropped": 0,
+      "interface_dropped": 0,
+      "interface_counter_source": "ip -s -j link eth0/rx.dropped delta (all traffic)"
+    },
+    "RC1": {
+      "written": 5440,
+      "kernel_dropped": 0,
+      "interface_dropped": 0,
+      "interface_counter_source": "ip -s -j link eth2/tx.dropped delta (all traffic)"
+    },
+    "RC2": {
+      "written": 0,
+      "kernel_dropped": 0,
+      "interface_dropped": 0,
+      "interface_counter_source": "ip -s -j link eth1/tx.dropped delta (all traffic)"
+    }
+  }
+}

@@ -1,12 +1,125 @@
 ---
 stage: implement
 bolt: "029-core"
-status: pending-review
+status: approved
 created: "2026-12-05T16:36:26Z"
 ---
-# IMP-025 — Implement para revisão,prova CORE interrompida
+# IMP-025 — Implement aprovado
 
-## Summary
+Em 8 de dezembro, Luis aprovou Implement e a série técnica V-025-B com
+o JAR revisto. O manual pessoal fica na etapa Test.
+[Relatório de Test](test-walkthrough.md)
+
+## V-025-B com o JAR revisto — 7 de dezembro
+
+As três repetições técnicas independentes passaram W1/W2/W3 no CORE 9.2.1
+com o JAR normal aprovado. O tronco transportou uma cópia por fragmento
+com os dois clientes ativos. C2 continuou após Stop de C1 e o último Stop
+foi seguido pelo silêncio requerido nos três pontos. Sessões e processos
+foram encerrados. Logs, capturas, análises e hashes das novas repetições
+ficam em evidência separada. A lacuna canónica de 601 e as faltas históricas
+de W2/W3 continuam sem causa confirmada.
+
+O resultado técnico fica para revisão em Implement. G-CORE, manual humano,
+aprovação de Test, revisão de Denji e integração continuam pendentes.
+[Série, resultados e preservação](../../../experiments/construction/029-core/verify-cache-core-01/README.md)
+
+## Correção da cache UDP para revisão — 7 de dezembro
+
+A exceção ficou registada antes da edição. Em JDK21, o teste reproduziu
+o descarte em `t=60 s` com apenas a injeção do relógio. A renovação agora
+começa um segundo antes do TTL dos hosts ativos. O conjunto de endereços
+e o prazo são publicados juntos. A falha de resolução conserva o prazo
+original. Os controlos de IP, porto, renovação atrasada ou falhada e
+remoção com resolução em curso passaram.
+
+Os testes focados deram 16/0/0/0. `clean verify` em JDK21 deu 1740/0/0/0,
+com 33 XML e um JAR normal identificado por SHA-256. A série W1/W2/W3
+aguarda revisão do JAR com os critérios atuais. V-025-B continua
+reprovado. G-CORE, manual, Test, Denji e integração ficam pendentes.
+A lacuna canónica de 601 e as faltas W2/W3 continuam sem causa confirmada.
+[Pacote de revisão](../../../experiments/construction/029-core/cache-refresh-correction-01/README.md)
+
+## Retoma em CORE real — 7 de dezembro
+
+Em Linux, a imagem, o contentor e o runtime gráfico de 014-core estavam
+disponíveis. O contentor existente arrancou com CORE 9.2.1, os 13 hashes
+do cenário conferiram e o coletor lançou cinco JVMs e três capturas
+em sessões novas. A captura ocorreu no grafo original, com as janelas
+de cliente no display X11 real.
+
+As primeiras duas execuções expuseram erros do coletor. A validação
+confundia a seleção de `routes` com o estado do forwarding e o registo
+da janela colidia com o nome do evento. As correções estão nos auxiliares
+autorizados. Os testes determinísticos preservam as guardas de contexto e
+os 60 s de cada janela.
+
+A terceira execução completou W1, mas a sequência 601 falta no tronco
+e no ramo ativo. C2 recusou o único Play após W1 e a série foi interrompida.
+O coletor passou a observar elegibilidade antes de Play dentro do orçamento
+original de 20 s, continua a exigir `requested=true` e termina perante recusa.
+Os 52 testes offline passaram. As execuções originais, PCAPs, hashes e fechos
+ficaram arquivados.
+[Evidência e diagnóstico](../../../experiments/construction/029-core/implement-linux-01/README.md)
+
+O diagnóstico separado repetiu a lacuna 601 já na saída de S, com os
+mesmos bytes nas 4 639 chaves alinhadas à entrada de R. Ambos os clientes
+aceitaram Play e apresentaram vídeo nessa execução. A causa da lacuna
+antes da saída de S e a causa da recusa anterior de C2 permanecem por
+estabelecer. A regra de continuidade e o cabeçalho sem medições de
+`metrics.csv` foram preservados.
+
+Uma investigação separada confirmou que o JAR aprovado pode recusar o envio
+UDP durante a expiração e reposição da cache de destino. O tempo observado
+em torno da lacuna coincide com a fronteira de 60 s. Falta observar a
+decisão de cache para a sequência 601 em S. Em C2, a recusa ocorreu entre
+uma retirada e um anúncio da mesma ligação/época. O controlo demonstrou
+recusa por ausência de catálogo ou métrica, sem iniciar ativação, e a
+causa exata da ocorrência original continua em aberto.
+[Controlos separados](../../../experiments/construction/029-core/diagnosis-separate-01/README.md) ·
+[Instrumentação proposta para aprovação](../../../experiments/construction/029-core/diagnosis-separate-01/instrumentation-proposal.md)
+
+Luis autorizou a instrumentação JFR apenas nos três ficheiros da proposta
+da lacuna. Num JAR separado, os controlos JDK21 confirmaram a observação
+da consulta de cache efetivamente usada por UDP e passaram os 19 testes
+pertinentes. Em CORE, 601 foi atribuído, admitido e capturado na íntegra
+em S e R. O diagnóstico fica inconclusivo para a lacuna. O ensaio
+separado com o JAR aprovado completou W1, W2 e W3 e reprovou a continuidade
+e a igualdade por chave. A ausência de 601 reapareceu em W1. C2 continuou
+a apresentar vídeo após Stop de C1 e o último Stop foi seguido do
+silêncio requerido. Estes resultados parciais não satisfazem V-025-B.
+[Controlos, correlação e ensaio canónico](../../../experiments/construction/029-core/diagnosis-jfr-01/README.md)
+
+A análise posterior localizou a lacuna 601 até à captura de ingresso
+em R. Em W2, 1190/0 falta nas duas saídas, e a sequência 1297 falta
+só na saída para C2. Em W3, 1788/2–8 falta entre a entrada em R e a
+saída ativa para C2. Os 256 pedidos de ativação/renovação observados
+têm ACK correlacionado. Os logs de sessões e controlo permitem delimitar
+o contexto, sem atribuir causa ou descarte a um fragmento.
+[Correlação dos arquivos](../../../experiments/construction/029-core/diagnosis-link-localization-01/README.md)
+
+V-025-B fica registado como **reprovado** na repetição
+`imp025-technical-04`. A investigação JFR em R, entretanto autorizada
+em separado, observou os sete fragmentos de 601 no ingresso e na JVM
+e registou `UNAUTHORIZED_UPSTREAM` após `EXPIRED` na consulta de cache
+do upstream. O diagnóstico só atribui causa à ocorrência nova. Em
+W2/W3 ficaram faltas sem causa observada.
+[Diagnóstico em R](../../../experiments/construction/029-core/diagnosis-relay-jfr-01/README.md)
+
+Implement, G-CORE e Test continuam pendentes. Luis fará o manual após
+uma execução válida de V-025-B e antes de aprovar Test. Revisão final
+de Denji e integração precedem o fecho.
+[Decisão de estado](bolt.md#decisão-de-estado--7-de-dezembro)
+
+Luis aceitou o diagnóstico instrumentado em R. Foi preparada a proposta
+separada de renovação antecipada da cache UDP para hosts ativos, com
+validação do IP e do porto e reprodução determinística no limite do
+TTL. A alteração de produção aguarda aprovação. A série W1/W2/W3 fica
+para depois da aprovação e validação da correção, com o JAR revisto e os
+critérios atuais.
+[Proposta de correção](../../../experiments/construction/029-core/cache-refresh-correction-proposal-01/README.md)
+
+## Preparação offline inicial — 5 de dezembro
 
 Plan e LOCAL-01/02 aprovados explicitamente. Ferramentas offline de preparação,
 recolha e análise implementadas dentro da allowlist,sem Java/topologia/perfis/

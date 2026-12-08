@@ -390,6 +390,104 @@ class CollectorTests(unittest.TestCase):
             with self.assertRaises(R.StopProof):
                 r.preflight()
 
+    def test_inactive_selection_with_active_source_and_client_authority(self):
+        test = mock.Mock(spec=['m', 'neighbors', 'video', 'query', 'relay_selection'])
+        test.m = {'epoch': 'source-epoch'}
+        test.neighbors.return_value = [
+            'NEIGHBOR node=S state=ACTIVE session=Optional[Session[nodeId=S, '
+            'instanceId=source-epoch, connectionId=current, endpoint=Endpoint[...]]]']
+        test.video.return_value = {'selection': R.STREAM, 'epoch': 'source-epoch',
+                                   'authorityValid': True, 'consumer': 'c1', 'refused': 0}
+        upstream = 'SessionKey[nodeId=S, instanceId=source-epoch, connectionId=current]'
+        route = f'ROUTE stream={R.STREAM} origin=S epoch=Optional[source-epoch] selected=Optional[{upstream}] '
+        route += 'state=INACTIVE revision=19 snapshotOnly=true costMicros=7537'
+        candidate = f'ROUTE_CANDIDATE stream={R.STREAM} session={upstream} path=[S, R] '
+        candidate += 'costMicros=7537 remainingNanos=6347019535 expired=false'
+        test.query.return_value = [(1, route), (2, candidate)]
+        test.relay_selection.side_effect = lambda peers: R.Run.relay_selection(test, peers)
+
+        fingerprint, clients = R.Run.context(test, ['C1'])
+        self.assertRegex(fingerprint, r'^[0-9a-f]{64}$')
+        self.assertEqual({'C1': test.video.return_value}, clients)
+        for invalid_route, invalid_candidate in (
+                (route.replace('connectionId=current', 'connectionId=retired'), candidate),
+                (route.replace('epoch=Optional[source-epoch]', 'epoch=Optional[older]'), candidate),
+                (route.replace('costMicros=7537', 'costMicros=UNAVAILABLE'), candidate),
+                (route, candidate.replace('expired=false', 'expired=true')),
+                (route, candidate.replace('path=[S, R]', 'path=[S, C2, R]'))):
+            with self.subTest(route=invalid_route, candidate=invalid_candidate):
+                test.query.return_value = [(1, invalid_route), (2, invalid_candidate)]
+                with self.assertRaises(R.StopProof):
+                    R.Run.context(test, ['C1'])
+        test.query.return_value = [(1, route), (2, candidate)]
+        for authority, epoch in ((False, 'source-epoch'), (True, 'older')):
+            with self.subTest(authority=authority, epoch=epoch):
+                test.video.return_value = {'selection': R.STREAM, 'epoch': epoch, 'authorityValid': authority}
+                with self.assertRaisesRegex(R.StopProof, 'Client authority/selection invalid'):
+                    R.Run.context(test, ['C1'])
+
+    def test_fixed_window_records_named_boundaries(self):
+        collector = object.__new__(R.Run)
+        collector.m = {'clock_samples': [], 'windows': [], 'client_counters': {}}
+        collector.snapshots = {}
+        collector.events = []
+        collector.context = mock.Mock(return_value=('stable', {'C1': {'presented': 1}}))
+        wall = BASE
+
+        def wait(seconds):
+            nonlocal wall
+            wall += round(seconds * NS)
+
+        collector.wait = wait
+        with mock.patch.object(R.time, 'time_ns', side_effect=lambda: wall):
+            collector.window('W1', ['C1'])
+        self.assertEqual([('window-start', 'W1'), ('window-end', 'W1')],
+                         [(event['event'], event['name']) for event in collector.events])
+        self.assertEqual([{'name': 'W1', 'start_ns': BASE, 'end_ns': BASE + 60 * NS, 'active': ['C1']}],
+                         collector.m['windows'])
+
+    def test_play_waits_for_eligibility_and_never_resends_on_refusal(self):
+        for scenario in ('unavailable', 'refused', 'accepted'):
+            with self.subTest(scenario=scenario):
+                collector = object.__new__(R.Run)
+                collector.m = {'epoch': None}
+                collector.deadline = 100
+                collector.events = []
+                clock = 0.0
+                requests = []
+
+                def wait(seconds):
+                    nonlocal clock
+                    clock += seconds
+
+                def query(node, command, terminal, timeout=3):
+                    requests.append(command)
+                    self.assertLessEqual(clock + timeout, 20)
+                    if command == 'routes':
+                        cost = 'UNAVAILABLE' if scenario == 'unavailable' or clock == 0 else '42'
+                        return [(1, f'ROUTE stream={R.STREAM} snapshotOnly=true costMicros={cost}')]
+                    reply = 'true' if scenario == 'accepted' else 'false'
+                    return [(2, f'PLAY stream={R.STREAM} requested={reply}')]
+
+                collector.wait = wait
+                collector.query = query
+                collector.video = mock.Mock(return_value={'presented': 1, 'authorityValid': True, 'epoch': 'new'})
+                with mock.patch.object(R.time, 'monotonic', side_effect=lambda: clock):
+                    if scenario == 'accepted':
+                        collector.play('C1')
+                        self.assertEqual('new', collector.m['epoch'])
+                        collector.video.assert_called_once()
+                    else:
+                        reason = 'no Play sent' if scenario == 'unavailable' else 'Play refused'
+                        with self.assertRaisesRegex(R.StopProof, reason):
+                            collector.play('C1')
+                        collector.video.assert_not_called()
+                self.assertEqual(0 if scenario == 'unavailable' else 1, requests.count('play ' + R.STREAM))
+                if scenario == 'unavailable':
+                    self.assertEqual(20, clock)
+                else:
+                    self.assertEqual(['routes', 'routes', 'play ' + R.STREAM], requests)
+
     def test_own_reader_and_quit_terminate_no_unverified_physical_claim(self):
         script = 'import os,sys; print("pid="+str(os.getpid()),flush=True); print("READY",flush=True); sys.stdin.readline()'
         p = R.OwnedProcess([sys.executable, '-u', '-c', script], self.root / 'child.log')

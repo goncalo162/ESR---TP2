@@ -1,0 +1,59 @@
+test_play_waits_for_eligibility_and_never_resends_on_refusal (__main__.CollectorTests) ... 
+======================================================================
+FAIL: test_play_waits_for_eligibility_and_never_resends_on_refusal (__main__.CollectorTests) (scenario='unavailable')
+----------------------------------------------------------------------
+measurement.StopProof: Play refused;preserve this run,do not retry silently
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tmp/tmp.WkqGpt3O7g/test-analyzer.py", line 482, in test_play_waits_for_eligibility_and_never_resends_on_refusal
+    with self.assertRaisesRegex(R.StopProof, reason):
+AssertionError: "no Play sent" does not match "Play refused;preserve this run,do not retry silently"
+
+======================================================================
+FAIL: test_play_waits_for_eligibility_and_never_resends_on_refusal (__main__.CollectorTests) (scenario='refused')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.WkqGpt3O7g/test-analyzer.py", line 489, in test_play_waits_for_eligibility_and_never_resends_on_refusal
+    self.assertEqual(['routes', 'routes', 'play ' + R.STREAM], requests)
+AssertionError: Lists differ: ['routes', 'routes', 'play 00000000-0000-4000-8000-000000000001'] != ['play 00000000-0000-4000-8000-000000000001']
+
+First differing element 0:
+'routes'
+'play 00000000-0000-4000-8000-000000000001'
+
+First list contains 2 additional elements.
+First extra element 1:
+'routes'
+
+- ['routes', 'routes', 'play 00000000-0000-4000-8000-000000000001']
+?  --------------------
+
++ ['play 00000000-0000-4000-8000-000000000001']
+
+======================================================================
+FAIL: test_play_waits_for_eligibility_and_never_resends_on_refusal (__main__.CollectorTests) (scenario='accepted')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.WkqGpt3O7g/test-analyzer.py", line 489, in test_play_waits_for_eligibility_and_never_resends_on_refusal
+    self.assertEqual(['routes', 'routes', 'play ' + R.STREAM], requests)
+AssertionError: Lists differ: ['routes', 'routes', 'play 00000000-0000-4000-8000-000000000001'] != ['play 00000000-0000-4000-8000-000000000001']
+
+First differing element 0:
+'routes'
+'play 00000000-0000-4000-8000-000000000001'
+
+First list contains 2 additional elements.
+First extra element 1:
+'routes'
+
+- ['routes', 'routes', 'play 00000000-0000-4000-8000-000000000001']
+?  --------------------
+
++ ['play 00000000-0000-4000-8000-000000000001']
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+FAILED (failures=3)

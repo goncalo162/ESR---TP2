@@ -1,0 +1,60 @@
+{
+  "negative": "experiments/scenario-1/runs/imp025-technical-03",
+  "client_play_refusal": {
+    "line": 385,
+    "text": "PLAY stream=00000000-0000-4000-8000-000000000001 requested=false"
+  },
+  "last_same_stream_event_before": {
+    "line": 381,
+    "kind": "STREAM_WITHDRAW",
+    "request_id": "4d585af6-4f3e-431b-b2c5-4204a3bfc8b5",
+    "connection_id": "eeb7cf4a-0e3d-4a4d-8f5c-4c20f7efa85e",
+    "server_epoch": "30c9796b-a2b5-4ad6-a8c7-56f6dd91cc82",
+    "announcement_seq": 40
+  },
+  "first_same_stream_event_after": {
+    "line": 386,
+    "kind": "STREAM_ANNOUNCE",
+    "request_id": "241f6fea-0579-4f1f-a13f-70f57e24caf7",
+    "connection_id": "eeb7cf4a-0e3d-4a4d-8f5c-4c20f7efa85e",
+    "server_epoch": "30c9796b-a2b5-4ad6-a8c7-56f6dd91cc82",
+    "announcement_seq": 41
+  },
+  "relay_activate_messages_from_c2_for_stream": 0,
+  "limits": [
+    "The log provides order, not the catalogue revision applied under the client lock.",
+    "The CLI response exposes a boolean. Absence of observed ACTIVATE does not identify a specific refusal branch."
+  ],
+  "positive_control_in_core": "experiments/construction/029-core/implement-linux-01/imp025-diagnosis-04",
+  "positive_c2_events": [
+    {
+      "wall_ns": 1796671499824676541,
+      "mono_ns": 2537780214400,
+      "event": "play-eligibility-observed",
+      "node": "C2",
+      "route": "ROUTE stream=00000000-0000-4000-8000-000000000001 origin=S epoch=Optional[705440e4-62e7-43a6-8f4c-4237d35736e5] selected=Optional[SessionKey[nodeId=R, instanceId=7e82b8ba-b17c-40f1-9ccd-3fe9be93670a, connectionId=bce98701-1723-4e9e-b0b6-ef9f95c1be97]] state=INACTIVE revision=150 snapshotOnly=true costMicros=5813"
+    },
+    {
+      "wall_ns": 1796671499824681631,
+      "mono_ns": 2537780219144,
+      "event": "play-request",
+      "node": "C2",
+      "stream": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "wall_ns": 1796671499826385806,
+      "mono_ns": 2537781923823,
+      "event": "play-response",
+      "node": "C2",
+      "response": "PLAY stream=00000000-0000-4000-8000-000000000001 requested=true"
+    },
+    {
+      "wall_ns": 1796671500137149280,
+      "mono_ns": 2538092689877,
+      "event": "client-presentation-observed",
+      "node": "C2",
+      "epoch": "705440e4-62e7-43a6-8f4c-4237d35736e5",
+      "presented": 2
+    }
+  ]
+}

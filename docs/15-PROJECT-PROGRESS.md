@@ -1,5 +1,67 @@
 # Progresso do projeto
 
+## IMP-025 / 029-core — Test, V-025-B e G-CORE aprovados
+
+Luis aprovou o seu ensaio pessoal no CORE. As sete respostas, o PASS
+das capturas e a remoção da sessão estão associados à versão do JAR.
+O fecho do 029-core e da TASK-025 aguarda revisão de Denji e integração.
+[Relatório de Test](../memory-bank/bolts/029-core/test-walkthrough.md) · [Pacote para Denji](../memory-bank/bolts/029-core/closure-review.md)
+
+## IMP-025 / 029-core — Implement aprovado, Test em curso
+
+Luis aprovou Implement e a série técnica V-025-B. O manual pessoal
+está preparado com o mesmo JAR aprovado. G-CORE, manual, aprovação de
+Test, revisão de Denji e integração permanecem pendentes.
+[Relatório de Test](../memory-bank/bolts/029-core/test-walkthrough.md)
+
+## IMP-025 / 029-core — série técnica V-025-B passou 3/3
+
+Três repetições W1/W2/W3 passaram no CORE com o JAR normal revisto.
+O resultado fica para revisão em Implement. O manual humano, G-CORE,
+Test, revisão de Denji e integração permanecem pendentes. A lacuna
+canónica anterior de 601 e as faltas W2/W3 continuam sem causa confirmada.
+[Resultados e negativos preservados](../experiments/construction/029-core/verify-cache-core-01/README.md)
+
+## IMP-025 / 029-core — correção da cache UDP para revisão
+
+O teste reproduziu o descarte no limite do TTL em R com relógio
+controlado. A renovação dos hosts ativos passou a começar um segundo
+antes do prazo. `clean verify` em JDK21 passou com 1740 testes e produziu
+o JAR normal para revisão. A falta canónica de 601 e as faltas W2/W3
+continuam sem causa confirmada. V-025-B permanece reprovado. O 029-core
+continua em Implement e G-CORE e Test aguardam a validação aplicável.
+[Resultados e JAR](../experiments/construction/029-core/cache-refresh-correction-01/README.md)
+
+## IMP-025 / 029-core — diagnóstico separado em R
+
+Uma sessão com JFR apenas em R observou 601 no PCAP de ingresso e na
+JVM. A cache de S expirara quando o forwarder validou o upstream,
+e os sete fragmentos foram rejeitados antes da fila para C1. A
+conclusão aplica-se a essa ocorrência. O ensaio canónico e os
+negativos continuam preservados. V-025-B permanece reprovado na
+última repetição canónica. O 029-core fica em Implement.
+[Diagnóstico para reapresentação](../experiments/construction/029-core/diagnosis-relay-jfr-01/README.md)
+
+## IMP-025 / 029-core — V-025-B reprovado em CORE
+
+`imp025-technical-04` completou W1/W2/W3 com o JAR aprovado e reprovou
+por faltas de sequências e fragmentos. Foram preservados a correlação,
+os resultados parciais de continuidade e poda e os negativos. O 029-core
+fica em Implement. A proposta de diagnóstico em R aguarda autorização
+própria. G-CORE e Test continuam pendentes. Luis fará o manual antes da
+aprovação de Test. Revisão Denji e integração precedem o fecho.
+[Estado e evidência](../memory-bank/bolts/029-core/bolt.md#decisão-de-estado--7-de-dezembro)
+
+## IMP-025 / 029-core — retoma de Implement em CORE real
+
+O ambiente Linux permitiu reutilizar o CORE 9.2.1 e o runtime gráfico de
+014-core. Três execuções técnicas ficaram preservadas. A terceira completou
+W1 e registou uma sequência ausente no tronco e no ramo ativo e uma recusa
+de Play em C2 antes de W2. Foram corrigidos três aspetos do coletor e os
+52 testes offline passaram. Implement continua aberto, com V-025-B
+incompleto e a TASK-025 em curso.
+[Resultados e negativos](../memory-bank/bolts/029-core/implementation-walkthrough.md)
+
 ## IMP-025 /029-core — Implement para revisão (preparação offline)
 
 Plan e LOCAL01/02 aprovados. [Walkthrough](../memory-bank/bolts/029-core/implementation-walkthrough.md).
@@ -990,7 +1052,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-022](tasks/PHASE-05/TASK-022.md) | Reconstituir frames com buffers e prazo limitados | TASK-019, TASK-021 | IN PROGRESS | Implement para revisão; F01–F20:40/40; V-022 consolidado pendente |
 | [TASK-023](tasks/PHASE-05/TASK-023.md) | Apresentar catálogo e vídeo numa janela Swing | TASK-012, TASK-022 | TODO | V-023: NÃO EXECUTADO |
 | [TASK-024](tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | DONE | V-024/Test global aprovado; I23/G-GUI 9/9; 1721/0/0/0, 33 XML; Waheed; integrada localmente em main 2867c0d |
-| [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | IN PROGRESS | 014-core/IMP-024 DONE; V-025-A, G-CORE e G-GUI aceites. V-025-B por executar no 029-core; revisão do pai pendente |
+| [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | IN PROGRESS | V-025-A aceite no 014-core. Test, V-025-B e G-CORE aprovados no 029-core. Revisão de Denji e integração pendentes. |
 | [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | TODO | V-026: NÃO EXECUTADO |
 | [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | TODO | V-027: NÃO EXECUTADO |
 | [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | TODO | V-028: NÃO EXECUTADO |

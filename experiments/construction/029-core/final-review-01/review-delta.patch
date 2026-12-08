@@ -1,0 +1,1020 @@
+diff --git a/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java b/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java
+index 5493d98..a80956e 100644
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java
+@@ -25,6 +25,7 @@ import java.util.concurrent.RejectedExecutionException;
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicReference;
+ import java.util.concurrent.ThreadLocalRandom;
++import java.util.function.LongSupplier;
+ import pt.uminho.esr.ott.overlay.Neighbor;
+ import pt.uminho.esr.ott.protocol.ControlMessage;
+ import pt.uminho.esr.ott.streaming.StreamPacket;
+@@ -33,6 +34,7 @@ import pt.uminho.esr.ott.streaming.StreamPacket;
+ public final class UdpTransport implements AutoCloseable {
+     private static final int MAX_CACHED_HOSTS = 256;
+     private static final long ADDRESS_CACHE_TTL_NANOS = TimeUnit.SECONDS.toNanos(60);
++    private static final long ADDRESS_CACHE_REFRESH_LEAD_NANOS = TimeUnit.SECONDS.toNanos(1);
+     private static final long FIRST_RETRY_MILLIS = 500;
+     private static final long SECOND_RETRY_MILLIS = 1_000;
+     private static final long HOST_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(5);
+@@ -48,12 +50,17 @@ public final class UdpTransport implements AutoCloseable {
+         InetAddress[] resolve(String host) throws IOException;
+     }
+ 
++    private record CachedResolution(List<InetAddress> addresses, long expiresAtNanos) {
++        private long remainingNanos(long now) {
++            return expiresAtNanos - now;
++        }
++    }
++
+     private static final class HostAddresses {
+         // guarded by this entry's monitor; true while queued or being resolved
+         private boolean active;
+-        private volatile List<InetAddress> addresses;
++        private volatile CachedResolution resolution;
+         private volatile Throwable error;
+-        private volatile long expiresAtNanos;
+         private int failuresInCycle;
+         private ResolutionTask queuedTask;
+     }
+@@ -87,6 +94,7 @@ public final class UdpTransport implements AutoCloseable {
+     private final InetSocketAddress localAddress;
+     private final DatagramHandler handler;
+     private final HostResolver hostResolver;
++    private final LongSupplier cacheClock;
+     private final Duration shutdownTimeout;
+     private final AtomicReference<Throwable> failure = new AtomicReference<>();
+     private final ConcurrentHashMap<String, HostAddresses> addressCache = new ConcurrentHashMap<>();
+@@ -108,10 +116,16 @@ public final class UdpTransport implements AutoCloseable {
+ 
+     UdpTransport(String advertisedHost, int dataPort, DatagramHandler handler,
+             Duration shutdownTimeout, HostResolver hostResolver) throws IOException {
++        this(advertisedHost, dataPort, handler, shutdownTimeout, hostResolver, System::nanoTime);
++    }
++
++    UdpTransport(String advertisedHost, int dataPort, DatagramHandler handler,
++            Duration shutdownTimeout, HostResolver hostResolver, LongSupplier cacheClock) throws IOException {
+         Objects.requireNonNull(advertisedHost, "advertisedHost");
+         this.handler = Objects.requireNonNull(handler, "handler");
+         this.shutdownTimeout = Objects.requireNonNull(shutdownTimeout, "shutdownTimeout");
+         this.hostResolver = Objects.requireNonNull(hostResolver, "hostResolver");
++        this.cacheClock = Objects.requireNonNull(cacheClock, "cacheClock");
+         if (advertisedHost.isBlank() || dataPort < 1 || dataPort > 65535
+                 || shutdownTimeout.isNegative()) {
+             throw new IllegalArgumentException("Invalid UDP bind or shutdown options");
+@@ -153,6 +167,10 @@ public final class UdpTransport implements AutoCloseable {
+ 
+     /** Schedules hostname resolution away from packet ingress and send threads. */
+     public void preResolveHost(String host) {
++        preResolveHost(host, 0);
++    }
++
++    private void preResolveHost(String host, long refreshLeadNanos) {
+         if (stopping) return;
+         final String key;
+         try {
+@@ -167,7 +185,7 @@ public final class UdpTransport implements AutoCloseable {
+             synchronized (addressCacheLock) {
+                 entry = addressCache.get(key);
+                 if (entry == null) {
+-                    evictExpiredHosts(System.nanoTime());
++                    evictExpiredHosts(cacheClock.getAsLong());
+                     if (addressCache.size() >= MAX_CACHED_HOSTS) {
+                         reportFailure(new RejectedExecutionException("UDP host address cache is full"));
+                         return;
+@@ -179,11 +197,11 @@ public final class UdpTransport implements AutoCloseable {
+         }
+ 
+         synchronized (entry) {
+-            long now = System.nanoTime();
+-            if (addressCache.get(key) != entry || entry.active
+-                    || (entry.addresses != null && now - entry.expiresAtNanos < 0)) return;
++            if (addressCache.get(key) != entry || entry.active) return;
++            CachedResolution resolution = entry.resolution;
++            if (resolution != null && resolution.remainingNanos(cacheClock.getAsLong()) > refreshLeadNanos) return;
+             entry.active = true;
+-            ResolutionTask task = new ResolutionTask(key, entry, now, false);
++            ResolutionTask task = new ResolutionTask(key, entry, System.nanoTime(), false);
+             entry.queuedTask = task;
+             resolutionQueue.offer(task);
+         }
+@@ -191,7 +209,8 @@ public final class UdpTransport implements AutoCloseable {
+ 
+     /**
+      * Reconciles cached work with the current routing snapshot. Removed hosts lose queued
+-     * retries and any in-flight result is ignored; active hosts retain their retry state.
++     * retries and any in-flight result is ignored. Active hosts renew before expiry
++     * and retain their retry state.
+      */
+     public void refreshActiveHosts(Set<String> activeHosts) {
+         Objects.requireNonNull(activeHosts, "activeHosts");
+@@ -208,7 +227,7 @@ public final class UdpTransport implements AutoCloseable {
+                 }
+             });
+         }
+-        activeKeys.forEach(this::preResolveHost);
++        activeKeys.forEach(host -> preResolveHost(host, ADDRESS_CACHE_REFRESH_LEAD_NANOS));
+     }
+ 
+     /** Returns only a fresh cached result; misses fail closed until routing warmup resolves the host. */
+@@ -222,11 +241,10 @@ public final class UdpTransport implements AutoCloseable {
+             return Optional.empty();
+         }
+         HostAddresses entry = addressCache.get(key);
+-        long now = System.nanoTime();
+         if (entry != null) {
+-            List<InetAddress> addresses = entry.addresses;
+-            if (addresses != null && now - entry.expiresAtNanos < 0)
+-                return Optional.of(addresses);
++            CachedResolution resolution = entry.resolution;
++            if (resolution != null && resolution.remainingNanos(cacheClock.getAsLong()) > 0)
++                return Optional.of(resolution.addresses());
+         }
+         return Optional.empty();
+     }
+@@ -388,9 +406,9 @@ public final class UdpTransport implements AutoCloseable {
+                         task.entry.active = false;
+                         continue;
+                     }
+-                    task.entry.addresses = resolved;
++                    task.entry.resolution = new CachedResolution(resolved,
++                            cacheClock.getAsLong() + ADDRESS_CACHE_TTL_NANOS);
+                     task.entry.error = null;
+-                    task.entry.expiresAtNanos = System.nanoTime() + ADDRESS_CACHE_TTL_NANOS;
+                     task.entry.failuresInCycle = 0;
+                     task.entry.queuedTask = null;
+                     task.entry.active = false;
+@@ -413,9 +431,8 @@ public final class UdpTransport implements AutoCloseable {
+                 return;
+             }
+ 
+-            task.entry.addresses = null;
++            // A failed refresh leaves the previous result subject to its original deadline.
+             task.entry.error = hostFailure;
+-            task.entry.expiresAtNanos = 0;
+             task.entry.failuresInCycle++;
+             long delayNanos;
+             boolean startsNewCycle = false;
+@@ -445,8 +462,8 @@ public final class UdpTransport implements AutoCloseable {
+         addressCache.entrySet().removeIf(cached -> {
+             HostAddresses entry = cached.getValue();
+             synchronized (entry) {
+-                return !entry.active && entry.addresses != null
+-                        && now - entry.expiresAtNanos >= 0;
++                CachedResolution resolution = entry.resolution;
++                return !entry.active && resolution != null && resolution.remainingNanos(now) <= 0;
+             }
+         });
+     }
+diff --git a/Projeto/src/test/java/pt/uminho/esr/ott/transport/UdpTransportTest.java b/Projeto/src/test/java/pt/uminho/esr/ott/transport/UdpTransportTest.java
+index 793d793..990a19e 100644
+--- a/Projeto/src/test/java/pt/uminho/esr/ott/transport/UdpTransportTest.java
++++ b/Projeto/src/test/java/pt/uminho/esr/ott/transport/UdpTransportTest.java
+@@ -4,8 +4,13 @@ import org.junit.jupiter.api.Test;
+ import pt.uminho.esr.ott.overlay.NodeRole;
+ import pt.uminho.esr.ott.overlay.Neighbor;
+ import pt.uminho.esr.ott.protocol.ControlMessage;
++import pt.uminho.esr.ott.routing.Route;
++import pt.uminho.esr.ott.routing.RoutingService;
++import pt.uminho.esr.ott.routing.Subscription;
++import pt.uminho.esr.ott.streaming.StreamForwarder;
+ import pt.uminho.esr.ott.streaming.StreamPacket;
+ 
++import java.io.IOException;
+ import java.net.InetAddress;
+ import java.net.InetSocketAddress;
+ import java.net.UnknownHostException;
+@@ -13,19 +18,28 @@ import java.nio.channels.DatagramChannel;
+ import java.time.Duration;
+ import java.util.ArrayList;
+ import java.util.List;
++import java.util.Map;
+ import java.util.Optional;
+ import java.util.Set;
+ import java.util.UUID;
+ import java.util.concurrent.CountDownLatch;
+ import java.util.concurrent.CopyOnWriteArrayList;
++import java.util.concurrent.LinkedBlockingQueue;
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicInteger;
++import java.util.concurrent.atomic.AtomicLong;
+ import java.util.concurrent.atomic.AtomicReference;
++import java.util.function.BooleanSupplier;
+ 
+ import static org.junit.jupiter.api.Assertions.*;
+ 
+ @org.junit.jupiter.api.Timeout(15)
+ class UdpTransportTest {
++    private static final String UPSTREAM_HOST = "source.example";
++    private static final int UPSTREAM_DATA_PORT = 5101;
++    private static final long REFRESH_AT = TimeUnit.SECONDS.toNanos(59);
++    private static final long EXPIRES_AT = TimeUnit.SECONDS.toNanos(60);
++
+     private static int freeUdpPort() throws Exception {
+         try (var channel = DatagramChannel.open()) {
+             channel.bind(new InetSocketAddress("127.0.0.1", 0));
+@@ -199,6 +213,272 @@ class UdpTransportTest {
+         }
+     }
+ 
++    @Test
++    void activeUpstreamKeepsForwardingAcrossOriginalCacheExpiry() throws Exception {
++        var clock = new AtomicLong();
++        var source = InetAddress.getByName("127.0.0.1");
++        var retired = InetAddress.getByName("127.0.0.2");
++        var added = InetAddress.getByName("127.0.0.3");
++        var calls = new AtomicInteger();
++        try (var transport = controlledTransport(clock, host -> calls.incrementAndGet() == 1
++                     ? new InetAddress[]{source, retired} : new InetAddress[]{source, added});
++             var path = new ActivePath(transport, clock)) {
++            transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++            assertTrue(await(() -> transport.cachedAddresses(UPSTREAM_HOST).equals(Optional.of(List.of(source, retired)))));
++
++            clock.set(REFRESH_AT);
++            transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++            boolean renewed = await(() -> transport.cachedAddresses(UPSTREAM_HOST)
++                    .equals(Optional.of(List.of(source, added))));
++
++            clock.set(EXPIRES_AT - 1);
++            path.assertForwarded(1, source);
++            clock.set(EXPIRES_AT);
++            byte[] atExpiry = path.wire(2);
++            boolean accepted = path.receive(atExpiry, source, UPSTREAM_DATA_PORT);
++            assertTrue(accepted, () -> "Original TTL boundary: renewed=" + renewed + ", resolveCalls=" + calls.get()
++                    + ", unauthorized=" + path.unauthorized() + ", queuedSends=" + path.sent.size());
++            path.assertSent(atExpiry);
++            assertTrue(renewed, "Refresh must publish before the original expiry");
++            assertEquals(2, calls.get());
++            assertEquals(0, path.unauthorized());
++
++            assertFalse(path.receive(path.wire(3), retired, UPSTREAM_DATA_PORT));
++            assertFalse(path.receive(path.wire(4), source, UPSTREAM_DATA_PORT + 1));
++            assertEquals(2, path.unauthorized());
++            assertTrue(path.sent.isEmpty());
++            path.assertForwarded(5, added);
++
++            long renewedExpiry = REFRESH_AT + EXPIRES_AT;
++            clock.set(renewedExpiry - 1);
++            assertTrue(transport.cachedAddresses(UPSTREAM_HOST).isPresent());
++            clock.set(renewedExpiry);
++            assertTrue(transport.cachedAddresses(UPSTREAM_HOST).isEmpty());
++        }
++    }
++
++    @Test
++    void delayedRenewalKeepsTheOriginalHardExpiryAndDoesNotDuplicateWork() throws Exception {
++        var clock = new AtomicLong();
++        var original = InetAddress.getByName("127.0.0.1");
++        var replacement = InetAddress.getByName("127.0.0.2");
++        var calls = new AtomicInteger();
++        var renewalEntered = new CountDownLatch(1);
++        var releaseRenewal = new CountDownLatch(1);
++        try (var transport = controlledTransport(clock, host -> {
++                 if (!host.equals(UPSTREAM_HOST)) return new InetAddress[]{original};
++                 if (calls.incrementAndGet() == 1) return new InetAddress[]{original};
++                 renewalEntered.countDown();
++                 awaitRelease(releaseRenewal);
++                 return new InetAddress[]{replacement};
++             });
++             var path = new ActivePath(transport, clock)) {
++            try {
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                assertTrue(await(() -> transport.cachedAddresses(UPSTREAM_HOST).isPresent()));
++                clock.set(REFRESH_AT);
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                assertTrue(renewalEntered.await(1, TimeUnit.SECONDS));
++
++                clock.set(EXPIRES_AT - 1);
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                path.assertForwarded(1, original);
++                clock.set(EXPIRES_AT);
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                assertFalse(path.receive(path.wire(2), original, UPSTREAM_DATA_PORT));
++                assertEquals(1, path.unauthorized());
++                assertTrue(path.sent.isEmpty());
++                assertEquals(2, calls.get());
++
++                releaseRenewal.countDown();
++                assertTrue(await(() -> transport.cachedAddresses(UPSTREAM_HOST).equals(Optional.of(List.of(replacement)))));
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                path.assertForwarded(3, replacement);
++                transport.preResolveHost("barrier.example");
++                assertTrue(await(() -> transport.cachedAddresses("barrier.example").isPresent()));
++                assertEquals(2, calls.get());
++            } finally {
++                releaseRenewal.countDown();
++            }
++        }
++    }
++
++    @Test
++    void failedRenewalKeepsTheLastResultOnlyUntilItsOriginalExpiry() throws Exception {
++        var clock = new AtomicLong();
++        var source = InetAddress.getByName("127.0.0.1");
++        var expectedFailure = new UnknownHostException(UPSTREAM_HOST);
++        var calls = new AtomicInteger();
++        var retryEntered = new CountDownLatch(1);
++        var releaseRetry = new CountDownLatch(1);
++        try (var transport = controlledTransport(clock, host -> {
++                 int attempt = calls.incrementAndGet();
++                 if (attempt == 2) throw expectedFailure;
++                 if (attempt > 2) {
++                     retryEntered.countDown();
++                     awaitRelease(releaseRetry);
++                 }
++                 return new InetAddress[]{source};
++             });
++             var path = new ActivePath(transport, clock)) {
++            try {
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                assertTrue(await(() -> transport.cachedAddresses(UPSTREAM_HOST).isPresent()));
++                clock.set(REFRESH_AT);
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                assertTrue(await(() -> transport.addressFailure(UPSTREAM_HOST).isPresent()));
++                assertSame(expectedFailure, transport.addressFailure(UPSTREAM_HOST).orElseThrow());
++                assertTrue(transport.failure().isEmpty());
++
++                clock.set(EXPIRES_AT - 1);
++                path.assertForwarded(1, source);
++                clock.set(EXPIRES_AT);
++                assertFalse(path.receive(path.wire(2), source, UPSTREAM_DATA_PORT));
++                assertEquals(1, path.unauthorized());
++                assertTrue(path.sent.isEmpty());
++
++                assertTrue(retryEntered.await(1, TimeUnit.SECONDS));
++                releaseRetry.countDown();
++                assertTrue(await(() -> transport.cachedAddresses(UPSTREAM_HOST).isPresent()
++                        && transport.addressFailure(UPSTREAM_HOST).isEmpty()));
++                path.assertForwarded(3, source);
++                assertEquals(3, calls.get());
++            } finally {
++                releaseRetry.countDown();
++            }
++        }
++    }
++
++    @Test
++    void removedHostIgnoresInflightRenewalEvenWhenReactivatedBeforeItFinishes() throws Exception {
++        var clock = new AtomicLong();
++        var original = InetAddress.getByName("127.0.0.1");
++        var stale = InetAddress.getByName("127.0.0.2");
++        var reactivated = InetAddress.getByName("127.0.0.3");
++        var calls = new AtomicInteger();
++        var renewalEntered = new CountDownLatch(1);
++        var releaseRenewal = new CountDownLatch(1);
++        var reactivationEntered = new CountDownLatch(1);
++        var releaseReactivation = new CountDownLatch(1);
++        try (var transport = controlledTransport(clock, host -> {
++            int attempt = calls.incrementAndGet();
++            if (attempt == 1) return new InetAddress[]{original};
++            if (attempt == 2) {
++                renewalEntered.countDown();
++                awaitRelease(releaseRenewal);
++                return new InetAddress[]{stale};
++            }
++            reactivationEntered.countDown();
++            awaitRelease(releaseReactivation);
++            return new InetAddress[]{reactivated};
++        })) {
++            try {
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                assertTrue(await(() -> transport.cachedAddresses(UPSTREAM_HOST).isPresent()));
++                clock.set(REFRESH_AT);
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                assertTrue(renewalEntered.await(1, TimeUnit.SECONDS));
++
++                transport.refreshActiveHosts(Set.of());
++                assertTrue(transport.cachedAddresses(UPSTREAM_HOST).isEmpty());
++                transport.refreshActiveHosts(Set.of(UPSTREAM_HOST));
++                releaseRenewal.countDown();
++                assertTrue(reactivationEntered.await(1, TimeUnit.SECONDS));
++                assertTrue(transport.cachedAddresses(UPSTREAM_HOST).isEmpty(),
++                        "The retired entry must not publish into its replacement");
++
++                releaseReactivation.countDown();
++                assertTrue(await(() -> transport.cachedAddresses(UPSTREAM_HOST)
++                        .equals(Optional.of(List.of(reactivated)))));
++                assertEquals(3, calls.get());
++                assertTrue(transport.failure().isEmpty());
++            } finally {
++                releaseRenewal.countDown();
++                releaseReactivation.countDown();
++            }
++        }
++    }
++
++    private static void awaitRelease(CountDownLatch latch) throws IOException {
++        try {
++            if (!latch.await(3, TimeUnit.SECONDS)) throw new IOException("Controlled resolution was not released");
++        } catch (InterruptedException interrupted) {
++            Thread.currentThread().interrupt();
++            throw new IOException("Controlled resolution interrupted", interrupted);
++        }
++    }
++
++    private static UdpTransport controlledTransport(AtomicLong clock, UdpTransport.HostResolver resolver)
++            throws Exception {
++        return new UdpTransport("127.0.0.1", freeUdpPort(), (bytes, remote) -> { }, Duration.ofSeconds(1),
++                resolver, clock::get);
++    }
++
++    private static boolean await(BooleanSupplier condition) throws InterruptedException {
++        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(1);
++        while (!condition.getAsBoolean() && System.nanoTime() < deadline) Thread.sleep(5);
++        return condition.getAsBoolean();
++    }
++
++    private record Send(Neighbor.Session target, byte[] bytes) { }
++
++    private static final class ActivePath implements AutoCloseable {
++        private final UUID stream = UUID.randomUUID();
++        private final UUID epoch = UUID.randomUUID();
++        private final Neighbor.Session child = session("C1", "viewer.example", 5102);
++        private final LinkedBlockingQueue<Send> sent = new LinkedBlockingQueue<>();
++        private final StreamForwarder forwarder;
++
++        private ActivePath(UdpTransport transport, AtomicLong clock) {
++            UUID serverInstance = UUID.randomUUID();
++            var endpoint = new ControlMessage.Endpoint("S", serverInstance, UPSTREAM_HOST, 5100,
++                    UPSTREAM_DATA_PORT, NodeRole.SERVER);
++            var parent = new Neighbor.Session("S", serverInstance, UUID.randomUUID(), endpoint);
++            var lease = new Subscription.Lease(0, TimeUnit.SECONDS.toNanos(90));
++            var branch = new Subscription(stream, epoch, child, UUID.randomUUID(), 0, UUID.randomUUID(),
++                    List.of("S", "R", "C1"), 90_000, Subscription.State.ACTIVE, Optional.of(lease));
++            var route = new Route.Confirmation(stream, "S", epoch, false, Optional.of(parent), List.of("S", "R"),
++                    Map.of("C1", branch), Set.of(), Optional.of(lease), 0);
++            var empty = RoutingService.emptySnapshot();
++            var snapshot = new RoutingService.Snapshot(0, empty.catalog(), Map.of(), empty.diagnostics(),
++                    Map.of(stream, route), Map.of());
++            forwarder = new StreamForwarder(() -> snapshot, (target, bytes) -> sent.offer(new Send(target, bytes)),
++                    (id, bytes) -> false, 8, clock::get, transport::cachedAddresses);
++        }
++
++        private byte[] wire(long sequence) throws Exception {
++            return datagram(stream, epoch, sequence);
++        }
++
++        private boolean receive(byte[] bytes, InetAddress source, int port) {
++            return forwarder.acceptDatagram(bytes, new InetSocketAddress(source, port));
++        }
++
++        private long unauthorized() {
++            return forwarder.metricsSnapshot(stream).discarded()
++                    .getOrDefault(StreamForwarder.DiscardReason.UNAUTHORIZED_UPSTREAM, 0L);
++        }
++
++        private void assertForwarded(long sequence, InetAddress source) throws Exception {
++            byte[] bytes = wire(sequence);
++            assertTrue(receive(bytes, source, UPSTREAM_DATA_PORT));
++            assertSent(bytes);
++        }
++
++        private void assertSent(byte[] expected) throws InterruptedException {
++            var send = sent.poll(1, TimeUnit.SECONDS);
++            assertNotNull(send, "Confirmed child must receive the datagram");
++            assertEquals(child, send.target());
++            assertArrayEquals(expected, send.bytes());
++        }
++
++        @Override
++        public void close() {
++            forwarder.close();
++        }
++    }
++
++
+     private static boolean awaitCalls(AtomicInteger calls, int expected, long timeoutMillis)
+             throws InterruptedException {
+         long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+diff --git a/experiments/scenario-1/manual-instructions.md b/experiments/scenario-1/manual-instructions.md
+index 32954e0..18aaa8a 100644
+--- a/experiments/scenario-1/manual-instructions.md
++++ b/experiments/scenario-1/manual-instructions.md
+@@ -1,7 +1,12 @@
+ # V-025-B — manual humano preparado,por executar
+ 
++Para o ensaio pessoal do 029-core com o JAR revisto, usa o roteiro fixado
++em Test. O procedimento genérico abaixo documenta as verificações e a
++montagem original do cenário.
++[Roteiro de Luis e comando do JAR revisto](../construction/029-core/test-01/manual.md)
++
+ Usar apenas após aprovação de Implement/autorização de Test e ambiente CORE
+-real disponível. Na retoma de Implement não se iniciou Docker,sessão ou JVM.
++real disponível. As execuções de Implement têm registos técnicos próprios.
+ [Plano de medição](measurement-plan.md),[ambiente herdado](environment.md).
+ O manual deLuis em014-core não é este manual. Revisor final previsto:Denji,
+ sem aprovação presumida. G-CORE e TASK-025 continuam pendentes de evidência nova.
+diff --git a/experiments/scenario-1/measurement-plan.md b/experiments/scenario-1/measurement-plan.md
+index e8d0207..5b24485 100644
+--- a/experiments/scenario-1/measurement-plan.md
++++ b/experiments/scenario-1/measurement-plan.md
+@@ -53,6 +53,19 @@ contagens cruas e alinhadas. A revisão do lease pode avançar legitimamente;
+ verifica-se consumidor/stream/época/autoridade estáveis,sem exigir grantRevision
+ constante durante renovações saudáveis. Snapshots de início/fim ficam preservados.
+ 
++Em R, `routes` publica a seleção. A prova de contexto exige o candidato
++`[S, R]` não expirado e com custo finito, a seleção da sessão TCP de S
++observada em `neighbors` e a mesma época dos clientes. A listagem pode
++mostrar `INACTIVE` durante a reprodução. O forwarding efetivo é aferido pela
++autoridade e progressão dos clientes e pelos PCAPs canónicos correlacionados
++por endpoint, época, chave e bytes.
++
++Antes de enviar Play, o coletor observa um custo finito em `routes` no cliente.
++A espera de elegibilidade, a resposta ao único Play e a chegada de vídeo usam
++o mesmo prazo de admissão de 20 s. O manifesto distingue prazo sem Play
++enviado, pedido recusado e pedido aceite sem frames. A observação da rota
++antecede o pedido e pode mudar até à resposta.
++
+ O clock de captura e coletor tem de pertencer ao mesmo domínio verificado.
+ Registam-se pares UTC/monotónico;variação de offset superior5ms invalida o timing
+ (tolerância de validade instrumental,não meta de rede ou SLA). Stop fica delimitado
+diff --git a/experiments/scenario-1/tools/measure-run.py b/experiments/scenario-1/tools/measure-run.py
+index dd4e825..0713973 100644
+--- a/experiments/scenario-1/tools/measure-run.py
++++ b/experiments/scenario-1/tools/measure-run.py
+@@ -240,8 +240,8 @@ class Run:
+             if p.exists() and p.stat().st_size >= A.MAX_PCAP:
+                 raise StopProof('128MiB capture limit;partial run inconclusive')
+ 
+-    def event(self, name, **details):
+-        self.events.append(dict(now(), event=name, **details))
++    def event(self, event_type, **details):
++        self.events.append(dict(now(), event=event_type, **details))
+ 
+     def confirm(self, stage_name):
+         if self.args.kind != 'human':
+@@ -391,9 +391,9 @@ class Run:
+                     raise
+                 self.wait(.15)
+ 
+-    def query(self, node, command, terminal):
++    def query(self, node, command, terminal, timeout=3):
+         p = self.processes[node]; since = time.time_ns(); p.send(command)
+-        return p.wait_lines(since, lambda rows: any(terminal in s for _, s in rows))
++        return p.wait_lines(since, lambda rows: any(terminal in s for _, s in rows), timeout)
+ 
+     def neighbors(self):
+         rows = self.query('R', 'neighbors', 'NEIGHBORS node=R')
+@@ -413,8 +413,8 @@ class Run:
+             raise StopProof('Router expected three confirmed ACTIVE neighbors')
+         return values
+ 
+-    def video(self, node):
+-        rows = self.query(node, 'video', 'VIDEO phase=')
++    def video(self, node, timeout=3):
++        rows = self.query(node, 'video', 'VIDEO phase=', timeout)
+         t, line = next((t, s) for t, s in reversed(rows) if s.startswith('VIDEO phase='))
+         parts = dict(re.findall(r'(\w+)=([^ ]+)', line))
+         for name in ('frames', 'presented', 'refused'):
+@@ -423,22 +423,39 @@ class Run:
+         parts['at_ns'] = t
+         return parts
+ 
+-    def context(self, active):
+-        neighbors = self.neighbors()
++    def relay_selection(self, neighbors):
++        source = next(line for line in neighbors if line.startswith('NEIGHBOR node=S '))
++        source_session = re.search(
++            r'session=Optional\[Session\[nodeId=S, instanceId=([^,]+), connectionId=([^,]+), endpoint=', source)
++        if not source_session:
++            raise StopProof('Cannot identify the active source session')
++        instance, connection = source_session.groups()
++        key = f'SessionKey[nodeId=S, instanceId={instance}, connectionId={connection}]'
+         rows = self.query('R', 'routes', 'ROUTES_END')
+         route = next((s for _, s in rows if s.startswith('ROUTE stream=' + STREAM)), None)
+-        if not route or 'state=ACTIVE' not in route:
+-            raise StopProof('Relay route not ACTIVE')
+-        selected = re.search(r'epoch=([^ ]+) selected=(.*?) state=', route)
+-        if not selected:
+-            raise StopProof('Cannot identify stable parent/epoch')
+-        if self.m['epoch'] and self.m['epoch'] not in selected.group(1):
+-            raise StopProof('Relay/client epoch mismatch')
++        # routes is the selection projection. Forwarding is observed separately
++        # through client authority and the endpoint/epoch correlation in PCAP.
++        epoch = self.m['epoch']
++        expected = f'ROUTE stream={STREAM} origin=S epoch=Optional[{epoch}] selected=Optional[{key}] '
++        if not epoch or not route or not route.startswith(expected):
++            raise StopProof('Relay selection does not match the active source session and client epoch')
++        if not re.search(r' snapshotOnly=true costMicros=\d+$', route):
++            raise StopProof('Relay selection lacks a measured cost')
++        candidate = f'ROUTE_CANDIDATE stream={STREAM} session={key} path=[S, R] '
++        if not any(line.startswith(candidate)
++                   and re.fullmatch(r'costMicros=\d+ remainingNanos=[1-9]\d* expired=false', line[len(candidate):])
++                   for _, line in rows):
++            raise StopProof('Relay selection has no eligible candidate for the expected path')
++        return epoch, key
++
++    def context(self, active):
++        neighbors = self.neighbors()
++        selected = self.relay_selection(neighbors)
+         values = {n: self.video(n) for n in active}
+         for v in values.values():
+-            if not v['authorityValid'] or v.get('selection') != STREAM or v.get('epoch') in (None, 'NONE'):
++            if not v['authorityValid'] or v.get('selection') != STREAM or v.get('epoch') != self.m['epoch']:
+                 raise StopProof('Client authority/selection invalid')
+-        fingerprint = (neighbors, selected.groups(),
++        fingerprint = (neighbors, selected,
+                        {n: [v.get(k) for k in ('selection', 'epoch', 'consumer', 'refused')] for n, v in values.items()})
+         return hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(), values
+ 
+@@ -448,21 +465,38 @@ class Run:
+             self.check_time(); time.sleep(min(.1, max(0, end - time.monotonic())))
+ 
+     def play(self, node):
++        end = min(self.deadline, time.monotonic() + 20)
++        route_prefix = 'ROUTE stream=' + STREAM + ' '
++        self.event('play-eligibility-wait', node=node, stream=STREAM)
++        while (remaining := end - time.monotonic()) > 0:
++            rows = self.query(node, 'routes', 'ROUTES_END', min(3, remaining))
++            route = next((line for _, line in rows if line.startswith(route_prefix)), None)
++            if route and re.search(r' snapshotOnly=true costMicros=\d+$', route):
++                self.event('play-eligibility-observed', node=node, route=route)
++                break
++            self.wait(max(0, min(.15, end - time.monotonic())))
++        else:
++            raise StopProof('Play eligibility deadline expired;no Play sent')
++        remaining = end - time.monotonic()
++        if remaining <= 0:
++            raise StopProof('Play eligibility deadline expired;no Play sent')
+         self.event('play-request', node=node, stream=STREAM)
+-        rows = self.query(node, 'play ' + STREAM, 'PLAY stream=')
+-        if not any('requested=true' in s for _, s in rows):
++        reply_prefix = 'PLAY stream=' + STREAM + ' requested='
++        rows = self.query(node, 'play ' + STREAM, reply_prefix, min(3, remaining))
++        reply = next(line for _, line in rows if line.startswith(reply_prefix))
++        self.event('play-response', node=node, response=reply)
++        if reply != reply_prefix + 'true':
+             raise StopProof('Play refused;preserve this run,do not retry silently')
+         self.event('play-reply-accepted', node=node, stream=STREAM)
+-        end = time.monotonic() + 20
+-        while time.monotonic() < end:
+-            v = self.video(node)
++        while (remaining := end - time.monotonic()) > 0:
++            v = self.video(node, min(3, remaining))
+             if v['authorityValid'] and v['presented'] > 0:
+                 if self.m['epoch'] and self.m['epoch'] != v['epoch']:
+                     raise StopProof('Clients selected different epoch')
+                 self.m['epoch'] = v['epoch']
+                 self.event('client-presentation-observed', node=node, epoch=v['epoch'], presented=v['presented'])
+                 return
+-            self.wait(.15)
++            self.wait(max(0, min(.15, end - time.monotonic())))
+         raise StopProof('No real client frames within20s')
+ 
+     def warmup(self, active):
+diff --git a/experiments/scenario-1/tools/test-analyzer.py b/experiments/scenario-1/tools/test-analyzer.py
+index 4acb2ca..4096270 100644
+--- a/experiments/scenario-1/tools/test-analyzer.py
++++ b/experiments/scenario-1/tools/test-analyzer.py
+@@ -390,6 +390,104 @@ class CollectorTests(unittest.TestCase):
+             with self.assertRaises(R.StopProof):
+                 r.preflight()
+ 
++    def test_inactive_selection_with_active_source_and_client_authority(self):
++        test = mock.Mock(spec=['m', 'neighbors', 'video', 'query', 'relay_selection'])
++        test.m = {'epoch': 'source-epoch'}
++        test.neighbors.return_value = [
++            'NEIGHBOR node=S state=ACTIVE session=Optional[Session[nodeId=S, '
++            'instanceId=source-epoch, connectionId=current, endpoint=Endpoint[...]]]']
++        test.video.return_value = {'selection': R.STREAM, 'epoch': 'source-epoch',
++                                   'authorityValid': True, 'consumer': 'c1', 'refused': 0}
++        upstream = 'SessionKey[nodeId=S, instanceId=source-epoch, connectionId=current]'
++        route = f'ROUTE stream={R.STREAM} origin=S epoch=Optional[source-epoch] selected=Optional[{upstream}] '
++        route += 'state=INACTIVE revision=19 snapshotOnly=true costMicros=7537'
++        candidate = f'ROUTE_CANDIDATE stream={R.STREAM} session={upstream} path=[S, R] '
++        candidate += 'costMicros=7537 remainingNanos=6347019535 expired=false'
++        test.query.return_value = [(1, route), (2, candidate)]
++        test.relay_selection.side_effect = lambda peers: R.Run.relay_selection(test, peers)
++
++        fingerprint, clients = R.Run.context(test, ['C1'])
++        self.assertRegex(fingerprint, r'^[0-9a-f]{64}$')
++        self.assertEqual({'C1': test.video.return_value}, clients)
++        for invalid_route, invalid_candidate in (
++                (route.replace('connectionId=current', 'connectionId=retired'), candidate),
++                (route.replace('epoch=Optional[source-epoch]', 'epoch=Optional[older]'), candidate),
++                (route.replace('costMicros=7537', 'costMicros=UNAVAILABLE'), candidate),
++                (route, candidate.replace('expired=false', 'expired=true')),
++                (route, candidate.replace('path=[S, R]', 'path=[S, C2, R]'))):
++            with self.subTest(route=invalid_route, candidate=invalid_candidate):
++                test.query.return_value = [(1, invalid_route), (2, invalid_candidate)]
++                with self.assertRaises(R.StopProof):
++                    R.Run.context(test, ['C1'])
++        test.query.return_value = [(1, route), (2, candidate)]
++        for authority, epoch in ((False, 'source-epoch'), (True, 'older')):
++            with self.subTest(authority=authority, epoch=epoch):
++                test.video.return_value = {'selection': R.STREAM, 'epoch': epoch, 'authorityValid': authority}
++                with self.assertRaisesRegex(R.StopProof, 'Client authority/selection invalid'):
++                    R.Run.context(test, ['C1'])
++
++    def test_fixed_window_records_named_boundaries(self):
++        collector = object.__new__(R.Run)
++        collector.m = {'clock_samples': [], 'windows': [], 'client_counters': {}}
++        collector.snapshots = {}
++        collector.events = []
++        collector.context = mock.Mock(return_value=('stable', {'C1': {'presented': 1}}))
++        wall = BASE
++
++        def wait(seconds):
++            nonlocal wall
++            wall += round(seconds * NS)
++
++        collector.wait = wait
++        with mock.patch.object(R.time, 'time_ns', side_effect=lambda: wall):
++            collector.window('W1', ['C1'])
++        self.assertEqual([('window-start', 'W1'), ('window-end', 'W1')],
++                         [(event['event'], event['name']) for event in collector.events])
++        self.assertEqual([{'name': 'W1', 'start_ns': BASE, 'end_ns': BASE + 60 * NS, 'active': ['C1']}],
++                         collector.m['windows'])
++
++    def test_play_waits_for_eligibility_and_never_resends_on_refusal(self):
++        for scenario in ('unavailable', 'refused', 'accepted'):
++            with self.subTest(scenario=scenario):
++                collector = object.__new__(R.Run)
++                collector.m = {'epoch': None}
++                collector.deadline = 100
++                collector.events = []
++                clock = 0.0
++                requests = []
++
++                def wait(seconds):
++                    nonlocal clock
++                    clock += seconds
++
++                def query(node, command, terminal, timeout=3):
++                    requests.append(command)
++                    self.assertLessEqual(clock + timeout, 20)
++                    if command == 'routes':
++                        cost = 'UNAVAILABLE' if scenario == 'unavailable' or clock == 0 else '42'
++                        return [(1, f'ROUTE stream={R.STREAM} snapshotOnly=true costMicros={cost}')]
++                    reply = 'true' if scenario == 'accepted' else 'false'
++                    return [(2, f'PLAY stream={R.STREAM} requested={reply}')]
++
++                collector.wait = wait
++                collector.query = query
++                collector.video = mock.Mock(return_value={'presented': 1, 'authorityValid': True, 'epoch': 'new'})
++                with mock.patch.object(R.time, 'monotonic', side_effect=lambda: clock):
++                    if scenario == 'accepted':
++                        collector.play('C1')
++                        self.assertEqual('new', collector.m['epoch'])
++                        collector.video.assert_called_once()
++                    else:
++                        reason = 'no Play sent' if scenario == 'unavailable' else 'Play refused'
++                        with self.assertRaisesRegex(R.StopProof, reason):
++                            collector.play('C1')
++                        collector.video.assert_not_called()
++                self.assertEqual(0 if scenario == 'unavailable' else 1, requests.count('play ' + R.STREAM))
++                if scenario == 'unavailable':
++                    self.assertEqual(20, clock)
++                else:
++                    self.assertEqual(['routes', 'routes', 'play ' + R.STREAM], requests)
++
+     def test_own_reader_and_quit_terminate_no_unverified_physical_claim(self):
+         script = 'import os,sys; print("pid="+str(os.getpid()),flush=True); print("READY",flush=True); sys.stdin.readline()'
+         p = R.OwnedProcess([sys.executable, '-u', '-c', script], self.root / 'child.log')
+diff --git a/experiments/construction/029-core/test-manual-tools/run-core.py b/experiments/construction/029-core/test-manual-tools/run-core.py
+new file mode 100644
+index 0000000..5cc6baa
+--- /dev/null
++++ b/experiments/construction/029-core/test-manual-tools/run-core.py
+@@ -0,0 +1,240 @@
++"""Prepare or launch one personal V-025-B run with the approved CORE inputs."""
++
++import argparse
++from datetime import datetime, timezone
++import hashlib
++import json
++import os
++from pathlib import Path
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++
++
++HERE = Path(__file__).resolve().parent
++REPO = HERE.parents[3]
++SERIES = HERE.parent / 'verify-cache-core-01'
++RUNTIME = '/volume/ott/scenario1-20261203T170120Z/runtime'
++NODES = {'BOOT': 'Servidor', 'S': 'Servidor', 'R': 'Router1', 'C1': 'Cliente1', 'C2': 'Cliente2'}
++IDENTITY = ('sh', '-c', 'readlink /proc/self/ns/net; readlink /proc/self/ns/pid; readlink /proc/self/ns/time')
++
++
++def load(path):
++    return json.loads(path.read_text())
++
++
++def save(path, value):
++    path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + '\n')
++
++
++def sha(path):
++    digest = hashlib.sha256()
++    with path.open('rb') as stream:
++        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
++            digest.update(chunk)
++    return digest.hexdigest()
++
++
++def require(condition, message):
++    if not condition:
++        raise RuntimeError(message)
++
++
++def output(*argv):
++    return subprocess.check_output(argv, text=True, timeout=15).strip()
++
++
++def core(*argv):
++    return output('docker', 'exec', 'core', *argv)
++
++
++def sessions():
++    return json.loads(core('core-cli', '-js', 'query', 'sessions'))
++
++
++def stage(destination):
++    pins = load(SERIES / 'staged-hashes.json')
++    authorization = load(SERIES / 'authorization-and-inputs.json')
++    tools = REPO / 'experiments/scenario-1/tools'
++    require(sha(tools / 'measure-run.py') == authorization['original_collector_sha256'], 'Coletor base divergente')
++    jar = REPO / authorization['approved_jar']
++    require(sha(jar) == pins['approved_jar_sha256'] == authorization['sha256'], 'JAR revisto divergente')
++    manifest = SERIES / 'runtime-manifest.json'
++    require(sha(manifest) == pins['runtime_manifest_sha256'], 'Manifesto revisto divergente')
++    subprocess.run([sys.executable, '-B', str(tools / 'measure-run.py'), 'stage',
++                    '--repo', str(REPO), '--destination', str(destination)],
++                   check=True, stdout=subprocess.DEVNULL, timeout=60)
++    shutil.copyfile(jar, destination / 'ott-streaming.jar')
++    shutil.copyfile(manifest, destination / 'config/manifest.json')
++    inputs = load(manifest)['inputs']
++    records = load(destination / 'resolved-sources.json')
++    for record in records:
++        name = record['logical_path']
++        file = destination / name
++        if name == 'ott-streaming.jar':
++            record.update(resolved_source=str(jar), sha256=sha(file), bytes=file.stat().st_size)
++        require(sha(file) == record['sha256'] == inputs[name]['sha256'], 'Input divergente ' + name)
++    require({record['logical_path'] for record in records} == set(inputs), 'Inventário de inputs incompleto')
++    save(destination / 'resolved-sources.json', records)
++    sums = [f"{item['sha256']}  {name}" for name, item in inputs.items()]
++    sums.append(f"{pins['runtime_manifest_sha256']}  config/manifest.json")
++    (destination / 'config/SHA256SUMS').write_text('\n'.join(sums) + '\n')
++    collector = destination / 'tools/measure-run.py'
++    collector.write_text(collector.read_text().replace(pins['baseline_manifest_sha256'], pins['runtime_manifest_sha256']))
++    require(sha(collector) == pins['runtime_collector_sha256'], 'Coletor revisto divergente da série técnica')
++    require(sha(destination / 'tools/analyze-captures.py') == pins['runtime_analyzer_sha256'], 'Analisador divergente')
++    print('JAR_SHA256=' + authorization['sha256'], flush=True)
++
++
++def wait_for_daemon():
++    for _ in range(15):
++        try:
++            return sessions()
++        except (json.JSONDecodeError, subprocess.CalledProcessError):
++            time.sleep(1)
++    raise RuntimeError('CORE não devolveu a lista de sessões')
++
++
++def install_display_cookie(display, authority):
++    records = output('xauth', 'nlist', display).splitlines()
++    require(records, 'Autorização X11 indisponível neste terminal gráfico')
++    with tempfile.NamedTemporaryFile(prefix='ott-v025b-xauth-') as cookie:
++        subprocess.run(['xauth', '-f', cookie.name, 'nmerge', '-'],
++                       input=''.join('ffff' + line[4:] + '\n' for line in records),
++                       text=True, check=True, timeout=10)
++        output('docker', 'cp', cookie.name, 'core:' + authority)
++
++
++def verified_prefixes(core_session, display, authority):
++    outer = core(*IDENTITY).splitlines()
++    prefixes, identities = {}, {}
++    for role, name in NODES.items():
++        channel = f"{core_session['dir']}/{name}"
++        pid = core('cat', channel + '.pid')
++        prefix = ['nsenter', '--target', str(int(pid)), '--net', '--']
++        vcmd = core('vcmd', '-c', channel, '--', *IDENTITY).splitlines()
++        ns = core(*prefix, *IDENTITY).splitlines()
++        require(len(ns) == len(vcmd) == 3 and ns[0] == vcmd[0] and ns[2] == vcmd[2]
++                and ns[1:] == outer[1:], 'Identidade de namespace divergente para ' + role)
++        prefixes[role] = prefix + ['env', 'DISPLAY=' + display, 'XAUTHORITY=' + authority,
++                                    'LD_LIBRARY_PATH=' + RUNTIME + '/x11:' + RUNTIME + '/java21/lib/server']
++        identities[role] = {'pid': int(pid), 'netns': ns[0], 'pidns': ns[1], 'timens': ns[2]}
++    require(identities['BOOT']['netns'] == identities['S']['netns']
++            and len({row['netns'] for row in identities.values()}) == 4, 'Esperados quatro namespaces de rede')
++    return prefixes, identities
++
++
++def finish(destination, proof, inside, session_file, authority, started_container, collector_exit):
++    residuals = [line for line in core('ps', '-eo', 'pid,comm,args').splitlines()
++                 if inside + '/' in line and any(word in line for word in
++                     ('pt.uminho.esr.ott.app.OttApplication', 'tcpdump ', '/tools/measure-run.py run'))]
++    before = sessions()
++    owned = next((row for row in before if row['file'] == session_file), None)
++    result = {'collector_exit': collector_exit, 'own_session_id': owned['id'] if owned else None,
++              'residual_processes': residuals, 'sessions_before_removal': before}
++    if owned and not residuals:
++        pidfile = destination / 'core-gui.pid'
++        if pidfile.is_file():
++            pid = str(int(pidfile.read_text().strip()))
++            try:
++                cmdline = core('ps', '-p', pid, '-o', 'args=', '--no-headers').split()
++            except subprocess.CalledProcessError as error:
++                if error.returncode != 1:
++                    raise
++                cmdline = []
++            if cmdline[-3:] == ['/usr/local/bin/core-gui', '--session', str(owned['id'])]:
++                core('kill', '-TERM', pid)
++        result['session_removal'] = json.loads(core('core-cli', '-js', 'session', '-i', str(owned['id']), 'delete'))
++    result['sessions_after_removal'] = sessions()
++    save(proof / 'close-observed.json', result)
++    if not residuals and not any(row['file'] == session_file for row in result['sessions_after_removal']):
++        core('sh', '-c', 'if [ -e "$1" ]; then unlink "$1"; fi', 'xauth-cleanup', authority)
++        if started_container and not result['sessions_after_removal']:
++            output('docker', 'stop', 'core')
++    require(not residuals and not any(row['file'] == session_file for row in result['sessions_after_removal']),
++            'Cleanup incompleto. Consultar close-observed.json e conservar a sessão para inspeção.')
++
++
++def run_personal(destination, proof, operator):
++    display = os.environ.get('DISPLAY')
++    require(display and sys.stdin.isatty() and sys.stdout.isatty(), 'Usa um terminal interativo no desktop X11')
++    inside = '/volume/ott/' + destination.name
++    run_id = destination.name
++    session_file = inside + '/cenario1.xml'
++    authority = '/tmp/' + destination.name + '.Xauthority'
++    image = json.loads(output('docker', 'image', 'inspect', output('docker', 'inspect', 'core', '--format', '{{.Image}}'),
++                              '--format', '{{json .}}'))
++    state = output('docker', 'inspect', 'core', '--format', '{{.State.Status}}')
++    require(state in ('running', 'exited'), 'Contentor CORE indisponível no estado atual')
++    started_container = state == 'exited'
++    if started_container:
++        output('docker', 'start', 'core')
++    before = wait_for_daemon()
++    require(not before, 'CORE já contém sessões. Mantém as sessões existentes intactas.')
++    save(proof / 'sessions-before.json', before)
++    exit_code = None
++    try:
++        install_display_cookie(display, authority)
++        started = json.loads(core('core-cli', '-js', 'xml', '-f', session_file, '--start'))
++        save(proof / 'session-start.json', started)
++        require(started['result'], 'A sessão CORE não arrancou')
++        session_id = str(started['session_id'])
++        session = next(row for row in sessions() if str(row['id']) == session_id)
++        require(session['state'] == 'RUNTIME' and session['nodes'] == 4 and session['file'] == session_file,
++                'Sessão CORE divergente')
++        output('docker', 'exec', '-d', '-e', 'DISPLAY=' + display, '-e', 'XAUTHORITY=' + authority, 'core', 'sh', '-c',
++               'echo $$ > "$1/core-gui.pid"; exec core-gui --session "$2" > "$1/core-gui.log" 2>&1',
++               'core-gui', inside, session_id)
++        prefixes, identities = verified_prefixes(session, display, authority)
++        save(destination / 'prefixes.json', prefixes)
++        version = core('/opt/core/venv/bin/python', '-c', 'from importlib.metadata import version;print(version("core"))')
++        save(destination / 'environment.json', {'core_version': version, 'session_id': session['id'],
++             'fresh_session': True, 'operator_verified': True, 'image_id': image['Id'], 'image_inspect': image,
++             'namespace_verification': identities, 'session': session, 'operator': operator})
++        shutil.copyfile(destination / 'environment.json', proof / 'environment.json')
++        print(f'Sessão CORE {session_id}. Usa outro terminal para consultar os ficheiros em {destination / run_id}.', flush=True)
++        exit_code = subprocess.run(['docker', 'exec', '-it', '-e', 'DISPLAY=' + display, 'core', 'python3', '-B',
++            inside + '/tools/measure-run.py', 'run', '--runtime', inside, '--output', inside + '/' + run_id,
++            '--prefixes', inside + '/prefixes.json', '--environment', inside + '/environment.json',
++            '--session-id', session_id, '--core-session-confirmed', '--java', RUNTIME + '/java21/bin/java',
++            '--operator', operator, '--kind', 'human']).returncode
++    finally:
++        try:
++            finish(destination, proof, inside, session_file, authority, started_container, exit_code)
++        finally:
++            if (destination / run_id).is_dir():
++                shutil.copytree(destination / run_id, proof / 'run')
++                if (proof / 'run/checksums.sha256').is_file():
++                    subprocess.run(['sha256sum', '-c', '--quiet', 'checksums.sha256'], cwd=proof / 'run', check=True)
++            if (destination / 'core-gui.log').is_file():
++                shutil.copyfile(destination / 'core-gui.log', proof / 'core-gui.log')
++            print('EVIDENCIA=' + str(proof), flush=True)
++    return exit_code
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--operator', required=True)
++    parser.add_argument('--prepare-only', action='store_true')
++    args = parser.parse_args()
++    require(args.operator.strip(), 'Indica o nome do operador')
++    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
++    name = 'imp025-manual-' + stamp
++    destination = REPO / 'CORE/volume/ott' / name
++    stage(destination)
++    print('RUNTIME=' + str(destination), flush=True)
++    if args.prepare_only:
++        return 0
++    proof = HERE.parent / 'test-manual-runs' / name
++    proof.mkdir(parents=True)
++    return run_personal(destination, proof, args.operator)
++
++
++if __name__ == '__main__':
++    try:
++        sys.exit(main())
++    except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
++        print('CHECK_FAILED ' + str(error), file=sys.stderr)
++        sys.exit(1)

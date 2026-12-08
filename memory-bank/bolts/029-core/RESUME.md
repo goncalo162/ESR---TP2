@@ -1,5 +1,37 @@
 # RESUME — IMP-025 / 029-core / TASK-025 parte B
 
+## Test — 8 de dezembro
+
+**Estado atual.** Luis aprovou Test, V-025-B e G-CORE após o ensaio pessoal
+`imp025-manual-20261208T001420120634Z`. As sete respostas, a análise de
+capturas e a remoção da sessão estão associadas. DONE aguarda a revisão
+final de Denji e a integração da versão revista.
+[Relatório de Test](test-walkthrough.md) · [Pacote para Denji](closure-review.md)
+
+## Retoma em Linux — 7 de dezembro
+
+No fim de 7 de dezembro, o 029-core aguardava revisão de Implement.
+As três novas repetições técnicas de V-025-B passaram W1/W2/W3 no CORE
+com o JAR normal revisto. G-CORE e Test continuam pendentes. Luis fará o
+manual antes de aprovar Test. Revisão de Denji e integração precedem o fecho.
+[Série técnica com o JAR revisto](../../../experiments/construction/029-core/verify-cache-core-01/README.md)
+
+**Histórico.** V-025-B reprovou em
+`imp025-technical-04` após completar W1/W2/W3 com o JAR aprovado.
+A correlação, os resultados parciais e os negativos estão arquivados.
+Luis aceitou o diagnóstico da ocorrência instrumentada de 601 em R
+e autorizou a correção da cache de origem nos dois caminhos Java
+registados. As faltas canónicas de 601 e de W2/W3 mantêm causas por confirmar.
+[Reprodução negativa, regressão e JAR normal](../../../experiments/construction/029-core/cache-refresh-correction-01/README.md)
+[Decisão e evidência](bolt.md#decisão-de-estado--7-de-dezembro)
+
+O ponto de retoma abaixo descreve o estado anterior no Mac. Em Linux foi
+possível reutilizar a imagem, o contentor, o volume e o JDK gráfico do
+014-core. As três execuções técnicas negativas, o diagnóstico de captura
+e os resultados atuais estão registados no walkthrough. Implement continua
+aberto. As autorizações de Test, fecho e publicação continuam pendentes.
+[Estado e evidência atuais](implementation-walkthrough.md)
+
 ## Base e estado
 
 Base operacional: `8f88fd2a7179ad818198c94b1f7ece722c5bbaeb`, ramo `main`.

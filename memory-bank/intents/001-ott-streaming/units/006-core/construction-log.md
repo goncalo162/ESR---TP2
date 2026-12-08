@@ -37,3 +37,58 @@ ou infraestrutura nova. Manual preparado,não executado;metrics.csv só cabeçal
 [Implement](../../../../bolts/029-core/implementation-walkthrough.md) pendente
 de revisão/aceitação. G-CORE/V-025-B,manual humano,Test,Denji e integração pendentes.
 ConferirA+B antes de fecharTASK-025;sem staging,commits,push,uploads ou fecho.
+
+## 2026-12-07T19:26:50Z — 029-core retomado em CORE real
+
+CORE 9.2.1, JDK 21 gráfico e 13 hashes do cenário conferidos. Três
+execuções técnicas negativas preservadas. Correções na seleção, nos
+marcadores de fase e na elegibilidade antes de Play. Passaram 52 testes
+offline. A lacuna 601 em W1 foi reproduzida num diagnóstico separado à
+saída de S e à entrada de R. O último diagnóstico observou Play aceite
+nos dois clientes. Causas da lacuna e da recusa anterior em C2 por
+estabelecer. Sessões removidas e processos próprios terminados.
+Implement continua em revisão. [Evidência](../../../../bolts/029-core/implementation-walkthrough.md)
+
+## 2026-12-07T19:49:57Z — diagnóstico JFR autorizado e repetição canónica
+
+Instrumentação limitada a três ficheiros e JAR separado. Controlos JDK21
+conferidos, com 19 testes pertinentes sem falhas. 601 percorreu o pipeline
+instrumentado e os sete fragmentos chegaram a ambos os PCAPs. Diagnóstico
+inconclusivo. Com o JAR aprovado, W1/W2/W3 completaram e a análise reprovou
+por faltas de sequências e fragmentos. C2 avançou em W3 e o último Stop
+foi seguido de silêncio nas três capturas. Implement e TASK-025 em curso.
+[Resultados e versões](../../../../bolts/029-core/implementation-walkthrough.md)
+
+## 2026-12-07T20:05:21Z — confirmação do estado do 029-core
+
+Luis confirmou a permanência em Implement e o registo de V-025-B
+reprovado. A correlação, os resultados parciais e os negativos ficam
+preservados. A proposta de diagnóstico em R fica pendente de investigação
+separada com autorização própria. G-CORE e Test continuam pendentes.
+O manual de Luis precede a aprovação de Test. Revisão Denji e integração
+precedem o fecho.
+[Estado do bolt](../../../../bolts/029-core/bolt.md#decisão-de-estado--7-de-dezembro)
+
+## 2026-12-07T20:39:44Z — resultado do diagnóstico separado em R
+
+Instrumentação limitada a `StreamForwarder.java` e `UdpTransport.java`
+num JAR separado, aplicado apenas em R. Passaram os 11 testes focados
+JDK21 e os controlos de ingresso e saída em loopback. Na sessão CORE,
+601 foi recebido na JVM e rejeitado por cache expirada de S antes da
+fila para C1. A causa foi observada nessa sessão. As faltas anteriores
+e os casos inconclusivos ficam preservados. Implement continua aberto.
+[Resultados e negativos](../../../../bolts/029-core/implementation-walkthrough.md)
+
+## 2026-12-08T00:11:45Z — Implement aprovado e Test aberto no 029-core
+
+Luis aprovou Implement e as três repetições técnicas de V-025-B.
+O manual pessoal está preparado para o mesmo JAR. G-CORE, aprovação de
+Test, revisão final de Denji e integração permanecem pendentes.
+[Relatório de Test](../../../../bolts/029-core/test-walkthrough.md)
+
+## 2026-12-08T00:23:28Z — Test, V-025-B e G-CORE aprovados no 029-core
+
+Luis aprovou as sete confirmações pessoais com o JAR revisto. A análise
+das capturas e o registo posterior de remoção da sessão ficam associados.
+DONE fica dependente do parecer final de Denji e da integração.
+[Relatório de Test](../../../../bolts/029-core/test-walkthrough.md) · [Pacote para Denji](../../../../bolts/029-core/closure-review.md)

@@ -1,7 +1,12 @@
 # V-025-B — manual humano preparado,por executar
 
+Para o ensaio pessoal do 029-core com o JAR revisto, usa o roteiro fixado
+em Test. O procedimento genérico abaixo documenta as verificações e a
+montagem original do cenário.
+[Roteiro de Luis e comando do JAR revisto](../construction/029-core/test-01/manual.md)
+
 Usar apenas após aprovação de Implement/autorização de Test e ambiente CORE
-real disponível. Na retoma de Implement não se iniciou Docker,sessão ou JVM.
+real disponível. As execuções de Implement têm registos técnicos próprios.
 [Plano de medição](measurement-plan.md),[ambiente herdado](environment.md).
 O manual deLuis em014-core não é este manual. Revisor final previsto:Denji,
 sem aprovação presumida. G-CORE e TASK-025 continuam pendentes de evidência nova.

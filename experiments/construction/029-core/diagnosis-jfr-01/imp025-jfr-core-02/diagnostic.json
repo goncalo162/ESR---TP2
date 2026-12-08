@@ -1,0 +1,272 @@
+{
+  "scope": "diagnostic S egress vs R ingress; not V-025-B",
+  "failure": null,
+  "observations": {
+    "S-out": {
+      "node": "S",
+      "direction": "out",
+      "interface": "eth0",
+      "bpf": "udp and src host 10.0.0.20 and src port 5101 and dst host 10.0.0.1 and dst port 5301",
+      "cleanup": {
+        "wrapper_exit": 0,
+        "owned_pid": 1086,
+        "java_exit": null,
+        "pid_gone": true,
+        "reader_terminated": true,
+        "logger_error": null,
+        "normal_deadline": true
+      },
+      "sha256": "2063b705a12857e5f3907b160034d97e684e86aa014ed352615674a3a4322a53",
+      "statistics_raw": [
+        "6395 packets captured",
+        "6395 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    },
+    "SR": {
+      "node": "R",
+      "direction": "in",
+      "interface": "eth0",
+      "bpf": "udp and src host 10.0.0.20 and src port 5101 and dst host 10.0.0.1 and dst port 5301",
+      "cleanup": {
+        "wrapper_exit": 0,
+        "owned_pid": 1088,
+        "java_exit": null,
+        "pid_gone": true,
+        "reader_terminated": true,
+        "logger_error": null,
+        "normal_deadline": true
+      },
+      "sha256": "0c8eaa29032a09d61f31ed29582afd38960830c3f5996f018507fc3ff645fcaf",
+      "statistics_raw": [
+        "6395 packets captured",
+        "6395 packets received by filter",
+        "0 packets dropped by kernel"
+      ]
+    }
+  },
+  "events": [
+    {
+      "wall_ns": 1796672592123338054,
+      "mono_ns": 3630078878462,
+      "event": "play-eligibility-wait",
+      "node": "C1",
+      "stream": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "wall_ns": 1796672592146321331,
+      "mono_ns": 3630101861068,
+      "event": "play-eligibility-observed",
+      "node": "C1",
+      "route": "ROUTE stream=00000000-0000-4000-8000-000000000001 origin=S epoch=Optional[0214692f-d630-4097-bc1c-dec004114316] selected=Optional[SessionKey[nodeId=R, instanceId=4f7427f5-0ade-43c9-862a-cac244efcf9c, connectionId=143c6168-1550-4c3e-abd0-0430c6a42df7]] state=INACTIVE revision=29 snapshotOnly=true costMicros=24340"
+    },
+    {
+      "wall_ns": 1796672592146340743,
+      "mono_ns": 3630101878647,
+      "event": "play-request",
+      "node": "C1",
+      "stream": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "wall_ns": 1796672592151381961,
+      "mono_ns": 3630106921989,
+      "event": "play-response",
+      "node": "C1",
+      "response": "PLAY stream=00000000-0000-4000-8000-000000000001 requested=true"
+    },
+    {
+      "wall_ns": 1796672592151397201,
+      "mono_ns": 3630106934967,
+      "event": "play-reply-accepted",
+      "node": "C1",
+      "stream": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "wall_ns": 1796672592478658386,
+      "mono_ns": 3630434196193,
+      "event": "client-presentation-observed",
+      "node": "C1",
+      "epoch": "0214692f-d630-4097-bc1c-dec004114316",
+      "presented": 2
+    },
+    {
+      "wall_ns": 1796672592495341059,
+      "mono_ns": 3630450879163,
+      "event": "warmup-start",
+      "active": [
+        "C1"
+      ]
+    },
+    {
+      "wall_ns": 1796672602542151046,
+      "mono_ns": 3640497691512,
+      "event": "warmup-end",
+      "active": [
+        "C1"
+      ]
+    },
+    {
+      "wall_ns": 1796672602547892979,
+      "mono_ns": 3640503433332,
+      "event": "window-start",
+      "name": "W1",
+      "start_ns": 1796672602547874019
+    },
+    {
+      "wall_ns": 1796672662550496658,
+      "mono_ns": 3700506034214,
+      "event": "window-end",
+      "name": "W1",
+      "end_ns": 1796672662547874019
+    },
+    {
+      "wall_ns": 1796672662550505238,
+      "mono_ns": 3700506042728,
+      "event": "play-eligibility-wait",
+      "node": "C2",
+      "stream": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "wall_ns": 1796672662561546737,
+      "mono_ns": 3700517084902,
+      "event": "play-eligibility-observed",
+      "node": "C2",
+      "route": "ROUTE stream=00000000-0000-4000-8000-000000000001 origin=S epoch=Optional[0214692f-d630-4097-bc1c-dec004114316] selected=Optional[SessionKey[nodeId=R, instanceId=4f7427f5-0ade-43c9-862a-cac244efcf9c, connectionId=208e5b15-578b-4720-8f54-dd7557d92467]] state=INACTIVE revision=172 snapshotOnly=true costMicros=3445"
+    },
+    {
+      "wall_ns": 1796672662561555019,
+      "mono_ns": 3700517092646,
+      "event": "play-request",
+      "node": "C2",
+      "stream": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "wall_ns": 1796672662563864032,
+      "mono_ns": 3700519403218,
+      "event": "play-response",
+      "node": "C2",
+      "response": "PLAY stream=00000000-0000-4000-8000-000000000001 requested=true"
+    },
+    {
+      "wall_ns": 1796672662563880444,
+      "mono_ns": 3700519418358,
+      "event": "play-reply-accepted",
+      "node": "C2",
+      "stream": "00000000-0000-4000-8000-000000000001"
+    },
+    {
+      "wall_ns": 1796672662887898447,
+      "mono_ns": 3700843436727,
+      "event": "client-presentation-observed",
+      "node": "C2",
+      "epoch": "0214692f-d630-4097-bc1c-dec004114316",
+      "presented": 2
+    },
+    {
+      "wall_ns": 1796672662890382658,
+      "mono_ns": 3700845920589,
+      "event": "warmup-start",
+      "active": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "wall_ns": 1796672672945835712,
+      "mono_ns": 3710901374384,
+      "event": "warmup-end",
+      "active": [
+        "C1",
+        "C2"
+      ]
+    },
+    {
+      "wall_ns": 1796672672946902094,
+      "mono_ns": 3710902440961,
+      "event": "stop",
+      "node": "C2",
+      "before_ns": 1796672672945864385,
+      "reply_ns": 1796672672946749332
+    },
+    {
+      "wall_ns": 1796672672948033582,
+      "mono_ns": 3710903572266,
+      "event": "stop",
+      "node": "C1",
+      "before_ns": 1796672672946936515,
+      "reply_ns": 1796672672947881567
+    }
+  ],
+  "cleanup": {
+    "C1": {
+      "wrapper_exit": 0,
+      "owned_pid": 983,
+      "java_exit": 0,
+      "pid_gone": true,
+      "reader_terminated": true,
+      "logger_error": null,
+      "normal_deadline": true
+    },
+    "C2": {
+      "wrapper_exit": 0,
+      "owned_pid": 1029,
+      "java_exit": 0,
+      "pid_gone": true,
+      "reader_terminated": true,
+      "logger_error": null,
+      "normal_deadline": true
+    },
+    "R": {
+      "wrapper_exit": 0,
+      "owned_pid": 944,
+      "java_exit": 0,
+      "pid_gone": true,
+      "reader_terminated": true,
+      "logger_error": null,
+      "normal_deadline": true
+    },
+    "S": {
+      "wrapper_exit": 0,
+      "owned_pid": 890,
+      "java_exit": 0,
+      "pid_gone": true,
+      "reader_terminated": true,
+      "logger_error": null,
+      "normal_deadline": true
+    },
+    "BOOT": {
+      "wrapper_exit": 0,
+      "owned_pid": 860,
+      "java_exit": 0,
+      "pid_gone": true,
+      "reader_terminated": true,
+      "logger_error": null,
+      "normal_deadline": true
+    },
+    "application_ports_free": {
+      "BOOT": {
+        "-ltn": true,
+        "-lun": true
+      },
+      "S": {
+        "-ltn": true,
+        "-lun": true
+      },
+      "R": {
+        "-ltn": true,
+        "-lun": true
+      },
+      "C1": {
+        "-ltn": true,
+        "-lun": true
+      },
+      "C2": {
+        "-ltn": true,
+        "-lun": true
+      }
+    },
+    "CORE_session_removed": false,
+    "session_note": "Externally created fresh session;operator must remove only this session and record confirmation",
+    "session_id_CORE": 1
+  }
+}

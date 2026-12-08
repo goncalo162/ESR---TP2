@@ -1,0 +1,642 @@
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/server/StreamingServer.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/server/StreamingServer.java
+@@ -16,6 +16,10 @@
+ import java.util.concurrent.locks.ReentrantLock;
+ import java.util.function.LongSupplier;
+ 
++import jdk.jfr.Event;
++import jdk.jfr.Name;
++import jdk.jfr.StackTrace;
++
+ /**
+  * Bounded multi-stream local video producer with exact FPS pacing,
+  * demand-gated emission, loop/EOF isolation, and global-budget shutdown.
+@@ -113,6 +117,43 @@
+             if(frameSeq < 0 || timestampNanos < 0 || length != jpegBytes.length)
+                 throw new IllegalArgumentException("Invalid frame emission bounds");
+         }
++    }
++
++    private static final boolean TRACE_SOURCE_601 = Boolean.getBoolean("ott.diagnostic.source601");
++    private static final UUID TRACE_STREAM = UUID.fromString("00000000-0000-4000-8000-000000000001");
++
++    @Name("ott.ProducerFrame601")
++    @StackTrace(false)
++    private static final class FrameTrace extends Event
++    {
++        String streamId;
++        String serverEpoch;
++        long frameSeq;
++        long mediaNanos;
++        long monoNanos;
++        int frameLength;
++        String decision;
++    }
++
++    private static boolean traceFrame(FrameEmission emission)
++    {
++        return TRACE_SOURCE_601 && emission.frameSeq() >= 598 && emission.frameSeq() <= 604
++                && TRACE_STREAM.equals(emission.streamId());
++    }
++
++    private static void traceFrame(FrameEmission emission, String decision)
++    {
++        var event = new FrameTrace();
++        if(!event.isEnabled())
++            return;
++        event.streamId = emission.streamId().toString();
++        event.serverEpoch = emission.serverEpoch().toString();
++        event.frameSeq = emission.frameSeq();
++        event.mediaNanos = emission.timestampNanos();
++        event.monoNanos = System.nanoTime();
++        event.frameLength = emission.length();
++        event.decision = decision;
++        event.commit();
+     }
+ 
+     @FunctionalInterface
+@@ -921,7 +962,22 @@
+                 var emission = new FrameEmission(cell.plan.streamId(), current.serverEpoch(),
+                         seq, ts, bytes.length, bytes, current.confirmation().orElseThrow());
+                 attemptedFrames.incrementAndGet();
+-                FrameAdmission admission = framePort.admit(emission);
++                boolean trace = traceFrame(emission);
++                if(trace)
++                    traceFrame(emission, "ASSIGNED");
++                FrameAdmission admission;
++                try
++                {
++                    admission = framePort.admit(emission);
++                }
++                catch(Throwable failure)
++                {
++                    if(trace)
++                        traceFrame(emission, "FAILED");
++                    throw failure;
++                }
++                if(trace)
++                    traceFrame(emission, admission == null ? "NULL_OUTCOME" : admission.name());
+                 if(admission == FrameAdmission.ADMITTED)
+                     admittedFrames.incrementAndGet();
+                 else
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java
+@@ -3,6 +3,7 @@
+ import java.net.InetAddress;
+ import java.net.InetSocketAddress;
+ import java.net.SocketAddress;
++import java.nio.ByteBuffer;
+ import java.time.Duration;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
+@@ -22,6 +23,9 @@
+ import java.util.concurrent.atomic.AtomicReference;
+ import java.util.function.LongSupplier;
+ import java.util.function.Supplier;
++import jdk.jfr.Event;
++import jdk.jfr.Name;
++import jdk.jfr.StackTrace;
+ import pt.uminho.esr.ott.overlay.Neighbor;
+ import pt.uminho.esr.ott.protocol.ControlMessage;
+ import pt.uminho.esr.ott.protocol.ProtocolException;
+@@ -95,6 +99,75 @@
+     @FunctionalInterface
+     public interface CachedAddressLookup {
+         Optional<List<InetAddress>> cachedAddresses(String host);
++    }
++
++    private static final boolean TRACE_SOURCE_601 = Boolean.getBoolean("ott.diagnostic.source601");
++    private static final UUID TRACE_STREAM = UUID.fromString("00000000-0000-4000-8000-000000000001");
++
++    @Name("ott.ForwarderFrame601")
++    @StackTrace(false)
++    private static final class ForwardingTrace extends Event {
++        String streamId;
++        String serverEpoch;
++        long frameSeq;
++        int fragmentIndex;
++        int fragmentCount;
++        int bytes;
++        long monoNanos;
++        String downstream;
++        String connectionId;
++        String decision;
++    }
++
++    private static boolean traced(UUID streamId, long sequence) {
++        return sequence >= 598 && sequence <= 604 && TRACE_STREAM.equals(streamId);
++    }
++
++    private static void traceEmission(pt.uminho.esr.ott.server.StreamingServer.FrameEmission emission,
++            String decision) {
++        if (TRACE_SOURCE_601 && traced(emission.streamId(), emission.frameSeq())) {
++            trace(emission.streamId(), emission.serverEpoch(), emission.frameSeq(),
++                    -1, 0, emission.length(), null, decision);
++        }
++    }
++
++    private static void tracePacket(StreamPacket packet, int bytes, Neighbor.Session child, String decision) {
++        if (TRACE_SOURCE_601 && traced(packet.streamId(), packet.frameSeq())
++                && (child == null || "R".equals(child.nodeId()))) {
++            trace(packet.streamId(), packet.sessionId(), packet.frameSeq(),
++                    packet.fragmentIndex(), packet.fragmentCount(), bytes, child, decision);
++        }
++    }
++
++    private static void tracePending(Pending item, Neighbor.Session child, String decision) {
++        if (!TRACE_SOURCE_601 || !"R".equals(child.nodeId()) || !TRACE_STREAM.equals(item.streamId()))
++            return;
++        // Pending contains a datagram already validated or encoded by StreamPacket.
++        var header = ByteBuffer.wrap(item.datagram());
++        long sequence = header.getLong(40);
++        if (traced(item.streamId(), sequence)) {
++            trace(item.streamId(), item.epoch(), sequence, Short.toUnsignedInt(header.getShort(60)),
++                    Short.toUnsignedInt(header.getShort(62)), item.datagram().length, child, decision);
++        }
++    }
++
++    private static void trace(UUID streamId, UUID epoch, long sequence, int index, int count,
++            int bytes, Neighbor.Session child, String decision) {
++        var event = new ForwardingTrace();
++        if (!event.isEnabled()) return;
++        event.streamId = streamId.toString();
++        event.serverEpoch = epoch.toString();
++        event.frameSeq = sequence;
++        event.fragmentIndex = index;
++        event.fragmentCount = count;
++        event.bytes = bytes;
++        event.monoNanos = System.nanoTime();
++        if (child != null) {
++            event.downstream = child.nodeId();
++            event.connectionId = child.connectionId().toString();
++        }
++        event.decision = decision;
++        event.commit();
+     }
+ 
+     private record FrameKey(UUID streamId, UUID epoch) { }
+@@ -272,14 +345,17 @@
+     public boolean injectLocalFrame(pt.uminho.esr.ott.server.StreamingServer.FrameEmission emission) {
+         Objects.requireNonNull(emission, "emission");
+         if (closed) {
++            traceEmission(emission, "LOCAL_REFUSED_CLOSED");
+             discard(emission.streamId(), DiscardReason.CLOSED);
+             return false;
+         }
+         if (failure.get() != null) {
++            traceEmission(emission, "LOCAL_REFUSED_INTERNAL_FAILURE");
+             discard(emission.streamId(), DiscardReason.INTERNAL_FAILURE);
+             return false;
+         }
+         if (emission.length() < 1 || emission.length() > StreamPacket.MAX_FRAME_BYTES) {
++            traceEmission(emission, "LOCAL_REFUSED_MALFORMED");
+             discard(emission.streamId(), DiscardReason.MALFORMED);
+             return false;
+         }
+@@ -287,9 +363,11 @@
+                 emission.streamId(), emission.serverEpoch(), emission.frameSeq(), emission.timestampNanos(),
+                 emission.length(), emission.jpegBytes().clone(), emission.confirmation());
+         if (!localFrames.offer(owned)) {
++            traceEmission(emission, "LOCAL_REFUSED_LOCAL_SOURCE_QUEUE_FULL");
+             discard(emission.streamId(), DiscardReason.LOCAL_SOURCE_QUEUE_FULL);
+             return false;
+         }
++        traceEmission(emission, "LOCAL_ADMITTED");
+         return true;
+     }
+ 
+@@ -302,12 +380,14 @@
+                 || !emission.confirmation().streamId().equals(emission.streamId())
+                 || !emission.confirmation().serverEpoch().equals(emission.serverEpoch())
+                 || !emission.confirmation().serverId().equals(current.serverId())) {
++            traceEmission(emission, "LOCAL_SOURCE_UNAUTHORIZED");
+             discard(emission.streamId(), DiscardReason.LOCAL_SOURCE_UNAUTHORIZED);
+             pruneEgress(snapshot);
+             return;
+         }
+         Optional<Route.Confirmation> visible = visible(current);
+         if (visible.isEmpty()) {
++            traceEmission(emission, "NO_ROUTE");
+             discard(emission.streamId(), DiscardReason.NO_ROUTE);
+             pruneEgress(snapshot);
+             return;
+@@ -318,6 +398,7 @@
+             fragments = StreamPacket.fragment(emission.streamId(), emission.serverEpoch(),
+                     emission.frameSeq(), emission.timestampNanos() / 1_000L, emission.jpegBytes());
+         } catch (IllegalArgumentException invalid) {
++            traceEmission(emission, "MALFORMED");
+             discard(emission.streamId(), DiscardReason.MALFORMED);
+             return;
+         }
+@@ -326,12 +407,14 @@
+             current = snapshot.forwarding().get(emission.streamId());
+             if (current == null || !current.localSource()
+                     || !current.serverEpoch().equals(emission.serverEpoch())) {
++                tracePacket(packet, 0, null, "LOCAL_SOURCE_UNAUTHORIZED");
+                 discard(emission.streamId(), DiscardReason.LOCAL_SOURCE_UNAUTHORIZED);
+                 pruneEgress(snapshot);
+                 break;
+             }
+             visible = visible(current);
+             if (visible.isEmpty()) {
++                tracePacket(packet, 0, null, "NO_ROUTE");
+                 discard(emission.streamId(), DiscardReason.NO_ROUTE);
+                 pruneEgress(snapshot);
+                 break;
+@@ -340,10 +423,12 @@
+             try {
+                 wire = StreamPacket.encode(packet);
+             } catch (ProtocolException unexpected) {
++                tracePacket(packet, 0, null, "ENCODING_FAILED");
+                 recordFailure(unexpected);
+                 discard(packet.streamId(), DiscardReason.INTERNAL_FAILURE);
+                 return;
+             }
++            tracePacket(packet, wire.length, null, "FRAGMENT_READY");
+             forwardValidated(packet, wire, visible.orElseThrow(), snapshot);
+         }
+     }
+@@ -377,7 +462,10 @@
+         }
+         while (!localFrames.isEmpty()) {
+             var pending = localFrames.poll();
+-            if (pending != null) discard(pending.streamId(), DiscardReason.CLOSED);
++            if (pending != null) {
++                traceEmission(pending, "LOCAL_CLOSED");
++                discard(pending.streamId(), DiscardReason.CLOSED);
++            }
+         }
+         localWorker.interrupt();
+         queues.forEach(queue -> queue.requestStop(DiscardReason.CLOSED));
+@@ -408,15 +496,18 @@
+     private boolean forwardValidated(StreamPacket packet, byte[] datagram,
+             Route.Confirmation confirmation, RoutingService.Snapshot snapshot) {
+         if (closed) {
++            tracePacket(packet, datagram.length, null, "CLOSED");
+             discard(packet.streamId(), DiscardReason.CLOSED);
+             return false;
+         }
+         if (failure.get() != null) {
++            tracePacket(packet, datagram.length, null, "INTERNAL_FAILURE");
+             discard(packet.streamId(), DiscardReason.INTERNAL_FAILURE);
+             return false;
+         }
+         if (!confirmation.streamId().equals(packet.streamId())
+                 || !confirmation.serverEpoch().equals(packet.sessionId())) {
++            tracePacket(packet, datagram.length, null, "STALE_EPOCH");
+             discard(packet.streamId(), DiscardReason.STALE_EPOCH);
+             return false;
+         }
+@@ -441,6 +532,7 @@
+         for (Subscription subscription : confirmation.downstreams().values()) {
+             EgressQueue queue = queueFor(subscription.child());
+             if (queue == null) {
++                tracePacket(packet, datagram.length, subscription.child(), "EGRESS_UNAVAILABLE");
+                 discard(packet.streamId(), closed ? DiscardReason.CLOSED : DiscardReason.INTERNAL_FAILURE);
+             } else if (queue.offer(new Pending(packet.streamId(), packet.sessionId(), datagram.clone()))) {
+                 accepted = true;
+@@ -459,6 +551,7 @@
+             StreamWindow window = windows.computeIfAbsent(key, ignored -> new StreamWindow());
+             long sequence = packet.frameSeq();
+             if (window.highWater >= 0 && sequence < Math.max(0, window.highWater - (DEDUP_WINDOW_FRAMES - 1L))) {
++                tracePacket(packet, 0, null, "TOO_OLD");
+                 discard(streamId, DiscardReason.TOO_OLD);
+                 return false;
+             }
+@@ -471,10 +564,12 @@
+                     ignored -> new FrameFragments(packet));
+             if (frame.frameLength != packet.frameLength() || frame.mediaTimeUs != packet.mediaTimeUs()
+                     || frame.count != packet.fragmentCount()) {
++                tracePacket(packet, 0, null, "INCONSISTENT_FRAME");
+                 discard(streamId, DiscardReason.INCONSISTENT_FRAME);
+                 return false;
+             }
+             if (frame.received.get(packet.fragmentIndex())) {
++                tracePacket(packet, 0, null, "DUPLICATE");
+                 discard(streamId, DiscardReason.DUPLICATE);
+                 return false;
+             }
+@@ -578,15 +673,24 @@
+             try {
+                 emission = localFrames.take();
+                 if (!closed) processLocalFrame(emission);
+-                else discard(emission.streamId(), DiscardReason.CLOSED);
++                else {
++                    traceEmission(emission, "LOCAL_CLOSED");
++                    discard(emission.streamId(), DiscardReason.CLOSED);
++                }
+             } catch (InterruptedException interrupted) {
+                 if (closed) return;
+                 recordFailure(interrupted);
+-                if (emission != null) discard(emission.streamId(), DiscardReason.INTERNAL_FAILURE);
++                if (emission != null) {
++                    traceEmission(emission, "LOCAL_INTERNAL_FAILURE");
++                    discard(emission.streamId(), DiscardReason.INTERNAL_FAILURE);
++                }
+                 return;
+             } catch (RuntimeException unexpected) {
+                 recordFailure(unexpected);
+-                if (emission != null) discard(emission.streamId(), DiscardReason.INTERNAL_FAILURE);
++                if (emission != null) {
++                    traceEmission(emission, "LOCAL_INTERNAL_FAILURE");
++                    discard(emission.streamId(), DiscardReason.INTERNAL_FAILURE);
++                }
+                 return;
+             }
+         }
+@@ -621,13 +725,16 @@
+         private boolean offer(Pending item) {
+             synchronized (monitor) {
+                 if (stopping || closed) {
++                    tracePending(item, session, "EGRESS_CLOSED");
+                     discard(item.streamId(), DiscardReason.CLOSED);
+                     return false;
+                 }
+                 if (items.size() == egressCapacity) {
+                     Pending removed = items.removeFirst();
++                    tracePending(removed, session, "QUEUE_FULL");
+                     discard(removed.streamId(), DiscardReason.QUEUE_FULL);
+                 }
++                tracePending(item, session, "EGRESS_QUEUED");
+                 items.addLast(item);
+                 monitor.notifyAll();
+                 return true;
+@@ -638,7 +745,11 @@
+             synchronized (monitor) {
+                 if (stopping) return;
+                 stopping = true;
+-                while (!items.isEmpty()) discard(items.removeFirst().streamId(), reason);
++                while (!items.isEmpty()) {
++                    Pending removed = items.removeFirst();
++                    tracePending(removed, session, reason.name());
++                    discard(removed.streamId(), reason);
++                }
+                 monitor.notifyAll();
+             }
+             worker.interrupt();
+@@ -672,17 +783,22 @@
+                 }
+                 try {
+                     if (!isCurrentDownstream(item.streamId(), item.epoch(), session)) {
++                        tracePending(item, session, "STALE_DOWNSTREAM");
+                         discard(item.streamId(), DiscardReason.STALE_DOWNSTREAM);
+                         continue;
+                     }
++                    tracePending(item, session, "SEND_BEGIN");
+                     if (sender.send(session, item.datagram())) {
++                        tracePending(item, session, "SEND_OK");
+                         metrics.computeIfAbsent(item.streamId(), ignored -> new MutableMetrics())
+                                 .sent.incrementAndGet();
+                     } else {
++                        tracePending(item, session, "SEND_FAILED");
+                         discard(item.streamId(), DiscardReason.SEND_FAILED);
+                     }
+                 } catch (RuntimeException unexpected) {
+                     recordFailure(unexpected);
++                    tracePending(item, session, "EGRESS_INTERNAL_FAILURE");
+                     discard(item.streamId(), DiscardReason.INTERNAL_FAILURE);
+                     requestStop(DiscardReason.INTERNAL_FAILURE);
+                     return;
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java
+@@ -18,6 +18,7 @@
+ import java.util.Objects;
+ import java.util.Optional;
+ import java.util.Set;
++import java.util.UUID;
+ import java.util.concurrent.Delayed;
+ import java.util.concurrent.DelayQueue;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -25,6 +26,9 @@
+ import java.util.concurrent.TimeUnit;
+ import java.util.concurrent.atomic.AtomicReference;
+ import java.util.concurrent.ThreadLocalRandom;
++import jdk.jfr.Event;
++import jdk.jfr.Name;
++import jdk.jfr.StackTrace;
+ import pt.uminho.esr.ott.overlay.Neighbor;
+ import pt.uminho.esr.ott.protocol.ControlMessage;
+ import pt.uminho.esr.ott.streaming.StreamPacket;
+@@ -37,6 +41,96 @@
+     private static final long SECOND_RETRY_MILLIS = 1_000;
+     private static final long HOST_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(5);
+     private static final long MAX_RETRY_MILLIS = TimeUnit.SECONDS.toMillis(5);
++
++    private static final boolean TRACE_SOURCE_601 = Boolean.getBoolean("ott.diagnostic.source601");
++    private static final UUID TRACE_STREAM = UUID.fromString("00000000-0000-4000-8000-000000000001");
++    private static final String TRACE_HOST = System.getProperty("ott.diagnostic.source601.peerHost", "10.0.0.1");
++    private static final int TRACE_PORT = Integer.getInteger("ott.diagnostic.source601.peerPort", 5301);
++
++    @Name("ott.UdpSend601")
++    @StackTrace(false)
++    private static final class SendTrace extends Event {
++        String streamId;
++        String serverEpoch;
++        long frameSeq;
++        int fragmentIndex;
++        int fragmentCount;
++        int bytes;
++        String downstream;
++        String connectionId;
++        long monoNanos;
++        long cacheObservedNanos;
++        long cacheExpiresNanos;
++        String cacheDecision;
++        int calls;
++        int lastChannelBytes = -1;
++        int ioFailures;
++        String errorType;
++        String decision;
++    }
++
++    @Name("ott.UdpCache601")
++    @StackTrace(false)
++    private static final class CacheTrace extends Event {
++        String host;
++        long monoNanos;
++        long expiresNanos;
++        String decision;
++    }
++
++    private static SendTrace traceSend(Neighbor.Session session, byte[] datagram) {
++        if (!TRACE_SOURCE_601 || !"R".equals(session.nodeId()) || !TRACE_HOST.equals(session.endpoint().host())
++                || TRACE_PORT != session.endpoint().dataPort() || datagram == null
++                || datagram.length < StreamPacket.HEADER_BYTES + 1
++                || datagram.length > StreamPacket.MAX_DATAGRAM_BYTES)
++            return null;
++        var header = ByteBuffer.wrap(datagram);
++        if (header.getLong(0) != 0x4f54543101000040L
++                || header.getLong(8) != TRACE_STREAM.getMostSignificantBits()
++                || header.getLong(16) != TRACE_STREAM.getLeastSignificantBits())
++            return null;
++        long sequence = header.getLong(40);
++        if (sequence < 598 || sequence > 604) return null;
++        var event = new SendTrace();
++        if (!event.isEnabled()) return null;
++        event.streamId = TRACE_STREAM.toString();
++        event.serverEpoch = new UUID(header.getLong(24), header.getLong(32)).toString();
++        event.frameSeq = sequence;
++        event.fragmentIndex = Short.toUnsignedInt(header.getShort(60));
++        event.fragmentCount = Short.toUnsignedInt(header.getShort(62));
++        event.bytes = datagram.length;
++        event.downstream = session.nodeId();
++        event.connectionId = session.connectionId().toString();
++        event.monoNanos = System.nanoTime();
++        return event;
++    }
++
++    private static boolean sent(SendTrace event, boolean sent, String decision) {
++        if (event != null) {
++            event.decision = decision;
++            event.commit();
++        }
++        return sent;
++    }
++
++    private static void traceCache(SendTrace event, String decision, long observed, long expires) {
++        if (event != null) {
++            event.cacheDecision = decision;
++            event.cacheObservedNanos = observed;
++            event.cacheExpiresNanos = expires;
++        }
++    }
++
++    private static void traceResolution(String host, String decision, long observed, long expires) {
++        if (!TRACE_SOURCE_601 || !TRACE_HOST.equals(host)) return;
++        var event = new CacheTrace();
++        if (!event.isEnabled()) return;
++        event.host = host;
++        event.decision = decision;
++        event.monoNanos = observed;
++        event.expiresNanos = expires;
++        event.commit();
++    }
+ 
+     @FunctionalInterface
+     public interface DatagramHandler {
+@@ -213,21 +307,39 @@
+ 
+     /** Returns only a fresh cached result; misses fail closed until routing warmup resolves the host. */
+     public Optional<List<InetAddress>> cachedAddresses(String host) {
+-        if (stopping || failure.get() != null) return Optional.empty();
++        return cachedAddresses(host, null);
++    }
++
++    private Optional<List<InetAddress>> cachedAddresses(String host, SendTrace trace) {
++        if (stopping || failure.get() != null) {
++            traceCache(trace, "TRANSPORT_STOPPED", 0, 0);
++            return Optional.empty();
++        }
+         final String key;
+         try {
+             key = hostKey(host);
+         } catch (RuntimeException invalidHost) {
+             reportFailure(invalidHost);
++            traceCache(trace, "INVALID_HOST", 0, 0);
+             return Optional.empty();
+         }
+         HostAddresses entry = addressCache.get(key);
+         long now = System.nanoTime();
+-        if (entry != null) {
+-            List<InetAddress> addresses = entry.addresses;
+-            if (addresses != null && now - entry.expiresAtNanos < 0)
+-                return Optional.of(addresses);
+-        }
++        if (entry == null) {
++            traceCache(trace, "CACHE_ABSENT", now, 0);
++            return Optional.empty();
++        }
++        List<InetAddress> addresses = entry.addresses;
++        if (addresses == null) {
++            traceCache(trace, "CACHE_UNRESOLVED", now, 0);
++            return Optional.empty();
++        }
++        long expires = entry.expiresAtNanos;
++        if (now - expires < 0) {
++            traceCache(trace, "CACHE_FRESH", now, expires);
++            return Optional.of(addresses);
++        }
++        traceCache(trace, "CACHE_EXPIRED", now, expires);
+         return Optional.empty();
+     }
+ 
+@@ -245,26 +357,35 @@
+     /** Sends exactly one OTT1 datagram; returns false when it could not be sent immediately. */
+     public boolean send(Neighbor.Session session, byte[] datagram) {
+         Objects.requireNonNull(session, "session");
++        SendTrace trace = traceSend(session, datagram);
+         if (stopping || failure.get() != null || datagram == null || datagram.length < StreamPacket.HEADER_BYTES + 1
+                 || datagram.length > StreamPacket.MAX_DATAGRAM_BYTES) {
+-            return false;
++            return sent(trace, false, "SEND_GUARD_REFUSED");
+         }
+         ControlMessage.Endpoint endpoint = session.endpoint();
+-        Optional<List<InetAddress>> resolved = cachedAddresses(endpoint.host());
+-        if (resolved.isEmpty()) return false;
++        Optional<List<InetAddress>> resolved = cachedAddresses(endpoint.host(), trace);
++        if (resolved.isEmpty()) return sent(trace, false, "NO_ADDRESS");
+         for (InetAddress address : resolved.orElseThrow()) {
+             try {
+-                int sent = channel.send(ByteBuffer.wrap(datagram),
+-                        new InetSocketAddress(address, endpoint.dataPort()));
+-                if (sent == datagram.length) return true;
++                var bytes = ByteBuffer.wrap(datagram);
++                var remote = new InetSocketAddress(address, endpoint.dataPort());
++                if (trace != null) trace.calls++;
++                int written = channel.send(bytes, remote);
++                if (trace != null) trace.lastChannelBytes = written;
++                if (written == datagram.length) return sent(trace, true, "DATAGRAM_SENT");
+             } catch (IOException unavailable) {
++                if (trace != null) {
++                    trace.ioFailures++;
++                    trace.errorType = unavailable.getClass().getName();
++                }
+                 // Try another already-resolved address; never resolve on this send worker.
+             } catch (RuntimeException unexpected) {
+                 reportFailure(unexpected);
+-                return false;
+-            }
+-        }
+-        return false;
++                if (trace != null) trace.errorType = unexpected.getClass().getName();
++                return sent(trace, false, "UNEXPECTED_FAILURE");
++            }
++        }
++        return sent(trace, false, "CHANNEL_NOT_SENT");
+     }
+ 
+     public Optional<Throwable> failure() {
+@@ -371,6 +492,8 @@
+ 
+                 final InetAddress[] found;
+                 try {
++                    if (TRACE_SOURCE_601 && TRACE_HOST.equals(task.host))
++                        traceResolution(task.host, "RESOLVE_BEGIN", System.nanoTime(), 0);
+                     found = hostResolver.resolve(task.host);
+                 } catch (IOException | RuntimeException hostFailure) {
+                     recordHostResolutionFailure(task, hostFailure);
+@@ -382,6 +505,8 @@
+                 }
+ 
+                 List<InetAddress> resolved = List.copyOf(Arrays.asList(found));
++                long published;
++                long expires;
+                 synchronized (task.entry) {
+                     if (!task.entry.active || addressCache.get(task.host) != task.entry) {
+                         task.entry.queuedTask = null;
+@@ -390,11 +515,14 @@
+                     }
+                     task.entry.addresses = resolved;
+                     task.entry.error = null;
+-                    task.entry.expiresAtNanos = System.nanoTime() + ADDRESS_CACHE_TTL_NANOS;
++                    published = System.nanoTime();
++                    expires = published + ADDRESS_CACHE_TTL_NANOS;
++                    task.entry.expiresAtNanos = expires;
+                     task.entry.failuresInCycle = 0;
+                     task.entry.queuedTask = null;
+                     task.entry.active = false;
+                 }
++                traceResolution(task.host, "CACHE_PUBLISHED", published, expires);
+             } catch (RuntimeException infrastructureFailure) {
+                 synchronized (task.entry) {
+                     task.entry.queuedTask = null;

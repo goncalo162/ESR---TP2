@@ -1,0 +1,592 @@
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/streaming/StreamForwarder.java
+@@ -28,6 +28,7 @@
+ import pt.uminho.esr.ott.routing.Route;
+ import pt.uminho.esr.ott.routing.RoutingService;
+ import pt.uminho.esr.ott.routing.Subscription;
++import pt.uminho.esr.ott.transport.UdpTransport.RelayTrace;
+ 
+ /** Validates OTT1 ingress against the published forwarding view and fans out opaque bytes. */
+ public final class StreamForwarder implements AutoCloseable {
+@@ -99,7 +100,19 @@
+ 
+     private record FrameKey(UUID streamId, UUID epoch) { }
+ 
+-    private record Pending(UUID streamId, UUID epoch, byte[] datagram) { }
++    private record Pending(UUID streamId, UUID epoch, byte[] datagram, RelayTrace.Key trace) { }
++
++    private static void trace(RelayTrace.Key key, String action, String detail, Neighbor.Session peer) {
++        RelayTrace.fragment(key, action, detail, peer, -1, -1, 0, 0, -1);
++    }
++
++    private static void traceView(RelayTrace.Key key, String action, Route.Confirmation confirmation,
++            Neighbor.Session peer, Subscription subscription, Subscription.Lease lease) {
++        if (key == null) return;
++        RelayTrace.fragment(key, action, null, peer, confirmation.revision(),
++                subscription == null ? -1 : subscription.revision(),
++                lease == null ? 0 : lease.beganNanos(), lease == null ? 0 : lease.durationNanos(), -1);
++    }
+ 
+     private static final class FrameFragments {
+         private final long frameLength;
+@@ -209,16 +222,20 @@
+ 
+     /** Receives one complete UDP datagram and returns whether it entered the forwarding path. */
+     public boolean acceptDatagram(byte[] datagram, SocketAddress remoteAddress) {
++        RelayTrace.Key trace = RelayTrace.currentKey();
+         if (closed) {
++            trace(trace, "INGRESS_DROP", "CLOSED", null);
+             discardFromUnknown(DiscardReason.CLOSED);
+             return false;
+         }
+         if (failure.get() != null) {
++            trace(trace, "INGRESS_DROP", "INTERNAL_FAILURE", null);
+             discardFromUnknown(DiscardReason.INTERNAL_FAILURE);
+             return false;
+         }
+         if (datagram == null || datagram.length > StreamPacket.MAX_DATAGRAM_BYTES
+                 || !(remoteAddress instanceof InetSocketAddress remote)) {
++            trace(trace, "INGRESS_DROP", "MALFORMED", null);
+             discardFromUnknown(DiscardReason.MALFORMED);
+             return false;
+         }
+@@ -226,6 +243,7 @@
+         try {
+             packet = StreamPacket.decode(datagram);
+         } catch (ProtocolException invalid) {
++            trace(trace, "INGRESS_DROP", "MALFORMED", null);
+             discardFromUnknown(DiscardReason.MALFORMED);
+             return false;
+         } catch (RuntimeException unexpected) {
+@@ -238,17 +256,31 @@
+             RoutingService.Snapshot snapshot = currentSnapshot();
+             Route.Confirmation confirmation = snapshot.forwarding().get(packet.streamId());
+             if (confirmation == null) {
++                trace(trace, "INGRESS_DROP", "NO_CONFIRMATION", null);
+                 discard(packet.streamId(), DiscardReason.NO_ROUTE);
+                 pruneEgress(snapshot);
+                 return false;
+             }
+             if (!confirmation.serverEpoch().equals(packet.sessionId())) {
++                trace(trace, "INGRESS_DROP", "STALE_EPOCH", confirmation.upstream().orElse(null));
+                 discard(packet.streamId(), DiscardReason.STALE_EPOCH);
+                 pruneEgress(snapshot);
+                 return false;
+             }
+             Optional<Route.Confirmation> visible = visible(confirmation);
++            if (trace != null) {
++                traceView(trace, visible.isPresent() ? "INGRESS_VISIBLE" : "INGRESS_NOT_VISIBLE",
++                        confirmation, confirmation.upstream().orElse(null), null,
++                        confirmation.upstreamLease().orElse(null));
++                for (Subscription branch : confirmation.downstreams().values()) {
++                    boolean choice = visible.isPresent() && visible.orElseThrow().downstreams()
++                            .containsKey(branch.child().nodeId());
++                    traceView(trace, choice ? "BRANCH_VISIBLE" : "BRANCH_EXCLUDED",
++                            confirmation, branch.child(), branch, branch.validity().orElse(null));
++                }
++            }
+             if (visible.isEmpty()) {
++                trace(trace, "INGRESS_DROP", "NOT_VISIBLE", confirmation.upstream().orElse(null));
+                 discard(packet.streamId(), DiscardReason.NO_ROUTE);
+                 pruneEgress(snapshot);
+                 return false;
+@@ -256,13 +288,17 @@
+             confirmation = visible.orElseThrow();
+             if (confirmation.localSource() || confirmation.upstream().isEmpty()
+                     || !matches(confirmation.upstream().orElseThrow(), remote)) {
++                trace(trace, "INGRESS_DROP", "UNAUTHORIZED_UPSTREAM", confirmation.upstream().orElse(null));
+                 discard(packet.streamId(), DiscardReason.UNAUTHORIZED_UPSTREAM);
+                 pruneEgress(snapshot);
+                 return false;
+             }
++            if (trace != null)
++                trace(trace, "ORIGIN_VALIDATED", null, confirmation.upstream().orElse(null));
+             return forwardValidated(packet, datagram.clone(), confirmation, snapshot);
+         } catch (RuntimeException unexpected) {
+             recordFailure(unexpected);
++            trace(trace, "INGRESS_DROP", "INTERNAL_FAILURE", null);
+             discard(packet.streamId(), DiscardReason.INTERNAL_FAILURE);
+             throw unexpected;
+         }
+@@ -407,16 +443,20 @@
+ 
+     private boolean forwardValidated(StreamPacket packet, byte[] datagram,
+             Route.Confirmation confirmation, RoutingService.Snapshot snapshot) {
++        RelayTrace.Key trace = RelayTrace.currentKey();
+         if (closed) {
++            trace(trace, "FORWARD_DROP", "CLOSED", null);
+             discard(packet.streamId(), DiscardReason.CLOSED);
+             return false;
+         }
+         if (failure.get() != null) {
++            trace(trace, "FORWARD_DROP", "INTERNAL_FAILURE", null);
+             discard(packet.streamId(), DiscardReason.INTERNAL_FAILURE);
+             return false;
+         }
+         if (!confirmation.streamId().equals(packet.streamId())
+                 || !confirmation.serverEpoch().equals(packet.sessionId())) {
++            trace(trace, "FORWARD_DROP", "STALE_EPOCH", null);
+             discard(packet.streamId(), DiscardReason.STALE_EPOCH);
+             return false;
+         }
+@@ -439,10 +479,13 @@
+             }
+         }
+         for (Subscription subscription : confirmation.downstreams().values()) {
+-            EgressQueue queue = queueFor(subscription.child());
++            Neighbor.Session child = subscription.child();
++            RelayTrace.noteBranch(child);
++            EgressQueue queue = queueFor(child);
+             if (queue == null) {
++                trace(trace, "QUEUE_REFUSED", closed ? "CLOSED" : "INTERNAL_FAILURE", child);
+                 discard(packet.streamId(), closed ? DiscardReason.CLOSED : DiscardReason.INTERNAL_FAILURE);
+-            } else if (queue.offer(new Pending(packet.streamId(), packet.sessionId(), datagram.clone()))) {
++            } else if (queue.offer(new Pending(packet.streamId(), packet.sessionId(), datagram.clone(), trace))) {
+                 accepted = true;
+             }
+         }
+@@ -459,6 +502,7 @@
+             StreamWindow window = windows.computeIfAbsent(key, ignored -> new StreamWindow());
+             long sequence = packet.frameSeq();
+             if (window.highWater >= 0 && sequence < Math.max(0, window.highWater - (DEDUP_WINDOW_FRAMES - 1L))) {
++                trace(RelayTrace.currentKey(), "FORWARD_DROP", "TOO_OLD", null);
+                 discard(streamId, DiscardReason.TOO_OLD);
+                 return false;
+             }
+@@ -471,10 +515,12 @@
+                     ignored -> new FrameFragments(packet));
+             if (frame.frameLength != packet.frameLength() || frame.mediaTimeUs != packet.mediaTimeUs()
+                     || frame.count != packet.fragmentCount()) {
++                trace(RelayTrace.currentKey(), "FORWARD_DROP", "INCONSISTENT_FRAME", null);
+                 discard(streamId, DiscardReason.INCONSISTENT_FRAME);
+                 return false;
+             }
+             if (frame.received.get(packet.fragmentIndex())) {
++                trace(RelayTrace.currentKey(), "FORWARD_DROP", "DUPLICATE", null);
+                 discard(streamId, DiscardReason.DUPLICATE);
+                 return false;
+             }
+@@ -521,13 +567,31 @@
+     }
+ 
+     private boolean isCurrentDownstream(UUID streamId, UUID epoch, Neighbor.Session session) {
++        RelayTrace.Key trace = RelayTrace.currentKey();
+         Route.Confirmation confirmation = currentSnapshot().forwarding().get(streamId);
+-        if (confirmation == null || !confirmation.serverEpoch().equals(epoch)) return false;
++        if (confirmation == null || !confirmation.serverEpoch().equals(epoch)) {
++            trace(trace, "EGRESS_REVALIDATION", "NO_CONFIRMATION_OR_EPOCH", session);
++            return false;
++        }
+         Optional<Route.Confirmation> visible = visible(confirmation);
+-        if (visible.isEmpty()) return false;
++        if (visible.isEmpty()) {
++            if (trace != null)
++                traceEgress(trace, "EGRESS_NOT_VISIBLE", confirmation, session);
++            return false;
++        }
+         Subscription subscription = visible.orElseThrow().downstreams().get(session.nodeId());
+-        return subscription != null && subscription.child().equals(session)
++        boolean current = subscription != null && subscription.child().equals(session)
+                 && subscription.serverEpoch().equals(epoch);
++        if (trace != null)
++            traceEgress(trace, current ? "EGRESS_VISIBLE" : "EGRESS_BRANCH_CHANGED", confirmation, session);
++        return current;
++    }
++
++    private static void traceEgress(RelayTrace.Key trace, String action,
++            Route.Confirmation confirmation, Neighbor.Session session) {
++        Subscription published = confirmation.downstreams().get(session.nodeId());
++        traceView(trace, action, confirmation, session, published,
++                published == null ? null : published.validity().orElse(null));
+     }
+ 
+     private RoutingService.Snapshot currentSnapshot() {
+@@ -621,13 +685,16 @@
+         private boolean offer(Pending item) {
+             synchronized (monitor) {
+                 if (stopping || closed) {
++                    trace(item.trace(), "QUEUE_REFUSED", "CLOSED", session);
+                     discard(item.streamId(), DiscardReason.CLOSED);
+                     return false;
+                 }
+                 if (items.size() == egressCapacity) {
+                     Pending removed = items.removeFirst();
++                    trace(removed.trace(), "QUEUE_EVICTED", "QUEUE_FULL", session);
+                     discard(removed.streamId(), DiscardReason.QUEUE_FULL);
+                 }
++                trace(item.trace(), "QUEUE_ADMITTED", null, session);
+                 items.addLast(item);
+                 monitor.notifyAll();
+                 return true;
+@@ -638,7 +705,12 @@
+             synchronized (monitor) {
+                 if (stopping) return;
+                 stopping = true;
+-                while (!items.isEmpty()) discard(items.removeFirst().streamId(), reason);
++                while (!items.isEmpty()) {
++                    Pending removed = items.removeFirst();
++                    if (removed.trace() != null)
++                        trace(removed.trace(), "QUEUE_REMOVED", reason.name(), session);
++                    discard(removed.streamId(), reason);
++                }
+                 monitor.notifyAll();
+             }
+             worker.interrupt();
+@@ -670,22 +742,30 @@
+                     if (stopping) return;
+                     item = items.removeFirst();
+                 }
++                RelayTrace.enter(item.trace(), session);
+                 try {
+                     if (!isCurrentDownstream(item.streamId(), item.epoch(), session)) {
++                        trace(item.trace(), "EGRESS_DROP", "STALE_DOWNSTREAM", session);
+                         discard(item.streamId(), DiscardReason.STALE_DOWNSTREAM);
+                         continue;
+                     }
++                    trace(item.trace(), "SEND_BEGIN", null, session);
+                     if (sender.send(session, item.datagram())) {
++                        trace(item.trace(), "SEND_RETURN", "SENT", session);
+                         metrics.computeIfAbsent(item.streamId(), ignored -> new MutableMetrics())
+                                 .sent.incrementAndGet();
+                     } else {
++                        trace(item.trace(), "EGRESS_DROP", "SEND_FAILED", session);
+                         discard(item.streamId(), DiscardReason.SEND_FAILED);
+                     }
+                 } catch (RuntimeException unexpected) {
+                     recordFailure(unexpected);
++                    trace(item.trace(), "EGRESS_DROP", "INTERNAL_FAILURE", session);
+                     discard(item.streamId(), DiscardReason.INTERNAL_FAILURE);
+                     requestStop(DiscardReason.INTERNAL_FAILURE);
+                     return;
++                } finally {
++                    RelayTrace.leave(item.trace());
+                 }
+             }
+         }
+--- a/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java
++++ b/Projeto/src/main/java/pt/uminho/esr/ott/transport/UdpTransport.java
+@@ -18,13 +18,18 @@
+ import java.util.Objects;
+ import java.util.Optional;
+ import java.util.Set;
++import java.util.UUID;
+ import java.util.concurrent.Delayed;
+ import java.util.concurrent.DelayQueue;
+ import java.util.concurrent.ConcurrentHashMap;
+ import java.util.concurrent.RejectedExecutionException;
+ import java.util.concurrent.TimeUnit;
++import java.util.concurrent.atomic.AtomicLong;
+ import java.util.concurrent.atomic.AtomicReference;
+ import java.util.concurrent.ThreadLocalRandom;
++import jdk.jfr.Event;
++import jdk.jfr.Name;
++import jdk.jfr.StackTrace;
+ import pt.uminho.esr.ott.overlay.Neighbor;
+ import pt.uminho.esr.ott.protocol.ControlMessage;
+ import pt.uminho.esr.ott.streaming.StreamPacket;
+@@ -37,6 +42,184 @@
+     private static final long SECOND_RETRY_MILLIS = 1_000;
+     private static final long HOST_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(5);
+     private static final long MAX_RETRY_MILLIS = TimeUnit.SECONDS.toMillis(5);
++
++    /** Diagnostic bridge used only inside this JAR. The approved JAR has no such bridge. */
++    public static final class RelayTrace {
++        private static final boolean ENABLED = Boolean.getBoolean("ott.diagnostic.relay");
++        private static final UUID STREAM = UUID.fromString("00000000-0000-4000-8000-000000000001");
++        private static final AtomicLong FIRST_INPUT = new AtomicLong();
++        private static final AtomicLong FIRST_C2 = new AtomicLong();
++        private static final ThreadLocal<Context> CONTEXT = new ThreadLocal<>();
++        private static final long EARLY_NS = TimeUnit.MILLISECONDS.toNanos(750);
++        private static final long WINDOW_NS = TimeUnit.MILLISECONDS.toNanos(1250);
++        private static final long PERIOD_NS = TimeUnit.SECONDS.toNanos(60);
++
++        public record Key(String streamId, String epoch, long sequence, int index, int fragments, int bytes) { }
++        private record Context(Key key, Neighbor.Session branch) { }
++
++        @Name("ott.RelayFragment")
++        @StackTrace(false)
++        private static final class Fragment extends Event {
++            String streamId;
++            String epoch;
++            long sequence;
++            int index;
++            int fragments;
++            int bytes;
++            long mono;
++            String side;
++            String peer;
++            String connectionId;
++            String action;
++            String detail;
++            long confirmationRevision;
++            long leaseRevision;
++            long leaseBegan;
++            long leaseDuration;
++            int channelBytes;
++        }
++
++        @Name("ott.RelayCache")
++        @StackTrace(false)
++        private static final class Cache extends Event {
++            String streamId;
++            String epoch;
++            long sequence = -1;
++            int index = -1;
++            String side;
++            String peer;
++            String connectionId;
++            String host;
++            String decision;
++            long mono;
++            long expires;
++        }
++
++        @Name("ott.RelayClock")
++        @StackTrace(false)
++        private static final class ClockSample extends Event {
++            String phase;
++            long before;
++            long wallMillis;
++            long after;
++        }
++
++        private RelayTrace() { }
++
++        private static boolean near(long delta, long horizon) {
++            return delta >= horizon - WINDOW_NS && delta <= horizon + WINDOW_NS;
++        }
++
++        private static Key ingress(byte[] datagram, long at) {
++            var header = ByteBuffer.wrap(datagram);
++            if (header.getLong(0) != 0x4f54543101000040L
++                    || header.getLong(8) != STREAM.getMostSignificantBits()
++                    || header.getLong(16) != STREAM.getLeastSignificantBits())
++                return null;
++            FIRST_INPUT.compareAndSet(0, at);
++            long delta = at - FIRST_INPUT.get();
++            long c2 = FIRST_C2.get();
++            long branchDelta = at - c2;
++            if (delta > EARLY_NS && !near(delta, PERIOD_NS) && !near(delta, 2 * PERIOD_NS)
++                    && !near(delta, 3 * PERIOD_NS)
++                    && (c2 == 0 || (branchDelta > EARLY_NS && !near(branchDelta, PERIOD_NS))))
++                return null;
++            return new Key(STREAM.toString(), new UUID(header.getLong(24), header.getLong(32)).toString(),
++                    header.getLong(40), Short.toUnsignedInt(header.getShort(60)),
++                    Short.toUnsignedInt(header.getShort(62)), datagram.length);
++        }
++
++        public static void noteBranch(Neighbor.Session child) {
++            if (ENABLED && "C2".equals(child.nodeId()) && FIRST_C2.get() == 0)
++                FIRST_C2.compareAndSet(0, System.nanoTime());
++        }
++
++        public static Key currentKey() {
++            if (!ENABLED) return null;
++            Context context = CONTEXT.get();
++            return context == null ? null : context.key();
++        }
++
++        public static void enter(Key key, Neighbor.Session branch) {
++            if (key != null) CONTEXT.set(new Context(key, branch));
++        }
++
++        public static void leave(Key key) {
++            if (key != null) CONTEXT.remove();
++        }
++
++        public static void fragment(Key key, String action, String detail, Neighbor.Session peer,
++                long revision, long leaseRevision, long began, long duration, int written) {
++            if (key == null) return;
++            var event = new Fragment();
++            if (!event.isEnabled()) return;
++            event.streamId = key.streamId();
++            event.epoch = key.epoch();
++            event.sequence = key.sequence();
++            event.index = key.index();
++            event.fragments = key.fragments();
++            event.bytes = key.bytes();
++            event.mono = System.nanoTime();
++            event.action = action;
++            event.detail = detail;
++            Context current = CONTEXT.get();
++            event.side = current == null ? "QUEUE" : current.branch() == null ? "INGRESS" : "EGRESS";
++            if (peer != null) {
++                event.peer = peer.nodeId();
++                event.connectionId = peer.connectionId().toString();
++            }
++            event.confirmationRevision = revision;
++            event.leaseRevision = leaseRevision;
++            event.leaseBegan = began;
++            event.leaseDuration = duration;
++            event.channelBytes = written;
++            event.commit();
++        }
++
++        private static void cacheLookup(String host, String decision, long observed, long expires) {
++            if (!ENABLED) return;
++            Context context = CONTEXT.get();
++            if (context == null) return;
++            emitCache(context, host, decision, observed, expires);
++        }
++
++        private static void cacheLifecycle(String host, String decision, long observed, long expires) {
++            if (ENABLED) emitCache(null, host, decision, observed, expires);
++        }
++
++        private static void emitCache(Context context, String host, String decision, long observed, long expires) {
++            var event = new Cache();
++            if (!event.isEnabled()) return;
++            if (context != null) {
++                Key key = context.key();
++                event.streamId = key.streamId();
++                event.epoch = key.epoch();
++                event.sequence = key.sequence();
++                event.index = key.index();
++                event.side = context.branch() == null ? "INGRESS" : "EGRESS";
++                if (context.branch() != null) {
++                    event.peer = context.branch().nodeId();
++                    event.connectionId = context.branch().connectionId().toString();
++                }
++            }
++            event.host = host;
++            event.decision = decision;
++            event.mono = observed;
++            event.expires = expires;
++            event.commit();
++        }
++
++        private static void clock(String phase) {
++            if (!ENABLED) return;
++            var event = new ClockSample();
++            if (!event.isEnabled()) return;
++            event.phase = phase;
++            event.before = System.nanoTime();
++            event.wallMillis = System.currentTimeMillis();
++            event.after = System.nanoTime();
++            event.commit();
++        }
++    }
+ 
+     @FunctionalInterface
+     public interface DatagramHandler {
+@@ -143,6 +326,7 @@
+         receiver = new Thread(this::receiveLoop, "ott-video-udp-receive");
+         resolver.setDaemon(true);
+         receiver.setDaemon(true);
++        RelayTrace.clock("START");
+         resolver.start();
+         receiver.start();
+     }
+@@ -225,8 +409,18 @@
+         long now = System.nanoTime();
+         if (entry != null) {
+             List<InetAddress> addresses = entry.addresses;
+-            if (addresses != null && now - entry.expiresAtNanos < 0)
+-                return Optional.of(addresses);
++            if (addresses != null) {
++                long expires = entry.expiresAtNanos;
++                if (now - expires < 0) {
++                    RelayTrace.cacheLookup(key, "FRESH", now, expires);
++                    return Optional.of(addresses);
++                }
++                RelayTrace.cacheLookup(key, "EXPIRED", now, expires);
++            } else {
++                RelayTrace.cacheLookup(key, "UNRESOLVED", now, 0);
++            }
++        } else {
++            RelayTrace.cacheLookup(key, "ABSENT", now, 0);
+         }
+         return Optional.empty();
+     }
+@@ -245,22 +439,30 @@
+     /** Sends exactly one OTT1 datagram; returns false when it could not be sent immediately. */
+     public boolean send(Neighbor.Session session, byte[] datagram) {
+         Objects.requireNonNull(session, "session");
++        RelayTrace.Key trace = RelayTrace.currentKey();
+         if (stopping || failure.get() != null || datagram == null || datagram.length < StreamPacket.HEADER_BYTES + 1
+                 || datagram.length > StreamPacket.MAX_DATAGRAM_BYTES) {
++            RelayTrace.fragment(trace, "UDP_REFUSED", "GUARD", session, -1, -1, 0, 0, -1);
+             return false;
+         }
+         ControlMessage.Endpoint endpoint = session.endpoint();
+         Optional<List<InetAddress>> resolved = cachedAddresses(endpoint.host());
+-        if (resolved.isEmpty()) return false;
++        if (resolved.isEmpty()) {
++            RelayTrace.fragment(trace, "UDP_REFUSED", "NO_ADDRESS", session, -1, -1, 0, 0, -1);
++            return false;
++        }
+         for (InetAddress address : resolved.orElseThrow()) {
+             try {
+                 int sent = channel.send(ByteBuffer.wrap(datagram),
+                         new InetSocketAddress(address, endpoint.dataPort()));
++                RelayTrace.fragment(trace, "UDP_CHANNEL_RESULT", "RETURNED", session, -1, -1, 0, 0, sent);
+                 if (sent == datagram.length) return true;
+             } catch (IOException unavailable) {
++                RelayTrace.fragment(trace, "UDP_CHANNEL_RESULT", "IO_ERROR", session, -1, -1, 0, 0, -1);
+                 // Try another already-resolved address; never resolve on this send worker.
+             } catch (RuntimeException unexpected) {
+                 reportFailure(unexpected);
++                RelayTrace.fragment(trace, "UDP_CHANNEL_RESULT", "UNEXPECTED_FAILURE", session, -1, -1, 0, 0, -1);
+                 return false;
+             }
+         }
+@@ -327,7 +529,16 @@
+                         byte[] datagram = new byte[length];
+                         receiveBuffer.flip();
+                         receiveBuffer.get(datagram);
+-                        handler.received(datagram, inetRemote);
++                        RelayTrace.Key trace = RelayTrace.ENABLED
++                                ? RelayTrace.ingress(datagram, System.nanoTime()) : null;
++                        RelayTrace.enter(trace, null);
++                        try {
++                            if (trace != null)
++                                RelayTrace.fragment(trace, "UDP_RECEIVED", inetRemote.toString(), null, -1, -1, 0, 0, length);
++                            handler.received(datagram, inetRemote);
++                        } finally {
++                            RelayTrace.leave(trace);
++                        }
+                     }
+                 }
+             }
+@@ -337,6 +548,7 @@
+             if (!stopping) failure.compareAndSet(null, unexpected);
+             stopping = true;
+         } finally {
++            RelayTrace.clock("STOP");
+             try {
+                 selector.close();
+             } catch (IOException closeFailure) {
+@@ -371,6 +583,8 @@
+ 
+                 final InetAddress[] found;
+                 try {
++                    if (RelayTrace.ENABLED)
++                        RelayTrace.cacheLifecycle(task.host, "RESOLVE_BEGIN", System.nanoTime(), 0);
+                     found = hostResolver.resolve(task.host);
+                 } catch (IOException | RuntimeException hostFailure) {
+                     recordHostResolutionFailure(task, hostFailure);
+@@ -382,6 +596,8 @@
+                 }
+ 
+                 List<InetAddress> resolved = List.copyOf(Arrays.asList(found));
++                long published;
++                long expires;
+                 synchronized (task.entry) {
+                     if (!task.entry.active || addressCache.get(task.host) != task.entry) {
+                         task.entry.queuedTask = null;
+@@ -390,11 +606,14 @@
+                     }
+                     task.entry.addresses = resolved;
+                     task.entry.error = null;
+-                    task.entry.expiresAtNanos = System.nanoTime() + ADDRESS_CACHE_TTL_NANOS;
++                    published = System.nanoTime();
++                    expires = published + ADDRESS_CACHE_TTL_NANOS;
++                    task.entry.expiresAtNanos = expires;
+                     task.entry.failuresInCycle = 0;
+                     task.entry.queuedTask = null;
+                     task.entry.active = false;
+                 }
++                RelayTrace.cacheLifecycle(task.host, "PUBLISHED", published, expires);
+             } catch (RuntimeException infrastructureFailure) {
+                 synchronized (task.entry) {
+                     task.entry.queuedTask = null;

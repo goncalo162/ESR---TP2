@@ -113,3 +113,59 @@ e runtime antigo ausente impediram prova CORE:nenhuma medição/captura real ou
 manual humano desta parte executado. métricasCSV só com cabeçalho.
 V-025-B integral,G-CORE,manual humano,Test,revisão Denji e integração pendentes.
 TASK-025 mantém IN PROGRESS;A+B têm de ser conferidas antes de DONE.
+
+## Parte B — retoma em CORE real
+
+O coletor foi executado no cenário 1 com cinco JVMs reais, CORE 9.2.1 e
+capturas nos três pontos previstos. A terceira execução chegou ao fim
+de W1 com uma sequência em falta nos dois pontos ativos. C2 recusou
+Play antes de W2. As correções do coletor e os negativos estão arquivados.
+V-025-B integral, G-CORE desta parte, Test, manual humano, revisão de Denji
+e integração continuam pendentes.
+[Implement e evidência](../../../memory-bank/bolts/029-core/implementation-walkthrough.md)
+
+O ensaio seguinte com o JAR aprovado completou W1/W2/W3. Em W1 faltou a
+sequência 601, em W2 e W3 houve faltas nos ramos. O cliente restante
+continuou a apresentar vídeo após o primeiro Stop e foi observado
+silêncio após o último. V-025-B reprovou os critérios de continuidade
+e igualdade por chave. A TASK-025 continua em curso.
+[Resultados da repetição](../../../experiments/construction/029-core/diagnosis-jfr-01/README.md)
+
+A decisão de manter o 029-core em Implement fica registada. A proposta
+de diagnóstico em R aguarda autorização própria. G-CORE e Test desta
+parte continuam pendentes. Luis fará o manual antes de aprovar Test.
+Revisão Denji e integração precedem o fecho da tarefa.
+[Decisão e correlação arquivada](../../../memory-bank/bolts/029-core/bolt.md#decisão-de-estado--7-de-dezembro)
+
+## Parte B — correção da cache UDP para revisão
+
+Luis aceitou o diagnóstico da ocorrência instrumentada em R e autorizou
+a renovação antecipada da cache UDP nos dois ficheiros registados. A
+série W1/W2/W3 só será repetida após revisão da correção e do JAR normal.
+A lacuna canónica de 601 e as faltas W2/W3 mantêm causas por confirmar.
+V-025-B permanece reprovado. G-CORE e Test ficam pendentes. Luis fará
+o manual após uma execução válida e antes de aprovar Test. O fecho
+exige revisão de Denji e integração.
+[Pacote de revisão](../../../experiments/construction/029-core/cache-refresh-correction-01/README.md)
+
+## Parte B — série técnica com o JAR revisto
+
+Passaram três repetições independentes de W1/W2/W3 no CORE com o JAR
+revisto, preservando o negativo canónico anterior. O 029-core continua
+em Implement para revisão. G-CORE, manual humano, aprovação de Test,
+revisão de Denji e integração mantêm a TASK-025 em curso.
+[Série técnica e critérios verificados](../../../experiments/construction/029-core/verify-cache-core-01/README.md)
+
+## Parte B — Implement aprovado e Test em curso
+
+Luis aprovou Implement e a série técnica V-025-B. O manual pessoal com
+o JAR revisto está preparado. G-CORE, aprovação de Test, revisão de Denji
+e integração mantêm a TASK-025 em curso.
+[Relatório de Test e roteiro](../../../memory-bank/bolts/029-core/test-walkthrough.md)
+
+## Parte B — Test, V-025-B e G-CORE aprovados
+
+Luis aprovou Test depois do ensaio pessoal com o JAR revisto, a análise
+PASS das três janelas e a remoção da sessão. A TASK-025 continua em curso
+até à revisão de Denji e à integração da versão revista.
+[Relatório de Test](../../../memory-bank/bolts/029-core/test-walkthrough.md) · [Pacote para Denji](../../../memory-bank/bolts/029-core/closure-review.md)

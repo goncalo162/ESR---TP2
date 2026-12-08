@@ -53,6 +53,19 @@ contagens cruas e alinhadas. A revisão do lease pode avançar legitimamente;
 verifica-se consumidor/stream/época/autoridade estáveis,sem exigir grantRevision
 constante durante renovações saudáveis. Snapshots de início/fim ficam preservados.
 
+Em R, `routes` publica a seleção. A prova de contexto exige o candidato
+`[S, R]` não expirado e com custo finito, a seleção da sessão TCP de S
+observada em `neighbors` e a mesma época dos clientes. A listagem pode
+mostrar `INACTIVE` durante a reprodução. O forwarding efetivo é aferido pela
+autoridade e progressão dos clientes e pelos PCAPs canónicos correlacionados
+por endpoint, época, chave e bytes.
+
+Antes de enviar Play, o coletor observa um custo finito em `routes` no cliente.
+A espera de elegibilidade, a resposta ao único Play e a chegada de vídeo usam
+o mesmo prazo de admissão de 20 s. O manifesto distingue prazo sem Play
+enviado, pedido recusado e pedido aceite sem frames. A observação da rota
+antecede o pedido e pode mudar até à resposta.
+
 O clock de captura e coletor tem de pertencer ao mesmo domínio verificado.
 Registam-se pares UTC/monotónico;variação de offset superior5ms invalida o timing
 (tolerância de validade instrumental,não meta de rede ou SLA). Stop fica delimitado

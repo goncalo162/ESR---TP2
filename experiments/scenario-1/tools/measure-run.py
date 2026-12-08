@@ -240,8 +240,8 @@ class Run:
             if p.exists() and p.stat().st_size >= A.MAX_PCAP:
                 raise StopProof('128MiB capture limit;partial run inconclusive')
 
-    def event(self, name, **details):
-        self.events.append(dict(now(), event=name, **details))
+    def event(self, event_type, **details):
+        self.events.append(dict(now(), event=event_type, **details))
 
     def confirm(self, stage_name):
         if self.args.kind != 'human':
@@ -391,9 +391,9 @@ class Run:
                     raise
                 self.wait(.15)
 
-    def query(self, node, command, terminal):
+    def query(self, node, command, terminal, timeout=3):
         p = self.processes[node]; since = time.time_ns(); p.send(command)
-        return p.wait_lines(since, lambda rows: any(terminal in s for _, s in rows))
+        return p.wait_lines(since, lambda rows: any(terminal in s for _, s in rows), timeout)
 
     def neighbors(self):
         rows = self.query('R', 'neighbors', 'NEIGHBORS node=R')
@@ -413,8 +413,8 @@ class Run:
             raise StopProof('Router expected three confirmed ACTIVE neighbors')
         return values
 
-    def video(self, node):
-        rows = self.query(node, 'video', 'VIDEO phase=')
+    def video(self, node, timeout=3):
+        rows = self.query(node, 'video', 'VIDEO phase=', timeout)
         t, line = next((t, s) for t, s in reversed(rows) if s.startswith('VIDEO phase='))
         parts = dict(re.findall(r'(\w+)=([^ ]+)', line))
         for name in ('frames', 'presented', 'refused'):
@@ -423,22 +423,39 @@ class Run:
         parts['at_ns'] = t
         return parts
 
-    def context(self, active):
-        neighbors = self.neighbors()
+    def relay_selection(self, neighbors):
+        source = next(line for line in neighbors if line.startswith('NEIGHBOR node=S '))
+        source_session = re.search(
+            r'session=Optional\[Session\[nodeId=S, instanceId=([^,]+), connectionId=([^,]+), endpoint=', source)
+        if not source_session:
+            raise StopProof('Cannot identify the active source session')
+        instance, connection = source_session.groups()
+        key = f'SessionKey[nodeId=S, instanceId={instance}, connectionId={connection}]'
         rows = self.query('R', 'routes', 'ROUTES_END')
         route = next((s for _, s in rows if s.startswith('ROUTE stream=' + STREAM)), None)
-        if not route or 'state=ACTIVE' not in route:
-            raise StopProof('Relay route not ACTIVE')
-        selected = re.search(r'epoch=([^ ]+) selected=(.*?) state=', route)
-        if not selected:
-            raise StopProof('Cannot identify stable parent/epoch')
-        if self.m['epoch'] and self.m['epoch'] not in selected.group(1):
-            raise StopProof('Relay/client epoch mismatch')
+        # routes is the selection projection. Forwarding is observed separately
+        # through client authority and the endpoint/epoch correlation in PCAP.
+        epoch = self.m['epoch']
+        expected = f'ROUTE stream={STREAM} origin=S epoch=Optional[{epoch}] selected=Optional[{key}] '
+        if not epoch or not route or not route.startswith(expected):
+            raise StopProof('Relay selection does not match the active source session and client epoch')
+        if not re.search(r' snapshotOnly=true costMicros=\d+$', route):
+            raise StopProof('Relay selection lacks a measured cost')
+        candidate = f'ROUTE_CANDIDATE stream={STREAM} session={key} path=[S, R] '
+        if not any(line.startswith(candidate)
+                   and re.fullmatch(r'costMicros=\d+ remainingNanos=[1-9]\d* expired=false', line[len(candidate):])
+                   for _, line in rows):
+            raise StopProof('Relay selection has no eligible candidate for the expected path')
+        return epoch, key
+
+    def context(self, active):
+        neighbors = self.neighbors()
+        selected = self.relay_selection(neighbors)
         values = {n: self.video(n) for n in active}
         for v in values.values():
-            if not v['authorityValid'] or v.get('selection') != STREAM or v.get('epoch') in (None, 'NONE'):
+            if not v['authorityValid'] or v.get('selection') != STREAM or v.get('epoch') != self.m['epoch']:
                 raise StopProof('Client authority/selection invalid')
-        fingerprint = (neighbors, selected.groups(),
+        fingerprint = (neighbors, selected,
                        {n: [v.get(k) for k in ('selection', 'epoch', 'consumer', 'refused')] for n, v in values.items()})
         return hashlib.sha256(json.dumps(fingerprint, sort_keys=True).encode()).hexdigest(), values
 
@@ -448,21 +465,38 @@ class Run:
             self.check_time(); time.sleep(min(.1, max(0, end - time.monotonic())))
 
     def play(self, node):
+        end = min(self.deadline, time.monotonic() + 20)
+        route_prefix = 'ROUTE stream=' + STREAM + ' '
+        self.event('play-eligibility-wait', node=node, stream=STREAM)
+        while (remaining := end - time.monotonic()) > 0:
+            rows = self.query(node, 'routes', 'ROUTES_END', min(3, remaining))
+            route = next((line for _, line in rows if line.startswith(route_prefix)), None)
+            if route and re.search(r' snapshotOnly=true costMicros=\d+$', route):
+                self.event('play-eligibility-observed', node=node, route=route)
+                break
+            self.wait(max(0, min(.15, end - time.monotonic())))
+        else:
+            raise StopProof('Play eligibility deadline expired;no Play sent')
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            raise StopProof('Play eligibility deadline expired;no Play sent')
         self.event('play-request', node=node, stream=STREAM)
-        rows = self.query(node, 'play ' + STREAM, 'PLAY stream=')
-        if not any('requested=true' in s for _, s in rows):
+        reply_prefix = 'PLAY stream=' + STREAM + ' requested='
+        rows = self.query(node, 'play ' + STREAM, reply_prefix, min(3, remaining))
+        reply = next(line for _, line in rows if line.startswith(reply_prefix))
+        self.event('play-response', node=node, response=reply)
+        if reply != reply_prefix + 'true':
             raise StopProof('Play refused;preserve this run,do not retry silently')
         self.event('play-reply-accepted', node=node, stream=STREAM)
-        end = time.monotonic() + 20
-        while time.monotonic() < end:
-            v = self.video(node)
+        while (remaining := end - time.monotonic()) > 0:
+            v = self.video(node, min(3, remaining))
             if v['authorityValid'] and v['presented'] > 0:
                 if self.m['epoch'] and self.m['epoch'] != v['epoch']:
                     raise StopProof('Clients selected different epoch')
                 self.m['epoch'] = v['epoch']
                 self.event('client-presentation-observed', node=node, epoch=v['epoch'], presented=v['presented'])
                 return
-            self.wait(.15)
+            self.wait(max(0, min(.15, end - time.monotonic())))
         raise StopProof('No real client frames within20s')
 
     def warmup(self, active):

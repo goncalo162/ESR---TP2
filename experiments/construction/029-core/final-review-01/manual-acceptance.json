@@ -1,0 +1,209 @@
+{
+  "recorded_at": "2026-12-08T00:23:28.645604+00:00",
+  "operator": "Luis",
+  "run_id": "imp025-manual-20261208T001420120634Z",
+  "server_epoch": "340cc800-c07f-455a-a30d-4f3cad71c291",
+  "jar_sha256": "e8dcffb43be4fe5871c71149d8cfec53142a4f0de49184f9aae2405bcf0af5d5",
+  "approved_by_user": {
+    "Test": true,
+    "V-025-B": true,
+    "G-CORE": true
+  },
+  "original_human_confirmations": [
+    {
+      "wall_ns": 1796688887117557557,
+      "mono_ns": 19925073096146,
+      "stage": "1-preflight-version-canvas",
+      "operator": "Luis",
+      "note": "abriu a topologia"
+    },
+    {
+      "wall_ns": 1796689000421882388,
+      "mono_ns": 20038377423740,
+      "stage": "2-C1-alone",
+      "operator": "Luis",
+      "note": "prsó C1 apresenta vídeo"
+    },
+    {
+      "wall_ns": 1796689079774963759,
+      "mono_ns": 20117730505918,
+      "stage": "3-same-stream-two-clients",
+      "operator": "Luis",
+      "note": "ambos apresentam a mesma stream"
+    },
+    {
+      "wall_ns": 1796689174810790239,
+      "mono_ns": 20212766331506,
+      "stage": "4-partial-stop-C2-continues",
+      "operator": "Luis",
+      "note": "C2 continua a apresentar vídeo ee C1 parou"
+    },
+    {
+      "wall_ns": 1796689227111192247,
+      "mono_ns": 20265066733637,
+      "stage": "5-last-stop-quiet",
+      "operator": "Luis",
+      "note": "os dois C1 e C2 nao apresentam video"
+    },
+    {
+      "wall_ns": 1796689262657784233,
+      "mono_ns": 20300613325362,
+      "stage": "6-capture-analysis-and-limits",
+      "operator": "Luis",
+      "note": "os dois C1 e C2 nao apresentam video"
+    },
+    {
+      "wall_ns": 1796689273870155691,
+      "mono_ns": 20311825694676,
+      "stage": "7-own-process-cleanup-and-remove-session",
+      "operator": "Luis",
+      "note": "C1 e C2 fecharam"
+    }
+  ],
+  "capture_analysis": {
+    "status": "PASS",
+    "errors": 0,
+    "windows": {
+      "W1": {
+        "SR": {
+          "aligned_datagrams": 4654,
+          "aligned_bytes": 5210990,
+          "extra_copies": 0
+        },
+        "RC1": {
+          "aligned_datagrams": 4654,
+          "aligned_bytes": 5210990,
+          "extra_copies": 0
+        },
+        "RC2": {
+          "aligned_datagrams": 0,
+          "aligned_bytes": 0,
+          "extra_copies": 0
+        }
+      },
+      "W2": {
+        "SR": {
+          "aligned_datagrams": 4634,
+          "aligned_bytes": 5195169,
+          "extra_copies": 0
+        },
+        "RC1": {
+          "aligned_datagrams": 4634,
+          "aligned_bytes": 5195169,
+          "extra_copies": 0
+        },
+        "RC2": {
+          "aligned_datagrams": 4634,
+          "aligned_bytes": 5195169,
+          "extra_copies": 0
+        }
+      },
+      "W3": {
+        "SR": {
+          "aligned_datagrams": 4524,
+          "aligned_bytes": 5070913,
+          "extra_copies": 0
+        },
+        "RC1": {
+          "aligned_datagrams": 0,
+          "aligned_bytes": 0,
+          "extra_copies": 0
+        },
+        "RC2": {
+          "aligned_datagrams": 4524,
+          "aligned_bytes": 5070913,
+          "extra_copies": 0
+        }
+      }
+    },
+    "stops": [
+      {
+        "client": "C1",
+        "observer": "RC1",
+        "before_ns": 1796689079775033445,
+        "reply_ns": 1796689079777426624,
+        "last_packet_ns": null,
+        "late_packets": 0,
+        "residual_upper_ms": 0,
+        "limit_ms": 7000,
+        "not_PDF_SLA": true,
+        "required_quiet_end_ns": 1796689096775033445,
+        "quiet_end_ns": 1796689227242699984
+      },
+      {
+        "client": "C2",
+        "observer": "SR",
+        "before_ns": 1796689174810812903,
+        "reply_ns": 1796689174812442293,
+        "last_packet_ns": 1796689174829197000,
+        "late_packets": 0,
+        "residual_upper_ms": 18.384097,
+        "limit_ms": 7000,
+        "not_PDF_SLA": true,
+        "required_quiet_end_ns": 1796689191810812903,
+        "quiet_end_ns": 1796689227137116649
+      },
+      {
+        "client": "C2",
+        "observer": "RC1",
+        "before_ns": 1796689174810812903,
+        "reply_ns": 1796689174812442293,
+        "last_packet_ns": null,
+        "late_packets": 0,
+        "residual_upper_ms": 0,
+        "limit_ms": 7000,
+        "not_PDF_SLA": true,
+        "required_quiet_end_ns": 1796689191810812903,
+        "quiet_end_ns": 1796689227242699984
+      },
+      {
+        "client": "C2",
+        "observer": "RC2",
+        "before_ns": 1796689174810812903,
+        "reply_ns": 1796689174812442293,
+        "last_packet_ns": null,
+        "late_packets": 0,
+        "residual_upper_ms": 0,
+        "limit_ms": 7000,
+        "not_PDF_SLA": true,
+        "required_quiet_end_ns": 1796689191810812903,
+        "quiet_end_ns": 1796689227300235035
+      }
+    ],
+    "C2_W3_presented_delta": 600,
+    "zero_kernel_and_interface_drops": true,
+    "replay_byte_identical": true
+  },
+  "physical_cleanup": {
+    "java_and_wrapper_exit_zero": [
+      "BOOT",
+      "S",
+      "R",
+      "C1",
+      "C2"
+    ],
+    "application_ports_free": true,
+    "session_removed": true,
+    "residual_processes": []
+  },
+  "originals": {
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/close-observed.json": "061dd491aaee2d036df927bfec54cda4694c364820b3f7b3394d03d1f571aa98",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/core-gui.log": "c45620be7248ead7b434adbe6004c3351c8bd7c770f138323476db8d89460b5d",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/environment.json": "3842cb9b7a5e24d37d95ac7f39fa9141e50923ffe09dbfbe30291382be0bd022",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/session-start.json": "6f4ba275cc6f0acf21d017261793f73371fff9ebba06247f5b2128219fdffe18",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/sessions-before.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/run/manual-report.json": "721a988cb17d95af5ab4d1d534aba52947d1fd928c94ba2c2abfac35d2599d5a",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/run/analysis.json": "21c60047b42e8bb66f4d2c777498a489572327fa629d4078d8d7f0563e25fa9a",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/run/manifest.json": "156be6f1603b5c72a87d3c4da466226c3b2fd61eb4748f7d99716b49ae7ed7cf",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/run/cleanup.json": "3d93e5317a5be4e97490432d89b856a3e19cd7676d7962d287bab34b35e6033f",
+    "experiments/construction/029-core/test-manual-runs/imp025-manual-20261208T001420120634Z/run/checksums.sha256": "589243c58b9290a3dc922c9fa49ce9164956a1d5b0c4f3de25b111a2f27f0fa6"
+  },
+  "original_run_files_verified": 92,
+  "previous_runs_files_verified": 888,
+  "final_review": {
+    "reviewer": "Denji",
+    "status": "pending"
+  },
+  "integration": "pending",
+  "done": false
+}

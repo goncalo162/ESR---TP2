@@ -25,6 +25,7 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.LongSupplier;
 import pt.uminho.esr.ott.overlay.Neighbor;
 import pt.uminho.esr.ott.protocol.ControlMessage;
 import pt.uminho.esr.ott.streaming.StreamPacket;
@@ -33,6 +34,7 @@ import pt.uminho.esr.ott.streaming.StreamPacket;
 public final class UdpTransport implements AutoCloseable {
     private static final int MAX_CACHED_HOSTS = 256;
     private static final long ADDRESS_CACHE_TTL_NANOS = TimeUnit.SECONDS.toNanos(60);
+    private static final long ADDRESS_CACHE_REFRESH_LEAD_NANOS = TimeUnit.SECONDS.toNanos(1);
     private static final long FIRST_RETRY_MILLIS = 500;
     private static final long SECOND_RETRY_MILLIS = 1_000;
     private static final long HOST_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(5);
@@ -48,12 +50,17 @@ public final class UdpTransport implements AutoCloseable {
         InetAddress[] resolve(String host) throws IOException;
     }
 
+    private record CachedResolution(List<InetAddress> addresses, long expiresAtNanos) {
+        private long remainingNanos(long now) {
+            return expiresAtNanos - now;
+        }
+    }
+
     private static final class HostAddresses {
         // guarded by this entry's monitor; true while queued or being resolved
         private boolean active;
-        private volatile List<InetAddress> addresses;
+        private volatile CachedResolution resolution;
         private volatile Throwable error;
-        private volatile long expiresAtNanos;
         private int failuresInCycle;
         private ResolutionTask queuedTask;
     }
@@ -87,6 +94,7 @@ public final class UdpTransport implements AutoCloseable {
     private final InetSocketAddress localAddress;
     private final DatagramHandler handler;
     private final HostResolver hostResolver;
+    private final LongSupplier cacheClock;
     private final Duration shutdownTimeout;
     private final AtomicReference<Throwable> failure = new AtomicReference<>();
     private final ConcurrentHashMap<String, HostAddresses> addressCache = new ConcurrentHashMap<>();
@@ -108,10 +116,16 @@ public final class UdpTransport implements AutoCloseable {
 
     UdpTransport(String advertisedHost, int dataPort, DatagramHandler handler,
             Duration shutdownTimeout, HostResolver hostResolver) throws IOException {
+        this(advertisedHost, dataPort, handler, shutdownTimeout, hostResolver, System::nanoTime);
+    }
+
+    UdpTransport(String advertisedHost, int dataPort, DatagramHandler handler,
+            Duration shutdownTimeout, HostResolver hostResolver, LongSupplier cacheClock) throws IOException {
         Objects.requireNonNull(advertisedHost, "advertisedHost");
         this.handler = Objects.requireNonNull(handler, "handler");
         this.shutdownTimeout = Objects.requireNonNull(shutdownTimeout, "shutdownTimeout");
         this.hostResolver = Objects.requireNonNull(hostResolver, "hostResolver");
+        this.cacheClock = Objects.requireNonNull(cacheClock, "cacheClock");
         if (advertisedHost.isBlank() || dataPort < 1 || dataPort > 65535
                 || shutdownTimeout.isNegative()) {
             throw new IllegalArgumentException("Invalid UDP bind or shutdown options");
@@ -153,6 +167,10 @@ public final class UdpTransport implements AutoCloseable {
 
     /** Schedules hostname resolution away from packet ingress and send threads. */
     public void preResolveHost(String host) {
+        preResolveHost(host, 0);
+    }
+
+    private void preResolveHost(String host, long refreshLeadNanos) {
         if (stopping) return;
         final String key;
         try {
@@ -167,7 +185,7 @@ public final class UdpTransport implements AutoCloseable {
             synchronized (addressCacheLock) {
                 entry = addressCache.get(key);
                 if (entry == null) {
-                    evictExpiredHosts(System.nanoTime());
+                    evictExpiredHosts(cacheClock.getAsLong());
                     if (addressCache.size() >= MAX_CACHED_HOSTS) {
                         reportFailure(new RejectedExecutionException("UDP host address cache is full"));
                         return;
@@ -179,11 +197,11 @@ public final class UdpTransport implements AutoCloseable {
         }
 
         synchronized (entry) {
-            long now = System.nanoTime();
-            if (addressCache.get(key) != entry || entry.active
-                    || (entry.addresses != null && now - entry.expiresAtNanos < 0)) return;
+            if (addressCache.get(key) != entry || entry.active) return;
+            CachedResolution resolution = entry.resolution;
+            if (resolution != null && resolution.remainingNanos(cacheClock.getAsLong()) > refreshLeadNanos) return;
             entry.active = true;
-            ResolutionTask task = new ResolutionTask(key, entry, now, false);
+            ResolutionTask task = new ResolutionTask(key, entry, System.nanoTime(), false);
             entry.queuedTask = task;
             resolutionQueue.offer(task);
         }
@@ -191,7 +209,8 @@ public final class UdpTransport implements AutoCloseable {
 
     /**
      * Reconciles cached work with the current routing snapshot. Removed hosts lose queued
-     * retries and any in-flight result is ignored; active hosts retain their retry state.
+     * retries and any in-flight result is ignored. Active hosts renew before expiry
+     * and retain their retry state.
      */
     public void refreshActiveHosts(Set<String> activeHosts) {
         Objects.requireNonNull(activeHosts, "activeHosts");
@@ -208,7 +227,7 @@ public final class UdpTransport implements AutoCloseable {
                 }
             });
         }
-        activeKeys.forEach(this::preResolveHost);
+        activeKeys.forEach(host -> preResolveHost(host, ADDRESS_CACHE_REFRESH_LEAD_NANOS));
     }
 
     /** Returns only a fresh cached result; misses fail closed until routing warmup resolves the host. */
@@ -222,11 +241,10 @@ public final class UdpTransport implements AutoCloseable {
             return Optional.empty();
         }
         HostAddresses entry = addressCache.get(key);
-        long now = System.nanoTime();
         if (entry != null) {
-            List<InetAddress> addresses = entry.addresses;
-            if (addresses != null && now - entry.expiresAtNanos < 0)
-                return Optional.of(addresses);
+            CachedResolution resolution = entry.resolution;
+            if (resolution != null && resolution.remainingNanos(cacheClock.getAsLong()) > 0)
+                return Optional.of(resolution.addresses());
         }
         return Optional.empty();
     }
@@ -388,9 +406,9 @@ public final class UdpTransport implements AutoCloseable {
                         task.entry.active = false;
                         continue;
                     }
-                    task.entry.addresses = resolved;
+                    task.entry.resolution = new CachedResolution(resolved,
+                            cacheClock.getAsLong() + ADDRESS_CACHE_TTL_NANOS);
                     task.entry.error = null;
-                    task.entry.expiresAtNanos = System.nanoTime() + ADDRESS_CACHE_TTL_NANOS;
                     task.entry.failuresInCycle = 0;
                     task.entry.queuedTask = null;
                     task.entry.active = false;
@@ -413,9 +431,8 @@ public final class UdpTransport implements AutoCloseable {
                 return;
             }
 
-            task.entry.addresses = null;
+            // A failed refresh leaves the previous result subject to its original deadline.
             task.entry.error = hostFailure;
-            task.entry.expiresAtNanos = 0;
             task.entry.failuresInCycle++;
             long delayNanos;
             boolean startsNewCycle = false;
@@ -445,8 +462,8 @@ public final class UdpTransport implements AutoCloseable {
         addressCache.entrySet().removeIf(cached -> {
             HostAddresses entry = cached.getValue();
             synchronized (entry) {
-                return !entry.active && entry.addresses != null
-                        && now - entry.expiresAtNanos >= 0;
+                CachedResolution resolution = entry.resolution;
+                return !entry.active && resolution != null && resolution.remainingNanos(now) <= 0;
             }
         });
     }
