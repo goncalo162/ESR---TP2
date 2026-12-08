@@ -2,7 +2,7 @@
 id: "005-medir-partilha-no-cenario-de-quatro-nos"
 unit: "006-core"
 intent: "001-ott-streaming"
-status: "planned"
+status: "complete"
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-025"]
@@ -11,6 +11,7 @@ requirements: ["CON-001", "INT-001", "INT-002", "NFR-004", "REQ-011", "REQ-020",
 adr_ids: ["ADR-001", "ADR-008", "ADR-011", "ADR-024"]
 bolt: "029-core"
 size: "M"
+implemented: true
 ---
 # História — Medir partilha no cenário de quatro nós
 
@@ -22,9 +23,9 @@ A tarefa normativa é [IMP-025](../../../../../../add.md#imp-025); o bolt só or
 
 ## Critérios de aceitação
 
-- [ ] Duas saídas recebem a mesma stream com uma cópia por chave no tronco estável sem perda configurada.
-- [ ] Parar um consumidor preserva o outro; depois do último stop a poda remove vídeo no prazo medido.
-- [ ] Capturas e contadores correspondem a ligações lógicas e manifestos identificam a versão/condições.
+- [x] Duas saídas recebem a mesma stream com uma cópia por chave no tronco estável sem perda configurada.
+- [x] Parar um consumidor preserva o outro; depois do último stop a poda remove vídeo no prazo medido.
+- [x] Capturas e contadores correspondem a ligações lógicas e manifestos identificam a versão/condições.
 
 ## Testes
 
@@ -52,3 +53,9 @@ com49 testes offline OK e negativos preservados. Prova CORE não iniciada por
 ambiente indisponível;nenhuma medição atual,V-025-B ou manual humano aprovado.
 História planned/sem implemented=true até aceitação real dos critérios.
 G-CORE,Test,Denji e integração pendentes;conferirA+B antes de fechar TASK-025.
+
+## Fecho do IMP-025
+
+V-025-B, Test e G-CORE aprovados. Parecer final de Denji confirmado e
+versão revista integrada em `main` local.
+[Fecho do 029-core](../../../../../bolts/029-core/closure-walkthrough.md)

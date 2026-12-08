@@ -5,7 +5,7 @@
 - ID: TASK-025
 - Fase: [PHASE-06 — Integração e avaliação em CORE](../../phases/PHASE-06-CORE-VALIDATION.md)
 - Prioridade: P0
-- Estado: IN PROGRESS
+- Estado: DONE
 - Responsável: [Waheed](../../team/WAHEED.md).
 - Revisor: [Denji](../../team/DENJI.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-024](../PHASE-05/TASK-024.md).
@@ -37,10 +37,10 @@ Os caminhos de pacotes Java acima são relativos a Projeto/src/main/java/pt/umin
 
 ## 7. Passos de implementação
 
-- [ ] Validar runtime, X11, volume /volume e MTU, sem permissões globais desnecessárias.
-- [ ] Abrir cenario1.xml existente e preparar a tabela processo→equipamento→IP/porto e os perfis de configuração correspondentes.
-- [ ] Copiar JAR/config/media e iniciar manualmente por terminal de nó CORE.
-- [ ] Capturar tronco e ramos durante play de um e dois clientes e após stop.
+- [x] Validar runtime, X11, volume /volume e MTU, sem permissões globais desnecessárias.
+- [x] Abrir cenario1.xml existente e preparar a tabela processo→equipamento→IP/porto e os perfis de configuração correspondentes.
+- [x] Copiar JAR/config/media e iniciar manualmente por terminal de nó CORE.
+- [x] Capturar tronco e ramos durante play de um e dois clientes e após stop.
 
 ## 8. Regras e restrições
 
@@ -58,10 +58,10 @@ Detalhes gerais em [09](../../09-TESTING-STRATEGY.md). Estado inicial da valida�
 
 ## 11. Critérios de aceitação
 
-- [ ] Cenário tem quatro processos overlay identificados.
-- [ ] Mapeamento overlay→host→IP/porto é reproduzível.
-- [ ] Capturas e counters demonstram cópia única no tronco.
-- [ ] Validação V-025 executada e evidência ligada no progresso.
+- [x] Cenário tem quatro processos overlay identificados.
+- [x] Mapeamento overlay→host→IP/porto é reproduzível.
+- [x] Capturas e counters demonstram cópia única no tronco.
+- [x] Validação V-025 executada e evidência ligada no progresso.
 
 ## 12. Definition of Done
 
@@ -169,3 +169,12 @@ Luis aprovou Test depois do ensaio pessoal com o JAR revisto, a análise
 PASS das três janelas e a remoção da sessão. A TASK-025 continua em curso
 até à revisão de Denji e à integração da versão revista.
 [Relatório de Test](../../../memory-bank/bolts/029-core/test-walkthrough.md) · [Pacote para Denji](../../../memory-bank/bolts/029-core/closure-review.md)
+
+## Fecho de V-025-A e V-025-B — 8 de dezembro
+
+TASK-025 fica DONE. A parte A foi aceite no 014-core. A parte B passou
+três repetições técnicas e o ensaio de Luis com o JAR revisto. Luis
+confirmou o parecer final de Denji e a integração em `main` local foi
+conferida. O agregado inclui 140 linhas das quatro execuções aprovadas.
+As faltas históricas de 601 e W2/W3 continuam sem causa confirmada.
+[Parte A](../../../memory-bank/bolts/014-core/closure-walkthrough.md) · [Parte B e integração](../../../memory-bank/bolts/029-core/closure-walkthrough.md) · [Métricas](../../../experiments/scenario-1/metrics.csv)

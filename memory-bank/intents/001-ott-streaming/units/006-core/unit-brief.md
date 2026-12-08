@@ -24,7 +24,7 @@ Arquitetura e critérios normativos no [ADD](../../../../../add.md). Esta unidad
 ## Histórias e bolts
 
 - [x] [001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos](stories/001-preparar-core-e-comprovar-replicacao-no-cenario-de-quatro-nos.md) → [014-core](../../../../bolts/014-core/bolt.md); IMP-024 (M).
-- [ ] [005-medir-partilha-no-cenario-de-quatro-nos](stories/005-medir-partilha-no-cenario-de-quatro-nos.md) → [029-core](../../../../bolts/029-core/bolt.md); IMP-025 (M).
+- [x] [005-medir-partilha-no-cenario-de-quatro-nos](stories/005-medir-partilha-no-cenario-de-quatro-nos.md) → [029-core](../../../../bolts/029-core/bolt.md); IMP-025 (M).
 - [ ] [002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos](stories/002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos.md) → [015-core](../../../../bolts/015-core/bolt.md); IMP-026 (M).
 - [ ] [006-medir-adaptacao-por-rtt-e-estabilidade](stories/006-medir-adaptacao-por-rtt-e-estabilidade.md) → [030-core](../../../../bolts/030-core/bolt.md); IMP-027 (M).
 - [ ] [003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes](stories/003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes.md) → [016-core](../../../../bolts/016-core/bolt.md); IMP-028 (M).
@@ -47,4 +47,11 @@ Plan aprovado. Preparação offline com49 testes do analisador/coletor OK,sem
 regressão Java executada. CORE indisponível:nenhuma sessão/captura/medição real.
 [Implement para revisão](../../../../bolts/029-core/implementation-walkthrough.md).
 Unidade em progresso;V-025-B,G-CORE,manual humano,Test,Denji e integração pendentes.
-A parteA e os seus limites históricos permanecem preservados;TASK-025 não fechada.
+A parte A e os seus limites históricos permanecem preservados.
+
+## Fecho do 029-core
+
+IMP-025 e TASK-025 ficam DONE após V-025-B, Test, G-CORE, parecer final
+de Denji e integração em `main` local. A unidade continua em curso e o
+015-core permanece planeado.
+[Fecho](../../../../bolts/029-core/closure-walkthrough.md)

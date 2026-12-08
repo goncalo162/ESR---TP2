@@ -3,13 +3,13 @@ id: "029-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["005-medir-partilha-no-cenario-de-quatro-nos"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-12-08T00:23:28Z"
+updated: "2026-12-08T00:29:49Z"
 started: "2026-12-05T15:41:31Z"
-completed: null
-current_stage: "test"
+completed: "2026-12-08T00:29:49Z"
+current_stage: null
 stages_completed: [{"name":"plan","completed":"2026-12-05T16:09:26Z","artifact":"implementation-plan.md"},{"name":"implement","completed":"2026-12-08T00:11:45Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-08T00:23:28Z","artifact":"test-walkthrough.md"}]
 requires_bolts: ["014-core", "028-video"]
 enables_bolts: ["015-core"]
@@ -41,7 +41,7 @@ Ler [IMP-025](../../../add.md#imp-025) e as ADR aí indicadas antes de qualquer 
 
 ## História, dependências e gates
 
-- [ ] [005-medir-partilha-no-cenario-de-quatro-nos](../../intents/001-ott-streaming/units/006-core/stories/005-medir-partilha-no-cenario-de-quatro-nos.md).
+- [x] [005-medir-partilha-no-cenario-de-quatro-nos](../../intents/001-ott-streaming/units/006-core/stories/005-medir-partilha-no-cenario-de-quatro-nos.md).
 - Dependências: [014-core](../014-core/bolt.md), [028-video](../028-video/bolt.md).
 - Unidade: [006-core](../../intents/001-ott-streaming/units/006-core/unit-brief.md).
 - Gates: G-CORE.
@@ -197,3 +197,9 @@ Luis aprovou o ensaio pessoal, com sete respostas, análise de capturas
 e prova posterior de remoção da sessão. O 029-core fica em curso.
 DONE depende do parecer de Denji e da integração da versão revista.
 [Relatório de Test](test-walkthrough.md) · [Pacote para Denji](closure-review.md)
+
+## Fecho — 8 de dezembro
+
+Luis confirmou o parecer final de Denji. A versão revista foi integrada
+e conferida em `main` local. IMP-025 e TASK-025 ficam DONE.
+[Fecho e evidência](closure-walkthrough.md)

@@ -92,3 +92,10 @@ Luis aprovou as sete confirmações pessoais com o JAR revisto. A análise
 das capturas e o registo posterior de remoção da sessão ficam associados.
 DONE fica dependente do parecer final de Denji e da integração.
 [Relatório de Test](../../../../bolts/029-core/test-walkthrough.md) · [Pacote para Denji](../../../../bolts/029-core/closure-review.md)
+
+## 2026-12-08T00:29:49Z — fecho do 029-core / IMP-025 / TASK-025
+
+Luis confirmou o parecer final de Denji. A versão `94f2b52` foi integrada
+em `main` local e os hashes conferiram. IMP-025 e TASK-025 ficam DONE.
+A unidade permanece em curso e o 015-core continua planeado.
+[Fecho](../../../../bolts/029-core/closure-walkthrough.md)

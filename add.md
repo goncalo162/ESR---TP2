@@ -1695,9 +1695,11 @@ antes de código; não alterar validador ou fundações por inferência.
 - **Gates:** G-CORE.
 - **Critérios de aceitação:**
 
-  - [ ] Duas saídas recebem a mesma stream com uma cópia por chave no tronco estável sem perda configurada.
-  - [ ] Parar um consumidor preserva o outro; depois do último stop a poda remove vídeo no prazo medido.
-  - [ ] Capturas e contadores correspondem a ligações lógicas e manifestos identificam a versão/condições.
+  - [x] Duas saídas recebem a mesma stream com uma cópia por chave no tronco estável sem perda configurada.
+  - [x] Parar um consumidor preserva o outro; depois do último stop a poda remove vídeo no prazo medido.
+  - [x] Capturas e contadores correspondem a ligações lógicas e manifestos identificam a versão/condições.
+
+- **Estado de execução:** DONE após Test, parecer final de Denji e integração local. [Evidência](memory-bank/bolts/029-core/closure-walkthrough.md).
 
 <a id="imp-026"></a>
 ### IMP-026 — Validar falhas TCP e limitação UDP

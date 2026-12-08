@@ -1,9 +1,12 @@
 ---
 bolt: "029-core"
 created: "2026-12-08T00:23:28Z"
-status: pending-final-review
+status: archived-after-closure
 ---
 # IMP-025 — pacote para revisão final de Denji
+
+O parecer final favorável de Denji foi confirmado por Luis e a versão
+revista foi integrada em `main` local. [Registo de fecho](closure-walkthrough.md)
 
 Luis aprovou Implement, Test, V-025-B e G-CORE. A série técnica W1/W2/W3 passou 3/3. O ensaio pessoal `imp025-manual-20261208T001420120634Z` passou com o mesmo JAR, sete confirmações registadas, capturas válidas e remoção confirmada da sessão. V-025-A está aprovado no 014-core. [Relatório de Test](test-walkthrough.md) · [Fecho do 014-core](../014-core/closure-walkthrough.md)
 
@@ -23,7 +26,5 @@ Luis aprovou Implement, Test, V-025-B e G-CORE. A série técnica W1/W2/W3 passo
 ## Condições para DONE
 
 - [x] Implement e Test aprovados, com V-025-B e G-CORE aceites por Luis.
-- [ ] Registar o parecer final de Denji para a versão identificada neste pacote.
-- [ ] Identificar a integração da versão revista na base comum e conferir o delta e os hashes.
-
-O 029-core e a TASK-025 continuam em curso até ao registo das duas últimas condições.
+- [x] Parecer final de Denji registado para a versão identificada neste pacote.
+- [x] Integração em `main` local e hashes da versão revista conferidos.

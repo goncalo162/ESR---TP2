@@ -1,11 +1,18 @@
 # RESUME — IMP-025 / 029-core / TASK-025 parte B
 
+## Fecho — 8 de dezembro
+
+O 029-core foi concluído. IMP-025 e TASK-025 ficam DONE após parecer
+final de Denji e integração em `main` local. O próximo bolt elegível é
+015-core, que permanece planeado.
+[Fecho e verificação](closure-walkthrough.md)
+
 ## Test — 8 de dezembro
 
-**Estado atual.** Luis aprovou Test, V-025-B e G-CORE após o ensaio pessoal
+Luis aprovou Test, V-025-B e G-CORE após o ensaio pessoal
 `imp025-manual-20261208T001420120634Z`. As sete respostas, a análise de
-capturas e a remoção da sessão estão associadas. DONE aguarda a revisão
-final de Denji e a integração da versão revista.
+capturas e a remoção da sessão estão associadas. A revisão final de Denji
+e a integração da versão revista seguiram-se a esta aprovação.
 [Relatório de Test](test-walkthrough.md) · [Pacote para Denji](closure-review.md)
 
 ## Retoma em Linux — 7 de dezembro

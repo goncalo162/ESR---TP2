@@ -19,4 +19,4 @@ O relatório pessoal conserva as sete respostas originais. Na sexta, Luis voltou
 
 O resultado anterior reprovado permanece arquivado. Foram reconferidos os hashes de 888 ficheiros de dez execuções anteriores. A correção da cache cobre o descarte observado na ocorrência instrumentada em R. A lacuna canónica de 601 e as faltas anteriores W2/W3 continuam sem causa confirmada. [Negativo canónico](../../../experiments/scenario-1/runs/imp025-technical-04/analysis.json) · [Diagnóstico em R](../../../experiments/construction/029-core/diagnosis-relay-jfr-01/README.md) · [Auditoria de preservação](../../../experiments/construction/029-core/test-01/preservation.json)
 
-O 029-core fica em curso. O fecho exige revisão final de Denji e integração da versão revista. [Pacote para revisão final](closure-review.md)
+O fecho foi registado após a confirmação do parecer final de Denji e a integração da versão revista em `main` local. [Pacote revisto](closure-review.md) · [Fecho](closure-walkthrough.md)
