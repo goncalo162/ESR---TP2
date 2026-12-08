@@ -3639,7 +3639,8 @@
       "title": "Validar falhas TCP e limitação UDP",
       "requires_bolts": [
         "028-video",
-        "029-core"
+        "029-core",
+        "036-overlay"
       ],
       "requirements": [
         "CON-001",
@@ -3662,12 +3663,14 @@
         "V-026-A"
       ],
       "tests": [
-        "V-026-A: três repetições, caminho antes/depois e interrupção; ensaio UDP-only em janela finita com perda/frames e parent observado."
+        "V-026-A: três repetições, caminho antes/depois e interrupção; ensaio UDP-only em janela finita com perda/frames e parent observado.",
+        "Subensaio V-035/D22 no CORE: bootstrap parado, aprendizagem após a primeira morte nos dois extremos, segunda morte dentro do TTL, ligação direta em isolamento e retoma do vídeo. Três repetições em Test."
       ],
       "criteria": [
         "Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.",
         "Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.",
-        "Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional."
+        "Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.",
+        "Subensaio V-035/D22 no CORE prova aprendizagem nos dois extremos antes da segunda morte, uma ligação direta em isolamento e retoma do vídeo com a mesma intenção e época."
       ],
       "files": [
         "experiments/scenario-2/failures/",
@@ -4339,7 +4342,9 @@
       "requires_units": [
         "001-base-validada"
       ],
-      "enables_bolts": [],
+      "enables_bolts": [
+        "015-core"
+      ],
       "bolt_type": "ddd-construction-bolt",
       "extra": true,
       "gate_status": {

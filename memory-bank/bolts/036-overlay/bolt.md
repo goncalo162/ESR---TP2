@@ -12,7 +12,7 @@ completed: "2026-12-03T16:13:38Z"
 current_stage: null
 stages_completed: [{"name":"model","completed":"2026-12-03T11:38:28Z","artifact":"ddd-01-domain-model.md"},{"name":"design","completed":"2026-12-03T11:51:18Z","artifact":"ddd-02-technical-design.md"},{"name":"adr","completed":"2026-12-03T12:23:11Z","artifact":"adr-review.md"},{"name":"implement","completed":"2026-12-03T15:52:07Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-03T16:02:49Z","artifact":"ddd-03-test-report.md"}]
 requires_bolts: ["035-overlay-extra"]
-enables_bolts: []
+enables_bolts: ["015-core"]
 requires_units: ["001-base-validada"]
 blocks: false
 complexity:

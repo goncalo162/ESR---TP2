@@ -1,5 +1,89 @@
 # Progresso do projeto
 
+## IMP-026 / 015-core — V-026-A tecnicamente consolidado
+
+Os controlos offline passaram e as três repetições A5 com o oráculo
+revisto passaram como reconvergência IP seguida de reconexão R1↔R2.
+As capturas confirmaram o novo tuplo e os fragmentos de vídeo pelo
+desvio. Os negativos históricos foram preservados. Test permanece em
+curso até ao manual pessoal. G-CORE, Waheed e integração continuam
+pendentes. [Prova A5](../experiments/construction/015-core/test-a5-oracle-01/report.md)
+
+## IMP-026 / 015-core — Perfil A5 executado, V-026-A pendente
+
+Luis aceitou A1, A2, A3, A4, A6 e D22 como 3/3. O perfil A5 aprovado
+foi executado três vezes. Cada corte confirmou IP por R3 nos dois
+sentidos, TCP C1↔R2 e novos frames de R2 na mesma época. R1↔R2
+reconectou e a ordem pedida pelo oráculo ficou por provar. Os três FAIL
+e os fechos foram registados. Manual, Test, G-CORE, Waheed e integração
+mantêm-se pendentes. [A5](../experiments/construction/015-core/test-a5-profile-01/report.md)
+
+A proposta de revisão do oráculo A5 distingue continuidade de R1↔R2 de
+reconexão e especifica a prova de trânsito pelo desvio. Aguarda aprovação
+antes de alterações ou nova execução. Os três `FAIL` permanecem.
+[Proposta](../experiments/construction/015-core/test-a5-oracle-proposal-01/proposal.md)
+
+## IMP-026 / 015-core — A3, A4 e A6 completaram 3/3 técnicos
+
+Luis aceitou A1, A2 e D22. A3, A4 e A6 passaram a repetição em falta com
+o JAR aprovado. A tentativa inconclusiva de A3 foi preservada e as quatro
+sessões fecharam. A5 tem uma proposta com R2 como único relay de vídeo
+de C1 e redundância no percurso IP. Aguarda aprovação antes da execução.
+V-026-A, Test, o manual, G-CORE, revisão de Waheed e integração pendentes.
+[Matriz atual](../experiments/construction/015-core/test-completion-01/matrix.json) · [Proposta A5](../experiments/construction/015-core/test-completion-01/a5-profile-proposal.md)
+
+## IMP-026 / 015-core — A1 e A2 com três resultados positivos
+
+A2 completou as duas repetições válidas em falta. A1, A2 e D22 estão em 3/3.
+A3, A4 e A6 estão em 2/3. A5 validou a cronologia IP, overlay e vídeo no
+CORE, mantendo a reprovação do oráculo de classificação. Fecho confirmado
+nas oito sessões adicionais e negativos preservados. Manual completo,
+V-026-A, Test, G-CORE, revisão de Waheed e integração permanecem pendentes.
+[Matriz consolidada](../experiments/construction/015-core/test-follow-up-01/matrix.json)
+
+## IMP-026 / 015-core — D22 aprovado tecnicamente e A2 revisto
+
+Luis aprovou D22 tecnicamente (3/3). A2 passou uma nova repetição em CORE
+com corte TCP efetivo após corrigir a leitura de IPv4 mapeado em `ss`.
+O socket e a sessão do outro relay mantiveram-se. O coletor de A5 regista
+intervalos separados para IP e overlay. As tentativas anteriores e as
+pendências por caso estão documentadas. Manual completo, V-026-A, Test,
+G-CORE, Waheed e integração continuam pendentes.
+[Nova evidência e propostas](../experiments/construction/015-core/test-a2-01/follow-up.md)
+
+## IMP-026 / 015-core — Série CORE executada, Test pendente
+
+Luis aprovou Implement, incluindo D22. A série técnica em CORE real teve
+5 PASS, 5 FAIL e 8 INCONCLUSIVE em A1–A6. D22 passou 3/3, com aprendizagem
+entre perdas, ligação TCP direta e retoma do vídeo sem novo Play verificadas
+separadamente. Fecho confirmado nas 21 sessões. V-026-A e Test continuam
+pendentes. O roteiro pessoal está preparado. G-CORE, revisão de Waheed
+e integração aguardam confirmação.
+[Relatório de Test](../memory-bank/bolts/015-core/test-walkthrough.md)
+
+## IMP-026 / 015-core — A1–A6 aprovados, extensão D22 para revisão
+
+Luis aprovou Implement de A1–A6 e o âmbito da extensão V-035/D22.
+O subensaio separado tem perfil, coletor, oráculos e preflight real.
+A série completa e o manual serão executados em Test após revisão de
+Implement da extensão. G-CORE, revisão de Waheed e integração pendentes.
+[Implement e evidência](../memory-bank/bolts/015-core/implementation-walkthrough.md)
+
+## IMP-026 / 015-core — Implement para revisão
+
+Os perfis e o auxiliar de A1–A6 estão preparados. O preflight confirmou
+os percursos IP, o volume e o JDK 21 gráfico em CORE real. A série
+técnica completa, o manual e G-CORE mantêm-se pendentes. A extensão
+V-035/D22 continua a aguardar aprovação própria.
+[Implement e evidência](../memory-bank/bolts/015-core/implementation-walkthrough.md)
+
+## IMP-026 / 015-core — Plan para revisão
+
+O Plan propõe a validação de falhas TCP, partição, limitação UDP e
+reconvergência IP no cenário de seis nós. A extensão de V-035 permanece
+como proposta técnica separada. V-026-A, manual e G-CORE aguardam execução.
+[Plan](../memory-bank/bolts/015-core/implementation-plan.md)
+
 ## IMP-025 / 029-core / TASK-025 — DONE
 
 O parecer final de Denji foi confirmado por Luis. A versão revista
@@ -928,7 +1012,7 @@ Retoma e evidência: `memory-bank/demonstrations/DEMO-001-checkpoint-phase04/HAN
 PHASE-01–04 DONE e PHASE-05–07 TODO mantidos.
 
 
-Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06 IN PROGRESS: TASK-025 DONE, TASK-026–028 TODO; PHASE-07 e TASK-029–031 TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
+Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06 IN PROGRESS: TASK-025 DONE, TASK-026 IN PROGRESS, TASK-027–028 TODO; PHASE-07 e TASK-029–031 TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
 
 **Utilizador da distribuição histórica:** [Fillmore](team/FILLMORE.md). Nesta revisão de IMP-002, o utilizador/revisor humano é Luis. TASK-006 está concluída após TASK-032, com revisão atribuída a Waheed confirmada pelo utilizador. TASK-007 está DONE após Test/manual humano, revisão final de Denji aprovada e integração local em main (8db7b78). Na TASK-005, Fillmore é o revisor atribuído e Waheed o responsável previsto na distribuição.
 
@@ -1062,7 +1146,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-023](tasks/PHASE-05/TASK-023.md) | Apresentar catálogo e vídeo numa janela Swing | TASK-012, TASK-022 | TODO | V-023: NÃO EXECUTADO |
 | [TASK-024](tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | DONE | V-024/Test global aprovado; I23/G-GUI 9/9; 1721/0/0/0, 33 XML; Waheed; integrada localmente em main 2867c0d |
 | [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | DONE | V-025-A e V-025-B aprovados, parecer final de Denji e [integração local](../memory-bank/bolts/029-core/closure-walkthrough.md). |
-| [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | TODO | V-026: NÃO EXECUTADO |
+| [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | Implement de A1–A6 aprovado. Extensão V-035/D22 para revisão. Série completa, manual e G-CORE pendentes. |
 | [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | TODO | V-027: NÃO EXECUTADO |
 | [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | TODO | V-028: NÃO EXECUTADO |
 | [TASK-029](tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | TODO | V-029: NÃO EXECUTADO |

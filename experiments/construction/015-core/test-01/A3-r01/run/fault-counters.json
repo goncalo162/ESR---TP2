@@ -1,0 +1,164 @@
+{
+  "nftables": [
+    {
+      "metainfo": {
+        "version": "1.0.2",
+        "release_name": "Lester Gooch",
+        "json_schema_version": 1
+      }
+    },
+    {
+      "table": {
+        "family": "inet",
+        "name": "v026a_6c2e440a973e",
+        "handle": 2
+      }
+    },
+    {
+      "chain": {
+        "family": "inet",
+        "table": "v026a_6c2e440a973e",
+        "name": "input",
+        "handle": 1,
+        "type": "filter",
+        "hook": "input",
+        "prio": 0,
+        "policy": "accept"
+      }
+    },
+    {
+      "rule": {
+        "family": "inet",
+        "table": "v026a_6c2e440a973e",
+        "chain": "input",
+        "handle": 4,
+        "expr": [
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "payload": {
+                  "protocol": "ip",
+                  "field": "saddr"
+                }
+              },
+              "right": {
+                "set": [
+                  "10.0.0.1",
+                  "10.0.0.20",
+                  "10.0.1.1",
+                  "10.0.1.2",
+                  "10.0.2.1",
+                  "10.0.2.2",
+                  "10.0.3.1",
+                  "10.0.3.2",
+                  "10.0.4.1",
+                  "10.0.5.1",
+                  "10.0.5.20"
+                ]
+              }
+            }
+          },
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "meta": {
+                  "key": "l4proto"
+                }
+              },
+              "right": {
+                "set": [
+                  6,
+                  17
+                ]
+              }
+            }
+          },
+          {
+            "counter": {
+              "packets": 321,
+              "bytes": 353158
+            }
+          },
+          {
+            "drop": null
+          }
+        ]
+      }
+    },
+    {
+      "chain": {
+        "family": "inet",
+        "table": "v026a_6c2e440a973e",
+        "name": "output",
+        "handle": 5,
+        "type": "filter",
+        "hook": "output",
+        "prio": 0,
+        "policy": "accept"
+      }
+    },
+    {
+      "rule": {
+        "family": "inet",
+        "table": "v026a_6c2e440a973e",
+        "chain": "output",
+        "handle": 8,
+        "expr": [
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "payload": {
+                  "protocol": "ip",
+                  "field": "daddr"
+                }
+              },
+              "right": {
+                "set": [
+                  "10.0.0.1",
+                  "10.0.0.20",
+                  "10.0.1.1",
+                  "10.0.1.2",
+                  "10.0.2.1",
+                  "10.0.2.2",
+                  "10.0.3.1",
+                  "10.0.3.2",
+                  "10.0.4.1",
+                  "10.0.5.1",
+                  "10.0.5.20"
+                ]
+              }
+            }
+          },
+          {
+            "match": {
+              "op": "==",
+              "left": {
+                "meta": {
+                  "key": "l4proto"
+                }
+              },
+              "right": {
+                "set": [
+                  6,
+                  17
+                ]
+              }
+            }
+          },
+          {
+            "counter": {
+              "packets": 43,
+              "bytes": 5760
+            }
+          },
+          {
+            "drop": null
+          }
+        ]
+      }
+    }
+  ]
+}

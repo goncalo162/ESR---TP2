@@ -1,0 +1,250 @@
+"""Small independent controls for the planned outcomes without a live CORE session."""
+from copy import deepcopy
+from pathlib import Path
+import ipaddress
+import json
+import struct
+import tempfile
+import unittest
+from uuid import UUID
+
+from faults import Fault
+import oracles as O
+
+EPOCH = '2a0682f5-876b-47ff-9969-2cb1da736358'
+OLD = 'bc592522-a80d-48e9-997e-7b77a80050ac'
+ALT = '92ad5710-375a-40cf-83e7-52d561ebb5e9'
+
+
+def snapshot(time, presented, parent, client='C1'):
+    return {'at_ns': time * 10**9, 'neighbors': {'R2': OLD, 'R3': ALT},
+            'video': {'phase': 'PLAYING', 'graphical': True, 'authorityValid': True,
+                      'selection': O.STREAM, 'epoch': EPOCH, 'consumer': client,
+                      'frames': presented, 'presented': presented},
+            'route': {'origin': 'S', 'parent': parent}, 'metric_fresh': True}
+
+
+def wire(parent=None, first=None, last=None):
+    return {'frames_by_parent': {parent: 1} if parent else {}, 'datagrams': int(parent is not None),
+            'first_complete_ns': first, 'last_complete_ns': last,
+            'first_complete_by_parent_ns': {parent: first} if parent and first is not None else {}}
+
+
+def rig(case):
+    baseline = [{'C1': snapshot(1, 50, 'R2'), 'C2': snapshot(1, 50, 'R3')},
+                {'C1': snapshot(2, 60, 'R2'), 'C2': snapshot(2, 60, 'R3')}]
+    fault = [{'C1': snapshot(5, 65, 'R3'), 'C2': snapshot(5, 80, 'R3')},
+             {'C1': snapshot(8, 95, 'R3'), 'C2': snapshot(8, 100, 'R3')}]
+    restoration = deepcopy(fault)
+    restoration[-1]['C1']['neighbors']['R2'] = 'new'
+    d = {'event': {'wall_ns': 3 * 10**9, 'applied_ns': 3 * 10**9, 'stop_confirmed': True},
+         'parent_before': 'R2', 'old_session_down': True, 'fault_drops': 200, 'wire': {'C1': {
+             'baseline': wire('R2', 10**9, 2 * 10**9), 'fault': wire('R3', 5 * 10**9, 8 * 10**9)}}}
+    if case == 'A3':
+        for row in fault:
+            row['C1']['video'].update(phase='UNAVAILABLE', authorityValid=False, presented=60)
+            row['C1']['neighbors'] = {}
+        d['wire']['C1']['fault'] = wire()
+    if case == 'A4':
+        for row in fault:
+            row['C1']['route']['parent'] = 'R2'
+            row['C1']['video'].update(presented=60)
+        d['wire']['C1']['fault'] = wire()
+        d['old_session_down'] = False
+    if case == 'A5':
+        baseline[-1]['ip_path'] = [{'dev': 'eth1', 'gateway': '10.0.2.1'}]
+        for row in fault:
+            row['ip_path'] = [{'dev': 'eth2', 'gateway': '10.0.3.2'}]
+            row['ip_path_at_ns'] = row['C1']['at_ns'] - 1
+            row['C1']['route']['parent'] = 'R2'
+        d['old_session_down'] = False
+        d['wire']['C1']['fault'] = wire('R2', 5 * 10**9, 8 * 10**9)
+    return baseline, fault, restoration, d
+
+
+class Outcomes(unittest.TestCase):
+    def test_six_independent_cases(self):
+        for case in O.WINDOW_NS:
+            with self.subTest(case=case):
+                result = O.verdict(case, *rig(case))
+                self.assertEqual('PASS', result['status'], result['errors'])
+
+    def test_new_play_or_epoch_cannot_count_as_tcp_recovery(self):
+        for field in ('consumer', 'epoch'):
+            with self.subTest(field=field):
+                base, fault, restore, d = rig('A2')
+                for row in fault:
+                    row['C1']['video'][field] = 'replacement'
+                self.assertEqual('FAIL', O.verdict('A2', base, fault, restore, d)['status'])
+
+    def test_control_failure_or_unobserved_drop_fails_udp_only(self):
+        for bad in ('metric', 'session', 'drop-counter', 'ingress'):
+            with self.subTest(bad=bad):
+                base, fault, restore, d = rig('A4')
+                if bad == 'metric':
+                    fault[1]['C1']['metric_fresh'] = False
+                elif bad == 'session':
+                    fault[1]['C1']['neighbors']['R2'] = 'unrelated'
+                elif bad == 'drop-counter':
+                    d['fault_drops'] = 0
+                else:
+                    d['wire']['C1']['fault'] = wire('R2')
+                self.assertEqual('FAIL', O.verdict('A4', base, fault, restore, d)['status'])
+
+    def test_partition_cannot_pass_with_an_active_peer(self):
+        base, fault, restore, d = rig('A3')
+        fault[-1]['C1']['neighbors']['R1'] = ALT
+        self.assertEqual('FAIL', O.verdict('A3', base, fault, restore, d)['status'])
+
+    def test_ip_change_distinguished_from_app_recovery(self):
+        self.assertEqual('IP_RECONVERGENCE_SAME_SESSION', O.verdict('A5', *rig('A5'))['classification'])
+        base, fault, restore, d = rig('A5')
+        d['old_session_down'] = True
+        for row in fault:
+            row['C1']['neighbors']['R2'] = ALT
+        self.assertEqual('IP_CHANGE_AND_RECONFIRMED_OVERLAY',
+                         O.verdict('A5', base, fault, restore, d)['classification'])
+
+    def test_no_ip_evidence_or_no_playback_cannot_count_as_recovery(self):
+        base, fault, restore, d = rig('A5')
+        for row in fault:
+            row['ip_path'] = None
+        self.assertEqual('FAIL', O.verdict('A5', base, fault, restore, d)['status'])
+        base, fault, restore, d = rig('A6')
+        for row in fault:
+            row['C2']['video']['presented'] = base[-1]['C2']['video']['presented']
+        self.assertEqual('FAIL', O.verdict('A6', base, fault, restore, d)['status'])
+
+    def test_ten_second_goal_has_values_for_measured_interval(self):
+        self.assertEqual('MET', O.verdict('A1', *rig('A1'))['tcp_10s_goal'])
+        base, fault, restore, d = rig('A1')
+        fault[0]['C1']['video']['authorityValid'] = False
+        fault[0]['C1']['at_ns'] = 12 * 10**9
+        fault[1]['C1']['at_ns'] = 14 * 10**9
+        self.assertEqual('INCONCLUSIVE_AT_SAMPLING_PRECISION',
+                         O.verdict('A1', base, fault, restore, d)['tcp_10s_goal'])
+
+    def test_route_projects_session_key_and_only_eligible_candidates(self):
+        header = f'ROUTE stream={O.STREAM} origin=S epoch=Optional[{EPOCH}] selected=Optional[SessionKey[nodeId=R2, instanceId={EPOCH}, connectionId={OLD}]] state=INACTIVE revision=34 snapshotOnly=true costMicros=20'
+        candidate = f'ROUTE_CANDIDATE stream={O.STREAM} session=SessionKey[nodeId=R2] path=[S, R1, R2, C1] costMicros=20 remainingNanos=1 expired=false'
+        bad = candidate.replace('R2', 'R3').replace('expired=false', 'expired=true')
+        parsed = O.selected([header, candidate, bad, 'ROUTES_END'])
+        self.assertEqual('R2', parsed['parent'])
+        self.assertEqual({'R2': ['S', 'R1', 'R2', 'C1']}, parsed['paths'])
+
+    def test_session_requires_active_and_valid_identity(self):
+        line = f'NEIGHBOR node=R2 state=ACTIVE session=Optional[Session[nodeId=R2, connectionId={OLD}]]'
+        self.assertEqual({'R2': OLD}, O.sessions([line, line.replace('ACTIVE', 'DOWN')]))
+        with self.assertRaises(ValueError):
+            O.sessions([line, line])
+
+    def test_video_boolean_validation(self):
+        v = (f'VIDEO phase=PLAYING authorityValid=true selection={O.STREAM} epoch={EPOCH} consumer=x '
+             'grantRevision=0 frames=230 presented=222 graphical=true')
+        self.assertEqual(222, O.video(v)['presented'])
+        with self.assertRaises(ValueError):
+            O.video(v.replace('graphical=true', 'graphical=unknown'))
+
+
+UDP = ('10.0.4.1', 5201, '10.0.4.20', 5401)
+
+
+def ipv4_udp(seq, index, length, epoch=EPOCH, port=5401):
+    count = (length + 1135) // 1136
+    frame = (b'OTT1\x01\x00\x00\x40' + UUID(O.STREAM).bytes + UUID(epoch).bytes
+             + struct.pack('!qqIHH', seq, seq, length, index, count)
+             + bytes([index]) * min(length - index * 1136, 1136))
+    udp = struct.pack('!HHHH', UDP[1], port, len(frame) + 8, 0) + frame
+    return (struct.pack('!BBHHHBBH', 0x45, 0, len(udp) + 20, 1, 0, 64, 17, 0)
+            + ipaddress.IPv4Address(UDP[0]).packed + ipaddress.IPv4Address(UDP[2]).packed + udp)
+
+
+class Capture(unittest.TestCase):
+    def analyze(self, packets):
+        with tempfile.TemporaryDirectory() as directory:
+            p = Path(directory) / 'capture.pcap'
+            with p.open('wb') as stream:
+                stream.write(struct.pack('<IHHIIII', 0xa1b2c3d4, 2, 4, 0, 0, 65535, 101))
+                for sec, packet in enumerate(packets, 1):
+                    stream.write(struct.pack('<IIII', sec, 0, len(packet), len(packet)) + packet)
+            return O.capture_summary(p, {UDP: 'R2'}, EPOCH, {'fixed': (0, 9 * 10**9)})['fixed']
+
+    def test_full_frame_duplicate_and_incomplete_are_distinct(self):
+        records = [ipv4_udp(1, 0, 1137), ipv4_udp(1, 0, 1137), ipv4_udp(1, 1, 1137), ipv4_udp(2, 1, 1137)]
+        result = self.analyze(records)
+        self.assertEqual(4, result['datagrams'])
+        self.assertEqual({'R2': 1}, result['frames_by_parent'])
+        self.assertEqual(1, result['duplicates'])
+        self.assertEqual(1, result['incomplete'])
+        self.assertEqual(3 * 10**9, result['last_complete_ns'])
+
+    def test_rejects_mismatched_tuple_and_epoch(self):
+        for packet in (ipv4_udp(1, 0, 1, port=5402), ipv4_udp(1, 0, 1, epoch=OLD)):
+            with self.subTest(packet=packet), self.assertRaises(ValueError):
+                self.analyze([packet])
+
+
+class MockCore:
+    def __init__(self, path):
+        from types import SimpleNamespace
+        self.output = path
+        self.nodes = {'C1': {'host': '10.0.4.20', 'control': 5400, 'data': 5401},
+                      'R2': {'host': '10.0.4.1', 'control': 5200, 'data': 5201}}
+        self.processes = {'C1': SimpleNamespace(pid=41)}
+        self.data = {}
+        self.calls = []
+        self.table = None
+
+    def require(self, value, reason):
+        if not value:
+            raise ValueError(reason)
+
+    def peer_addresses(self, node):
+        return [self.nodes[node]['host']]
+
+    def command(self, node, *args, data=None, allowed=(0,)):
+        self.calls.append((node, args, data))
+        if args[:2] == ('ss', '-Htnp'):
+            return '0 0 10.0.4.20:44220 10.0.4.1:5200 users:(("java",pid=41,fd=8))'
+        if args[:2] == ('nft', '-f'):
+            self.table = data.splitlines()[0].split()[-1]
+        if args[:4] == ('nft', '-j', 'list', 'tables'):
+            return json.dumps({'nftables': [{'table': {'name': self.table}}] if self.table else []})
+        if args[:4] == ('nft', '-j', 'list', 'table'):
+            return '{"nftables":[{"rule":{"expr":[{"counter":{"packets":19}}]}}]}'
+        if args[:2] == ('nft', 'delete'):
+            self.table = None
+        return ''
+
+
+class FaultCommands(unittest.TestCase):
+    def test_udp_rule_has_both_exact_ports_and_restores_own_table(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = MockCore(Path(d))
+            fault = Fault(run, 'A4', 'R2')
+            fault.apply()
+            text = (run.output / 'fault-rules.nft').read_text()
+            self.assertIn('ip saddr 10.0.4.1 ip daddr 10.0.4.20 udp sport 5201 udp dport 5401 counter drop', text)
+            self.assertNotIn('tcp', text)
+            fault.restore(restart=False)
+            self.assertEqual(19, run.data['fault_drops'])
+            self.assertIsNone(run.table)
+            self.assertIn(('R2', ('nft', 'delete', 'table', 'inet', fault.table), None), run.calls)
+
+    def test_tcp_cut_uses_only_the_observed_tuple(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = MockCore(Path(d))
+            fault = Fault(run, 'A2', 'R2')
+            fault.apply()
+            text = (run.output / 'fault-rules.nft').read_text()
+            self.assertIn('tcp dport 5200', text)
+            self.assertIn('tcp dport 5400', text)
+            self.assertNotIn(' udp ', text)
+            expected = ('ss', '-K', 'src', '10.0.4.20', 'sport', '=', ':44220', 'dst', '10.0.4.1', 'dport', '=', ':5200')
+            self.assertIn(('C1', expected, None), run.calls)
+            fault.restore(restart=False)
+            self.assertIsNone(run.table)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

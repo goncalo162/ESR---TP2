@@ -1,0 +1,7 @@
+add table inet v026a_0bc131bead1e
+add chain inet v026a_0bc131bead1e input { type filter hook input priority 0; policy accept; }
+add rule inet v026a_0bc131bead1e input ip saddr { 10.0.1.1, 10.0.3.2, 10.0.5.1 } tcp sport 5600 counter drop
+add rule inet v026a_0bc131bead1e input ip saddr { 10.0.1.1, 10.0.3.2, 10.0.5.1 } tcp dport 5400 counter drop
+add chain inet v026a_0bc131bead1e output { type filter hook output priority 0; policy accept; }
+add rule inet v026a_0bc131bead1e output ip daddr { 10.0.1.1, 10.0.3.2, 10.0.5.1 } tcp sport 5400 counter drop
+add rule inet v026a_0bc131bead1e output ip daddr { 10.0.1.1, 10.0.3.2, 10.0.5.1 } tcp dport 5600 counter drop

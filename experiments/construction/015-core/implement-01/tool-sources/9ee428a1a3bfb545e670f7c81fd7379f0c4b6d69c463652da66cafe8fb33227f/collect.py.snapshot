@@ -1,0 +1,441 @@
+#!/usr/bin/env python3
+"""Collect one A1–A6 run in a fresh, externally owned CORE namespace graph."""
+import argparse
+from datetime import datetime, timezone
+import importlib.util
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import select
+import subprocess
+import sys
+import time
+
+from faults import Fault
+import oracles as O
+
+spec = importlib.util.spec_from_file_location('v025_process', O.SHARED / 'measure-run.py')
+shared = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(shared)
+
+MANIFEST = '356368b3c406c143ac4d8cb7cb1d32f8d57d051304a0e4a8443d10a02abf0db1'
+CLIENTS = ('C1', 'C2')
+NODES = ('BOOT', 'S', 'R1', 'R2', 'R3', *CLIENTS)
+WARMUP = 10
+BASELINE = 60
+RESTORATION = 30
+READINESS = 20
+GLOBAL = 600
+CLEANUP_RESERVE = 55
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+
+
+def properties(file):
+    return dict(line.split('=', 1) for line in file.read_text().splitlines() if line and not line.startswith('#'))
+
+
+class Run:
+    def __init__(self, args):
+        self.args = args
+        self.runtime = args.runtime.resolve()
+        self.output = args.output.resolve()
+        self.started = time.monotonic()
+        self.deadline = self.started + GLOBAL - CLEANUP_RESERVE
+        self.output.mkdir()
+        for name in ('logs', 'preflight', 'captures'):
+            (self.output / name).mkdir()
+        self.processes, self.captures, self.cut = {}, {}, None
+        self.prefixes = {}
+        self.nodes = {}
+        self.ips = {}
+        self.interfaces = {}
+        self.wire_filters = {}
+        self.capture_info = {}
+        self.snapshots = {'baseline': [], 'fault': [], 'restoration': []}
+        self.events = []
+        self.manual = []
+        self.clock_offsets = []
+        self.command_index = 0
+        self.data = {'run_id': self.output.name, 'kind': args.kind, 'operator': args.operator,
+                     'case': args.case, 'started_utc': datetime.now(timezone.utc).isoformat(),
+                     'session_id': args.session, 'fault_drops': 0, 'old_session_down': False}
+
+    @staticmethod
+    def require(condition, detail):
+        if not condition:
+            raise shared.StopProof(detail)
+
+    def event(self, stage, **detail):
+        event = dict(shared.now(), stage=stage, **detail)
+        self.events.append(event)
+        return event
+
+    def remaining(self, limit):
+        remaining = self.deadline - time.monotonic()
+        self.require(remaining > 0, 'Collection deadline exhausted; preserve reserved cleanup')
+        return min(limit, remaining)
+
+    def check(self):
+        self.remaining(1)
+        for process in (*self.processes.values(), *self.captures.values()):
+            self.require(not process.error, 'Bounded log failure: ' + str(process.error))
+        for path in (self.output / 'captures').glob('*.pcap'):
+            self.require(path.stat().st_size < O.capture.MAX_PCAP, 'Capture limit reached')
+
+    def command(self, node, *argv, data=None, allowed=(0,), cleanup=False):
+        self.command_index += 1
+        timeout = 5 if cleanup else self.remaining(5)
+        log = self.output / 'preflight' / f'{self.command_index:04}-{node}-{argv[0]}.log'
+        with log.open('wb') as stream:
+            result = subprocess.run(self.prefixes[node] + list(argv), input=data.encode() if data else None,
+                                    stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+        self.require(log.stat().st_size <= 1024**2, 'Command log exceeds 1 MiB')
+        result_text = log.read_text()
+        self.require(result.returncode in allowed, f'{node} {argv[0]} failed ({result.returncode}): {result_text[:300]}')
+        return result_text
+
+    def peer_addresses(self, node):
+        return self.ips[node]
+
+    def preflight(self):
+        require = self.require
+        env = json.loads((self.runtime / 'environment.json').read_text())
+        require(env['session_id'] == self.args.session and env['core_version'] == '9.2.1', 'Unexpected CORE identity')
+        sessions = json.loads(subprocess.check_output(['core-cli', '-js', 'query', 'sessions'], timeout=5))
+        require(len(sessions) == 1 and sessions[0]['file'] == env['session_file']
+                and sessions[0]['state'] == 'RUNTIME' and sessions[0]['id'] == self.args.session
+                and sessions[0]['nodes'] == 6, 'The verified scenario must own the fresh CORE session')
+        manifest = self.runtime / 'config/manifest.json'
+        require(O.capture.sha256(manifest) == MANIFEST, 'Wrong pinned manifest')
+        inputs = json.loads(manifest.read_text())['inputs']
+        for name, item in inputs.items():
+            require(O.capture.sha256(self.runtime / name) == item['sha256'], 'Staged copy hash mismatch ' + name)
+        self.prefixes = json.loads((self.runtime / 'prefixes.json').read_text())
+        require(set(self.prefixes) == set(NODES), 'Expected one prefix per role')
+        own_pid = os.readlink('/proc/self/ns/pid')
+        own_time = os.readlink('/proc/self/ns/time')
+        networks = {}
+        for node in NODES:
+            p = properties(self.runtime / 'config' / f'{node}.properties')
+            self.nodes[node] = {'role': p['node.role'], 'host': p['advertised.host'],
+                                'control': int(p['control.port']), 'data': int(p.get('data.port', '0'))}
+            ns = self.command(node, 'sh', '-c',
+                              'readlink /proc/self/ns/net; readlink /proc/self/ns/pid; readlink /proc/self/ns/time').splitlines()
+            require(ns[1:] == [own_pid, own_time], 'PID or clock namespace differs')
+            networks[node] = ns[0]
+            rows = json.loads(self.command(node, 'ip', '-j', '-4', 'addr'))
+            interfaces = {ipaddress.IPv4Address(item['local']): row['ifname']
+                          for row in rows for item in row.get('addr_info', [])}
+            ip = ipaddress.IPv4Address(p['advertised.host'])
+            require(ip in interfaces, 'Missing advertised address in ' + node)
+            self.interfaces[node] = interfaces[ip]
+            self.ips[node] = sorted(str(address) for address in interfaces if not address.is_loopback)
+            require(self.ports_free(node), 'Application port occupied in ' + node)
+        require(networks['BOOT'] == networks['S'] and len(set(networks.values())) == 6, 'Wrong namespace graph')
+        self.data.update(environment=env, inputs=inputs, namespaces=networks,
+                         tools_sha256={path.name: O.capture.sha256(path) for path in Path(__file__).parent.glob('*.py')})
+        self.confirm('preflight-canvas', 'Confirma o canvas com seis nós e a versão do cenário')
+
+    def ports_free(self, node, cleanup=False):
+        p = self.nodes[node]
+        tcp = self.command(node, 'ss', '-H', '-ltn', cleanup=cleanup)
+        udp = self.command(node, 'ss', '-H', '-lun', cleanup=cleanup)
+        return not any(re.search(fr':{port}(?:\s|$)', rows)
+                       for rows, port in ((tcp, p['control']), (udp, p['data'])) if port)
+
+    def confirm(self, stage, prompt):
+        if self.args.kind != 'human':
+            return
+        print(f'OPERATOR {stage}. {prompt}. Descreve a observação ou escreve FAIL:', flush=True)
+        ready, _, _ = select.select([sys.stdin], [], [], self.remaining(GLOBAL))
+        answer = sys.stdin.readline().strip() if ready else ''
+        self.require(answer and not answer.upper().startswith('FAIL'), 'Human observation absent or failed: ' + stage)
+        self.manual.append(dict(shared.now(), stage=stage, note=answer))
+
+    def start_node(self, node, suffix=''):
+        p = self.nodes[node]
+        argv = self.prefixes[node] + ['sh', '-c', '"$@"; code=$?; printf "JAVA_EXIT=%s\\n" "$code"; exit "$code"',
+                'java-wrapper', str(self.args.java), '-cp', str(self.runtime / 'ott-streaming.jar'),
+                'pt.uminho.esr.ott.app.OttApplication', '--role', p['role'],
+                '--config', str(self.runtime / 'config' / (node + '.properties'))]
+        process = shared.OwnedProcess(argv, self.output / 'logs' / (node + suffix + '.log'))
+        self.processes[node] = process
+        def ready(rows):
+            seen = [line for _, line in rows]
+            return any(line.startswith('READY node=' + node + ' ') for line in seen) and (
+                node not in CLIENTS or 'GUI_READY' in seen)
+        process.wait_lines(0, ready, self.remaining(READINESS))
+        self.require(process.pid and process.start_ticks, 'Missing JVM PID identity for ' + node)
+
+    def query(self, node, text, predicate):
+        process = self.processes[node]
+        sent = time.time_ns()
+        process.send(text)
+        return process.wait_lines(sent, predicate, self.remaining(3))
+
+    def find(self, node, text, start):
+        rows = self.query(node, text, lambda rows: any(line.startswith(start) for _, line in rows))
+        return next((t, line) for t, line in rows if line.startswith(start))
+
+    def listing(self, node, text):
+        rows = self.query(node, text, lambda rows: any(line == text.upper() + '_END' for _, line in rows))
+        return [line for _, line in rows]
+
+    def neighbor_view(self, node):
+        def complete(rows):
+            headers = [re.match(r'^NEIGHBORS .* count=(\d+)$', line) for _, line in rows]
+            count = next((int(match[1]) for match in headers if match), None)
+            return count is not None and sum(line.startswith('NEIGHBOR ') for _, line in rows) >= count
+        return O.sessions([line for _, line in self.query(node, 'neighbors', complete)])
+
+    def route_view(self, node):
+        return O.selected(self.listing(node, 'routes'))
+
+    def start_captures(self):
+        for client in CLIENTS:
+            p = self.nodes[client]
+            iface = self.interfaces[client]
+            target = self.output / 'captures' / f'{client}.pcap'
+            self.wire_filters[client] = {(self.nodes[r]['host'], self.nodes[r]['data'], p['host'], p['data']): r
+                                         for r in O.ROUTERS}
+            filt = f"udp and dst host {p['host']} and dst port {p['data']}"
+            argv = self.prefixes[client] + ['sh', '-c', 'echo OWNED_PID=$$; exec "$@"', 'capture',
+                'tcpdump', '-n', '-i', iface, '-Q', 'in', '-s', '0', '-U', '-B', '4096', '-w', str(target), filt]
+            process = shared.OwnedProcess(argv, self.output / 'logs' / (client + '-tcpdump.log'), capture=True)
+            self.captures[client] = process
+            process.wait_lines(0, lambda rows: any('listening on ' + iface in line for _, line in rows),
+                               self.remaining(5))
+            self.capture_info[client] = {'interface': iface, 'direction': 'in', 'filter': filt,
+                                         'interface_drop_before': self.interface_drops(client)}
+
+    def interface_drops(self, node, cleanup=False):
+        rows = json.loads(self.command(node, 'ip', '-s', '-j', 'link', 'show', 'dev', self.interfaces[node],
+                                       cleanup=cleanup))
+        stats = rows[0].get('stats64', rows[0].get('stats'))
+        return stats['rx']['dropped']
+
+    def admission(self, client):
+        expires = min(self.deadline, time.monotonic() + READINESS)
+        while time.monotonic() < expires:
+            route = self.route_view(client)
+            if set(route['paths']) == set(O.ROUTERS) and route.get('costMicros', '').isdigit():
+                break
+            self.wait_until(min(expires, time.monotonic() + 1))
+        else:
+            raise shared.StopProof('No two eligible paths before Play on ' + client)
+        self.require(time.monotonic() < expires, 'Admission budget exhausted before Play')
+        prefix = 'PLAY stream=' + O.STREAM + ' requested='
+        sent, reply = self.find(client, 'play ' + O.STREAM, prefix)
+        self.event('play-response', client=client, reply=reply, reply_ns=sent)
+        self.require(reply == prefix + 'true', 'Play refused; preserve this attempt')
+        while time.monotonic() < expires:
+            _, line = self.find(client, 'video', 'VIDEO ')
+            state = O.video(line)
+            if state['authorityValid'] and state['graphical'] and state['presented'] > 0:
+                return
+            self.wait_until(min(expires, time.monotonic() + 1))
+        raise shared.StopProof('No presented frames within 20 s after the start of admission')
+
+    def sample(self, parent=None):
+        pair = {}
+        for client in CLIENTS:
+            route = self.route_view(client)
+            neighbors = self.neighbor_view(client)
+            age, metric = None, False
+            if client == 'C1' and route['parent'] and self.args.case == 'A4':
+                for line in self.listing(client, 'metrics'):
+                    if line.startswith('METRIC node=' + route['parent'] + ' '):
+                        age = re.search(r'sampleAgeNanos=OptionalLong\[(\d+)\]', line)
+                        current_session = neighbors.get(route['parent'])
+                        metric = bool(age and int(age[1]) <= 3_000_000_000 and ' state=MEASURED ' in line
+                                      and current_session and 'connectionId=' + current_session in line)
+            t, state = self.find(client, 'video', 'VIDEO ')
+            pair[client] = {'at_ns': t, 'video': O.video(state), 'route': route, 'neighbors': neighbors,
+                            'metric_fresh': metric, 'metric_age_ns': int(age[1]) if age else None}
+        now = shared.now()
+        self.clock_offsets.append(now['wall_ns'] - now['mono_ns'])
+        if parent and self.args.case == 'A5':
+            pair['ip_path'] = self.paths(parent)
+            pair['ip_path_at_ns'] = time.time_ns()
+        return pair
+
+    def paths(self, parent):
+        result = []
+        for source, target in (('R1', parent), (parent, 'R1')):
+            src, dst = self.nodes[source]['host'], self.nodes[target]['host']
+            raw = self.command(source, 'ip', '-j', 'route', 'get', dst, 'from', src, allowed=(0, 2))
+            if not raw.startswith('['):
+                return None
+            rows = json.loads(raw)
+            if not rows:
+                return None
+            row = rows[0]
+            result.append({k: row.get(k) for k in ('dev', 'gateway')})
+        return result
+
+    def wait_until(self, deadline):
+        while time.monotonic() < deadline:
+            self.check()
+            time.sleep(min(.1, max(0, deadline - time.monotonic())))
+
+    def window(self, name, duration, parent=None):
+        start = time.monotonic()
+        wall = time.time_ns()
+        deadline = start + duration
+        self.event('window-start', name=name, start_ns=wall, end_ns=wall + int(duration * 1e9))
+        while time.monotonic() < deadline:
+            before = time.monotonic()
+            self.check()
+            self.snapshots[name].append(self.sample(parent))
+            self.wait_until(min(deadline, before + 1))
+        self.event('window-end', name=name)
+        return wall, wall + int(duration * 1e9)
+
+    def observe_down(self, old_session):
+        # The unique prior connection ID is matched in the actual observer log.
+        log = (self.output / 'logs/C1.log').read_text()
+        return any(' NeighborDown[' in line and 'connectionId=' + old_session in line
+                   for line in log.splitlines())
+
+    def close_captures(self):
+        for client, capture in list(self.captures.items()):
+            close = capture.finish(capture=True)
+            log = capture.log.read_text()
+            drops = re.search(r'^(\d+) packets? dropped by kernel', log, re.M)
+            self.capture_info[client].update(cleanup=close, kernel_drops=int(drops[1]) if drops else None)
+            self.captures.pop(client)
+            self.capture_info[client]['interface_drop_delta'] = (
+                self.interface_drops(client, cleanup=True) - self.capture_info[client]['interface_drop_before'])
+        for info in self.capture_info.values():
+            self.require(info['cleanup']['pid_gone'] and info['cleanup']['reader_terminated']
+                         and info['cleanup']['normal_deadline'] and info['kernel_drops'] == 0
+                         and info['interface_drop_delta'] == 0, 'Capture cleanup/drop proof incomplete')
+
+    def collect(self):
+        for node in NODES:
+            self.start_node(node)
+        self.start_captures()
+        for client in CLIENTS:
+            self.admission(client)
+        self.wait_until(time.monotonic() + WARMUP)
+        windows = {'baseline': self.window('baseline', BASELINE)}
+        self.confirm('baseline', 'Confirma A em movimento nos dois clientes e a seleção inicial no log')
+        initial = self.snapshots['baseline'][-1]
+        parent = initial['C1']['route']['parent']
+        self.require(parent in O.ROUTERS and set(initial['C1']['route']['paths']) == set(O.ROUTERS)
+                     and set(initial['C1']['neighbors']) == set(O.ROUTERS), 'Missing confirmed baseline or alternate route')
+        epoch = initial['C1']['video']['epoch']
+        self.require(epoch == initial['C2']['video']['epoch'] and epoch != 'NONE'
+                     and O.playing(initial['C1']) and O.playing(initial['C2']), 'Baseline stream authority not stable')
+        self.data.update(epoch=epoch, parent_before=parent)
+        if self.args.case == 'A5':
+            initial['ip_path'] = self.paths(parent)
+            self.require(initial['ip_path'] and all(row['gateway'] is not None for row in initial['ip_path']),
+                         'Before-cut IP path not observed')
+        spot = time.time_ns()
+        live = O.capture_summary(self.output / 'captures/C1.pcap', self.wire_filters['C1'], epoch,
+                                 {'pre_cut': (spot - 3_000_000_000, spot)})['pre_cut']['frames_by_parent']
+        self.require(set(live) == {parent}, 'Live UDP ingress does not match the selected C1 parent')
+        rows = self.query('C1', 'trace ' + O.STREAM,
+                          lambda rows: any(line.startswith(('TRACE_RESULT ', 'TRACE_ERROR ')) for _, line in rows))
+        trace = next(row for row in rows if row[1].startswith(('TRACE_RESULT ', 'TRACE_ERROR ')))
+        self.data['trace_before'] = {'observed_ns': trace[0], 'line': trace[1]}
+        self.cut = Fault(self, self.args.case, parent)
+        event = self.event('fault-start', case=self.args.case, parent=parent)
+        self.cut.apply()
+        event['applied_ns'] = time.time_ns()
+        event['stop_confirmed'] = self.args.case == 'A6'
+        self.data['event'] = event
+        windows['fault'] = self.window('fault', O.WINDOW_NS[self.args.case] / 1e9, parent)
+        self.data['old_session_down'] = self.observe_down(initial['C1']['neighbors'][parent])
+        self.cut.restore(restart=True)
+        windows['restoration'] = self.window('restoration', RESTORATION, parent)
+        self.confirm('fault-and-restoration', 'Descreve o que aconteceu em C1 e C2 durante a falha e após a reposição')
+        self.close_captures()
+        self.require(max(self.clock_offsets) - min(self.clock_offsets) <= 5_000_000,
+                     'Clock calibration exceeded 5 ms')
+        self.data['windows_ns'] = windows
+        self.data['wire'] = {client: O.capture_summary(self.output / 'captures' / f'{client}.pcap',
+                                                      self.wire_filters[client], epoch, windows)
+                             for client in CLIENTS}
+        return O.verdict(self.args.case, self.snapshots['baseline'], self.snapshots['fault'],
+                         self.snapshots['restoration'], self.data)
+
+    def execute(self):
+        result = {'status': 'INCONCLUSIVE', 'errors': []}
+        cleanup = {'issues': [], 'processes': {}, 'captures': self.capture_info}
+        try:
+            self.preflight()
+            result = self.collect()
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+            result['errors'].append(str(error))
+        finally:
+            self.deadline = self.started + GLOBAL
+            if self.cut:
+                try:
+                    self.cut.restore(restart=False)
+                except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+                    cleanup['issues'].append('Fault restoration: ' + str(error))
+            if self.captures:
+                try:
+                    self.close_captures()
+                except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as error:
+                    cleanup['issues'].append('Capture cleanup: ' + str(error))
+                    for item in self.captures.values():
+                        item.finish(capture=True)
+            for node, process in reversed(list(self.processes.items())):
+                closed = process.finish()
+                cleanup['processes'][node] = closed
+                if not all((closed['pid_gone'], closed['reader_terminated'], closed['normal_deadline'],
+                            closed['wrapper_exit'] == 0, closed['java_exit'] == 0)):
+                    cleanup['issues'].append('Process cleanup unconfirmed: ' + node)
+                try:
+                    if not self.ports_free(node, cleanup=True):
+                        cleanup['issues'].append('Application port remains occupied: ' + node)
+                except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+                    cleanup['issues'].append(str(error))
+            cleanup['session_removal'] = 'host launcher verifies separately'
+            write_json(self.output / 'cleanup.json', cleanup)
+        if cleanup['issues'] or time.monotonic() >= self.started + GLOBAL:
+            result['status'] = 'INCONCLUSIVE'
+            result['errors'] += cleanup['issues']
+            if time.monotonic() >= self.started + GLOBAL:
+                result['errors'].append('Global run deadline reached')
+        write_json(self.output / 'analysis.json', result)
+        if result['status'] == 'PASS':
+            try:
+                self.confirm('analysis-and-cleanup', 'Confere o PASS, os oráculos da condição e o fecho das JVMs')
+            except shared.StopProof as error:
+                result['status'] = 'INCONCLUSIVE'
+                result['errors'].append(str(error))
+                write_json(self.output / 'analysis.json', result)
+        write_json(self.output / 'manifest.json', {**self.data, 'result': result['status'], 'Test_approved': False})
+        write_json(self.output / 'events.json', self.events)
+        write_json(self.output / 'counter-snapshots.json', self.snapshots)
+        write_json(self.output / 'manual-report.json', {'kind': self.args.kind, 'operator': self.args.operator,
+                   'confirmations': self.manual, 'Test_approved': False})
+        (self.output / 'checksums.sha256').write_text(''.join(f'{O.capture.sha256(path)}  {path.relative_to(self.output)}\n'
+            for path in sorted(self.output.rglob('*')) if path.is_file() and path.name != 'checksums.sha256'))
+        print(json.dumps({'status': result['status'], 'errors': result['errors'], 'output': str(self.output)}))
+        return 0 if result['status'] == 'PASS' else 2
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runtime', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--java', type=Path, required=True)
+    parser.add_argument('--case', choices=tuple(O.WINDOW_NS), required=True)
+    parser.add_argument('--session', type=int, required=True)
+    parser.add_argument('--kind', choices=('technical', 'human'), required=True)
+    parser.add_argument('--operator', required=True)
+    return Run(parser.parse_args()).execute()
+
+
+if __name__ == '__main__':
+    sys.exit(main())

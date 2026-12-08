@@ -25,6 +25,7 @@ A tarefa normativa é [IMP-026](../../../../../../add.md#imp-026); o bolt só or
 - [ ] Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.
 - [ ] Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.
 - [ ] Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.
+- [ ] Subensaio V-035/D22 no CORE prova aprendizagem nos dois extremos antes da segunda morte, uma ligação direta em isolamento e retoma do vídeo com a mesma intenção e época.
 
 ## Testes
 

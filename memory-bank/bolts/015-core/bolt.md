@@ -3,15 +3,15 @@ id: "015-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "planned"
+status: "in-progress"
 stories: ["002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos"]
 created: "2026-11-02T15:02:08Z"
-updated: "2026-11-02T15:36:48Z"
-started: null
+updated: "2026-12-08T16:27:39Z"
+started: "2026-12-08T00:37:14Z"
 completed: null
-current_stage: null
-stages_completed: []
-requires_bolts: ["028-video", "029-core"]
+current_stage: "test"
+stages_completed: [{"name":"plan","completed":"2026-12-08T00:44:31Z","artifact":"implementation-plan.md"},{"name":"implement","completed":"2026-12-08T10:42:08Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-08T16:26:30Z","artifact":"test-walkthrough.md"}]
+requires_bolts: ["028-video", "029-core", "036-overlay"]
 enables_bolts: ["030-core"]
 requires_units: ["005-video"]
 blocks: false
@@ -42,23 +42,24 @@ Ler [IMP-026](../../../add.md#imp-026) e as ADR aí indicadas antes de qualquer 
 ## História, dependências e gates
 
 - [ ] [002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos](../../intents/001-ott-streaming/units/006-core/stories/002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos.md).
-- Dependências: [028-video](../028-video/bolt.md), [029-core](../029-core/bolt.md).
+- Dependências: [028-video](../028-video/bolt.md), [029-core](../029-core/bolt.md) e [036-overlay](../036-overlay/bolt.md), integrado para o subensaio V-035/D22.
 - Unidade: [006-core](../../intents/001-ott-streaming/units/006-core/unit-brief.md).
 - Gates: G-CORE.
 
 ## Etapas e validação
 
-1. [ ] **plan** → `implementation-plan.md`; validar a etapa contra IMP-026 e as ADR do ADD.
-2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-026 e as ADR do ADD.
-3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-026 e as ADR do ADD.
+1. [x] **plan** → `implementation-plan.md`; validar a etapa contra IMP-026 e as ADR do ADD.
+2. [x] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-026 e as ADR do ADD.
+3. [x] **test** → `test-walkthrough.md`; validar a etapa contra IMP-026 e as ADR do ADD.
 
 Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.
 
 ## Critérios de aceitação
 
-- [ ] Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.
-- [ ] Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.
-- [ ] Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.
+- [x] Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.
+- [x] Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.
+- [x] Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.
+- [x] Subensaio V-035/D22 no CORE prova aprendizagem nos dois extremos antes da segunda morte, uma ligação direta em isolamento e retoma do vídeo com a mesma intenção e época.
 
 ## Evidência e fecho
 
@@ -68,14 +69,14 @@ Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/
 - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
 - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
 
-## Proposta de ensaio adicional V-035 no CORE
+<a id="proposta-de-ensaio-adicional-v-035-no-core"></a>
+## Subensaio V-035/D22 no CORE
 
-Ampliação proposta de IMP-026 para um **ensaio técnico separado da apresentação**.
-Acrescentar a V-026-A uma extensão CORE de V-035/D22 e explicitar a dependência da
-versão integrada com IMP-036. A proposta usa os perfis e a evidência nos caminhos
+Ampliação aprovada de IMP-026 para um **ensaio técnico separado da apresentação**.
+V-026-A inclui a extensão CORE de V-035/D22 e depende da versão
+integrada com IMP-036. A extensão usa os perfis e a evidência nos caminhos
 `experiments/scenario-2/config/` e `experiments/scenario-2/failures/`. Reutiliza o
-JAR, o XML e a observabilidade existentes. A integração desta ampliação no ADD e
-nos índices fica pendente de aprovação. Os ensaios originais de V-026-A mantêm-se.
+JAR, o XML e a observabilidade existentes. Os ensaios originais de V-026-A mantêm-se.
 [IMP-026](../../../add.md#imp-026) · [V-035 aceite](../036-overlay/ddd-03-test-report.md)
 
 Reutilizar `cenario2.xml` com BOOT e S no Servidor, R2/R3 em Router2/Router3 e C1
@@ -108,5 +109,99 @@ alcançabilidade IP entre S e C1 com os routers CORE em funcionamento.
    cada segundo. Reportar a meta inicial de recuperação de 10 s do ADD à parte
    do resultado nessa janela e preservar falhas.
 
-O ensaio técnico continua por executar. Na apresentação, estes eventos só são
-observados nos logs existentes se ocorrerem durante a operação normal.
+O ensaio técnico passou nas três repetições e Luis confirmou a aprovação
+técnica. O manual completo fica para depois da nova evidência de V-026-A.
+Na apresentação, os logs registam os eventos que ocorrerem durante a
+operação normal. [Prova de Test](test-walkthrough.md#d22-em-core-real)
+
+## Plan para revisão — 8 de dezembro
+
+O Plan propõe o mapeamento dos seis nós, os seis casos de V-026-A, as
+janelas e os oráculos. A extensão V-035/D22 fica para aprovação separada.
+O ambiente gráfico e o volume precisam de preparação antes da sessão real.
+O checkpoint mantém este bolt em Plan até à aprovação. V-026-A, manual e
+G-CORE aguardam execução. Revisão final prevista de Waheed e integração.
+[Plan](implementation-plan.md)
+
+## Plan aprovado — Implement em curso
+
+Luis aprovou A1–A6, as janelas e as três repetições por condição.
+Implement inclui o preflight real do volume, do JDK21 gráfico e dos
+percursos IP. O checkpoint de Implement precede Test. A proposta
+V-035/D22 permanece separada e sujeita a autorização própria.
+
+## Implement para revisão
+
+Perfis, coletor de A1–A6 e roteiro humano preparados. O preflight
+confirmou percursos IP, volume e JDK21 gráfico em sessão CORE. Os
+negativos de arranque e medição ficam preservados no walkthrough.
+A6 teve um ensaio técnico de fumo positivo. V-026-A consolidado,
+G-CORE e o manual ainda aguardam Test.
+[Implement e evidência](implementation-walkthrough.md)
+
+## A1–A6 aprovados e subensaio autorizado
+
+Luis aprovou Implement de A1–A6 e o âmbito do subensaio V-035/D22.
+Implement da extensão fica para revisão própria antes de Test. Em Test
+executa-se a série completa em CORE real. G-CORE, manual, revisão de Waheed
+e integração mantêm-se pendentes.
+
+## Implement da extensão para revisão
+
+Perfil, preflight e oráculos de V-035/D22 preparados. A fase completa
+da extensão aguarda Test, assim como a série completa A1–A6. O bolt
+fica em Implement para a revisão pedida.
+[Implement](implementation-walkthrough.md) · [Subensaio](../../../experiments/scenario-2/failures/d22.md)
+
+## Implement aprovado e Test aberto
+
+Luis aprovou Implement, incluindo D22, e autorizou as 18 repetições
+de A1–A6 e as três de D22 em CORE real. A aprovação de Test aguarda
+o manual pessoal. G-CORE, revisão de Waheed e integração permanecem
+pendentes para fecho.
+
+## Série técnica executada
+
+A1–A6 registaram 5 PASS, 5 FAIL e 8 INCONCLUSIVE em 18 tentativas.
+D22 passou as três repetições. As 21 sessões CORE fecharam com confirmação.
+V-026-A e Test continuam pendentes de resolução dos resultados negativos
+e da repetição pessoal. G-CORE, revisão de Waheed e integração continuam
+pendentes. [Relatório de Test](test-walkthrough.md)
+
+## Revisão técnica de A2 e A5
+
+Uma repetição nova de A2 passou no CORE após corrigir a leitura de IPv4
+mapeado. A5 tem observações separadas de IP e overlay com carimbo temporal.
+O manual completo segue a nova evidência técnica restante. Test continua
+pendente. [Resultados e propostas por caso](../../../experiments/construction/015-core/test-a2-01/follow-up.md)
+
+## Série técnica complementar
+
+A1 e A2 ficaram em 3/3 de resultados técnicos positivos. A3, A4 e A6
+ficaram em 2/3. Em A5, a cronologia foi confirmada em CORE e a classificação
+continua sem prova suficiente. Os negativos originais e novos foram
+preservados. D22 mantém a aprovação técnica de 3/3. Test e o manual
+completo continuam pendentes, bem como G-CORE, Waheed e integração.
+[Matriz consolidada](../../../experiments/construction/015-core/test-follow-up-01/matrix.json)
+
+Luis aceitou A1, A2, A3, A4, A6 e D22 como 3/3. Aprovou o perfil
+isolado de A5 e a sua seleção nos auxiliares para três repetições com os
+critérios atuais. V-026-A, Test, o manual, G-CORE, Waheed e integração
+continuam pendentes. [Matriz anterior](../../../experiments/construction/015-core/test-completion-01/matrix.json) · [Perfil A5 aprovado](../../../experiments/construction/015-core/test-completion-01/a5-profile-proposal.md)
+
+O perfil aprovado de A5 foi executado três vezes. Cada repetição mostrou
+desvio IP, entrega de R2 e continuidade da sessão C1↔R2. R1↔R2 reconectou
+e a ordem exigida pelo oráculo ficou sem prova. A5 continua com 0/3 PASS.
+V-026-A, Test, o manual, G-CORE, Waheed e integração ficam pendentes.
+[Resultados A5](../../../experiments/construction/015-core/test-a5-profile-01/report.md)
+
+A revisão aprovada do oráculo separa a preservação de R1↔R2 da
+reconexão. A5 passou 3/3 no CORE como `IP_CHANGE_AND_RECONFIRMED_OVERLAY`.
+Os três `FAIL` anteriores permanecem no histórico. V-026-A está
+tecnicamente consolidado e o bolt continua em Test, com o manual pessoal,
+G-CORE, Waheed e integração pendentes.
+[Resultados](../../../experiments/construction/015-core/test-a5-oracle-01/report.md)
+
+Luis aprovou Test e G-CORE, dispensou a repetição manual completa e
+confirmou o parecer favorável de Waheed. A integração da versão revista
+precede o registo de fecho. [Aprovações e arquivo](../../../experiments/construction/015-core/test-approval-01/README.md)

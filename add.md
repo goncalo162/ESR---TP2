@@ -1708,16 +1708,23 @@ antes de código; não alterar validador ou fundações por inferência.
 - **Fase/unidade/tamanho:** PHASE-06 / 006-core / M.
 - **Bolt/origem:** [015-core](memory-bank/bolts/015-core/bolt.md); TASK-026 parte A.
 - **Ficheiros:** `experiments/scenario-2/failures/`, `experiments/scenario-2/config/`.
-- **Dependências:** IMP-023 (028-video), IMP-025 (029-core).
+- **Dependências:** IMP-023 (028-video), IMP-025 (029-core) e IMP-036 (036-overlay, versão integrada, para o subensaio V-035/D22 no CORE).
 - **ADR:** ADR-008, ADR-011, ADR-024, ADR-025.
 - **REQ/NFR/CON/INT:** CON-001, CON-008, INT-001, INT-002, NFR-003, REQ-006, REQ-009, REQ-014, REQ-020.
 - **Testes exigidos:** V-026-A. V-026-A: três repetições, caminho antes/depois e interrupção; ensaio UDP-only em janela finita com perda/frames e parent observado.
+- **Subensaio técnico aprovado:** V-035/D22 no CORE, separado de A1–A6 e da apresentação. Usar `cenario2.xml` com o perfil S–R2–C1 / S–R3–C1, R1 em trânsito IP e C2 fora do overlay deste perfil. Com BOOT parado, matar um relay e exigir aprendizagem após a perda em S e C1, correlacionada com a consulta e a sessão sobrevivente, até 12 s. Só depois matar o outro relay, dentro do TTL original de 60 s. Verificar reparação direta e retoma do vídeo sem novo Play numa janela de 30 s. Fazer três repetições independentes em Test e medir separadamente overlay e vídeo. [ADR-037](#adr-037) · [Plan](memory-bank/bolts/015-core/implementation-plan.md)
 - **Gates:** G-CORE.
 - **Critérios de aceitação:**
 
-  - [ ] Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.
-  - [ ] Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.
-  - [ ] Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.
+  - [x] Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.
+  - [x] Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.
+  - [x] Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.
+  - [x] Subensaio V-035/D22 no CORE prova aprendizagem nos dois extremos antes da segunda morte, uma ligação direta em isolamento e retoma do vídeo com a mesma intenção e época.
+
+D22 aprovado tecnicamente (3/3). [Prova de Test](memory-bank/bolts/015-core/test-walkthrough.md#d22-em-core-real)
+
+Test, G-CORE e revisão final confirmados. Luis dispensou a repetição manual
+completa. [Aprovação e arquivo](experiments/construction/015-core/test-approval-01/README.md)
 
 <a id="imp-027"></a>
 ### IMP-027 — Medir adaptação por RTT e estabilidade

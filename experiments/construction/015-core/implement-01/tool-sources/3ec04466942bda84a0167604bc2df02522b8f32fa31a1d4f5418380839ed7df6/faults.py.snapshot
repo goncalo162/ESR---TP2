@@ -1,0 +1,128 @@
+"""Inject one fault confined to an owned scenario-2 session."""
+import json
+import os
+import re
+import signal
+import uuid
+
+# Link sides in the canonical cenario2.xml.
+LINKS = {'R2': ('eth1', 'eth1'), 'R3': ('eth2', 'eth1')}
+
+
+class Fault:
+    def __init__(self, run, case, parent):
+        self.run = run
+        self.case = case
+        self.parent = parent
+        self.table = 'v026a_' + uuid.uuid4().hex[:12]
+        self.firewall_node = None
+        self.link_sides = []
+        self.killed = None
+
+    def firewall(self, node, rules):
+        table = self.table
+        lines = [f'add table inet {table}']
+        for chain, rows in rules.items():
+            lines.append(f'add chain inet {table} {chain} {{ type filter hook {chain} priority 0; policy accept; }}')
+            lines.extend(f'add rule inet {table} {chain} {rule} counter drop' for rule in rows)
+        script = '\n'.join(lines) + '\n'
+        self.run.command(node, 'nft', '-c', '-f', '-', data=script)
+        self.firewall_node = node
+        self.run.command(node, 'nft', '-f', '-', data=script)
+        (self.run.output / 'fault-rules.nft').write_text(script)
+
+    def cut_tcp(self):
+        r, parent = self.run, self.parent
+        addresses = r.peer_addresses(parent)
+        config = r.nodes
+        client_ip, client_port = config['C1']['host'], config['C1']['control']
+        parent_port = config[parent]['control']
+        rows = r.command('C1', 'ss', '-Htnp', 'state', 'established').splitlines()
+        matching = []
+        for row in rows:
+            if not re.search(r'\bpid=' + str(r.processes['C1'].pid) + r'\b', row):
+                continue
+            endpoints = re.findall(r'(?<![\d.])(\d+\.\d+\.\d+\.\d+):(\d+)\b', row)
+            if len(endpoints) != 2:
+                continue
+            (local, sport), (remote, dport) = endpoints
+            if (local == client_ip and remote in addresses
+                    and (int(sport) == client_port or int(dport) == parent_port)):
+                matching.append((local, sport, remote, dport))
+        r.require(len(matching) == 1, 'Expected one established C1-to-parent socket')
+        local, sport, remote, dport = matching[0]
+        peers = '{ ' + ', '.join(addresses) + ' }'
+        self.firewall('C1', {
+            'input': [f'ip saddr {peers} tcp sport {parent_port}', f'ip saddr {peers} tcp dport {client_port}'],
+            'output': [f'ip daddr {peers} tcp sport {client_port}', f'ip daddr {peers} tcp dport {parent_port}'],
+        })
+        match = ('src', local, 'sport', '=', ':' + sport, 'dst', remote, 'dport', '=', ':' + dport)
+        r.command('C1', 'ss', '-K', *match)
+        r.require(not r.command('C1', 'ss', '-Htn', 'state', 'established', *match).strip(),
+                  'The established control socket survived the cut')
+
+    def apply(self):
+        r, parent, case = self.run, self.parent, self.case
+        if case == 'A1':
+            process = r.processes[parent]
+            r.require(process.pid and process.start_ticks and process._ticks(process.pid) == process.start_ticks,
+                      'Relay PID/start-time not verified')
+            os.kill(process.pid, signal.SIGKILL)
+            self.killed = parent
+            process.proc.wait(timeout=5)
+            r.require(process._ticks(process.pid) is None, 'Relay JVM still exists')
+            r.command('C1', 'ping', '-n', '-I', r.nodes['C1']['host'], '-c', '1', '-W', '1', r.nodes[parent]['host'])
+        elif case == 'A2':
+            self.cut_tcp()
+        elif case == 'A3':
+            all_peers = sorted({ip for node in r.nodes if node != 'C1' for ip in r.peer_addresses(node)})
+            peers = '{ ' + ', '.join(all_peers) + ' }'
+            self.firewall('C1', {'input': [f'ip saddr {peers} meta l4proto {{ tcp, udp }}'],
+                                 'output': [f'ip daddr {peers} meta l4proto {{ tcp, udp }}']})
+        elif case == 'A4':
+            upstream, client = r.nodes[parent], r.nodes['C1']
+            self.firewall(parent, {'output': [f"ip saddr {upstream['host']} ip daddr {client['host']}"
+                                              f" udp sport {upstream['data']} udp dport {client['data']}"]})
+        elif case == 'A5':
+            interfaces = [('R1', LINKS[parent][0]), (parent, LINKS[parent][1])]
+            for node, device in interfaces:
+                state = json.loads(r.command(node, 'ip', '-j', 'link', 'show', 'dev', device))
+                r.require(len(state) == 1 and 'UP' in state[0]['flags'], 'Expected active physical interface')
+            for node, device in interfaces:
+                self.link_sides.append((node, device))
+                r.command(node, 'ip', 'link', 'set', 'dev', device, 'down')
+        elif case == 'A6':
+            r.query('C1', 'stop', lambda rows: any(line == 'STOP requested=true' for _, line in rows))
+
+    def restore(self, restart):
+        r = self.run
+        if self.firewall_node:
+            node = self.firewall_node
+            try:
+                tables = json.loads(r.command(node, 'nft', '-j', 'list', 'tables'))
+                if any(row.get('table', {}).get('name') == self.table for row in tables['nftables']):
+                    state = json.loads(r.command(node, 'nft', '-j', 'list', 'table', 'inet', self.table))
+                    (r.output / 'fault-counters.json').write_text(json.dumps(state, indent=2) + '\n')
+                    r.data['fault_drops'] = sum(expression.get('counter', {}).get('packets', 0)
+                                                for entry in state['nftables']
+                                                for expression in entry.get('rule', {}).get('expr', []))
+            finally:
+                r.command(node, 'nft', 'delete', 'table', 'inet', self.table, allowed=(0, 1))
+            remaining = json.loads(r.command(node, 'nft', '-j', 'list', 'tables'))
+            r.require(not any(row.get('table', {}).get('name') == self.table for row in remaining['nftables']),
+                      'Owned firewall table survived restoration')
+            self.firewall_node = None
+        while self.link_sides:
+            node, device = self.link_sides[-1]
+            r.command(node, 'ip', 'link', 'set', 'dev', device, 'up')
+            state = json.loads(r.command(node, 'ip', '-j', 'link', 'show', 'dev', device))
+            r.require(len(state) == 1 and 'UP' in state[0]['flags'], 'Physical interface restoration not verified')
+            self.link_sides.pop()
+        if self.killed and restart:
+            previous = r.processes.pop(self.killed)
+            state = previous.finish()
+            r.data['intentionally_killed_relay'] = state
+            r.require(state['pid_gone'] and state['reader_terminated']
+                      and state['wrapper_exit'] == state['java_exit'] == 137, 'Expected SIGKILL exit evidence')
+            r.start_node(self.killed, suffix='-return')
+            self.killed = None

@@ -1,0 +1,866 @@
+{
+  "run_id": "imp026-20261208T160949Z-232018b7",
+  "kind": "technical",
+  "operator": "Codex",
+  "case": "A5",
+  "started_utc": "2026-12-08T16:10:07.350899+00:00",
+  "session_id": 1,
+  "fault_drops": 0,
+  "old_session_down": false,
+  "profile": "a5-single-parent",
+  "environment": {
+    "image_id": "sha256:49c19ecb30465722e5b6974d4e4a3297bee317de2320a8ee2f0007e42853ddc8",
+    "core_version": "9.2.1",
+    "java_version": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-22.04.1-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-22.04.1-Ubuntu, mixed mode, sharing)",
+    "volume": "Filesystem     1024-blocks      Used Available Capacity Mounted on\n/dev/nvme0n1p6   373783960 300878500  53871816      85% /volume",
+    "nft": "nftables v1.0.2 (Lester Gooch)",
+    "nft_readable": {
+      "nftables": [
+        {
+          "metainfo": {
+            "version": "1.0.2",
+            "release_name": "Lester Gooch",
+            "json_schema_version": 1
+          }
+        }
+      ]
+    },
+    "session_id": 1,
+    "session_file": "/volume/ott/imp026-20261208T160949Z-232018b7/cenario2.xml",
+    "inside": "/volume/ott/imp026-20261208T160949Z-232018b7"
+  },
+  "inputs": {
+    "cenario2.xml": {
+      "source": "CORE/topologies/cenario2.xml",
+      "sha256": "50bac29ed971afbf823cfc82ca7ed484f20ee73704705b7d8f7ed808856feaf8"
+    },
+    "ott-streaming.jar": {
+      "source": "experiments/construction/029-core/cache-refresh-correction-01/verify/ott-streaming.jar",
+      "sha256": "e8dcffb43be4fe5871c71149d8cfec53142a4f0de49184f9aae2405bcf0af5d5"
+    },
+    "media/a.Mjpeg": {
+      "source": "experiments/construction/025-video/test-02/media/a.Mjpeg",
+      "sha256": "ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca"
+    },
+    "media/b.Mjpeg": {
+      "source": "experiments/construction/025-video/test-02/media/b.Mjpeg",
+      "sha256": "ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f"
+    },
+    "config/BOOT.properties": {
+      "source": "experiments/scenario-2/config/BOOT.properties",
+      "sha256": "ed09e7a26c46ff5113d542346aed84a5eb708c69441934f7294417faf12a6bd4"
+    },
+    "config/C1.properties": {
+      "source": "experiments/scenario-2/config/C1.properties",
+      "sha256": "93d56f9e063c86b642b65ac2281a0f40ac8f429232b2038df2d8c24df626b97a"
+    },
+    "config/C2.properties": {
+      "source": "experiments/scenario-2/config/C2.properties",
+      "sha256": "727dd629974d9c128eb3452c787be8860278af9e2c5aa7b7270f3e0f4aebf08b"
+    },
+    "config/R1.properties": {
+      "source": "experiments/scenario-2/config/R1.properties",
+      "sha256": "a374c1c4d222d53b22bcc04e7446da0bc5878b0ea1eee13a4cfd62e1d61969ed"
+    },
+    "config/R2.properties": {
+      "source": "experiments/scenario-2/config/R2.properties",
+      "sha256": "7b304b75daff7a1f17f29fb9563aa75bcbbc4f209865623518fd75ef9105d3fe"
+    },
+    "config/R3.properties": {
+      "source": "experiments/scenario-2/config/R3.properties",
+      "sha256": "5f5ec51b72968ed456ed1fe892f2fa9efd0b833ad58ef9d883e791931d55d9a8"
+    },
+    "config/S.properties": {
+      "source": "experiments/scenario-2/config/S.properties",
+      "sha256": "593b24a9049507da5953b782b1e5f096f80c0c74d8d040933d51bfe6ddff8729"
+    },
+    "config/streams.properties": {
+      "source": "experiments/scenario-2/config/streams.properties",
+      "sha256": "ad0927839da3d4fdcdef1c30106231f09456419d22949e92f6e291a3af96d62b"
+    },
+    "config/topology.properties": {
+      "source": "experiments/scenario-2/config/a5-single-parent/topology.properties",
+      "sha256": "7196b15066caeb620eff15c89207e623c245ab1f886fee0aae7d1af7a2ad2254"
+    }
+  },
+  "namespaces": {
+    "BOOT": "net:[4026534508]",
+    "S": "net:[4026534508]",
+    "R1": "net:[4026534639]",
+    "R2": "net:[4026535936]",
+    "R3": "net:[4026535995]",
+    "C1": "net:[4026535877]",
+    "C2": "net:[4026535700]"
+  },
+  "tools_sha256": {
+    "prepare-core.py": "a3320b0e24e14a26f615c5200eafa8d630b63d84be0c7d83207c4611f30072de",
+    "a5_profile.py": "f7755df9837a80bb4bc19c2c60097009092aaaa05d7c2f9d6c1bcd9171b5e83d",
+    "d22_events.py": "ba11672191b6d18cf68937dad4a0af4084d6fc79e1ab6b564f8592479a0bcdee",
+    "test-d22.py": "f97b5e3570b84644185ae2ec7e5145162c7a9caa9a3fdbfcfb14b7886d00bf22",
+    "oracles.py": "61691da89a01b542f698fed1452b560b01a951eff6f18cfc88aa3f3970ae4a71",
+    "measure-run.py": "a28b85aab4af4342fb321a4885f1d9fc263cc46754e4e591549bd2d3276b9d03",
+    "faults.py": "108720d1234e2187786f24ea0be2a1cdac653a34fa02164ae909563fa283b90b",
+    "test-oracles.py": "64a8eadea42bdc0d8c62e146d25eb1c6f933615fe2308948f50344250eaad642",
+    "collect-d22.py": "363ef686f88d129c6c75c5cba6d715a464397e555c3bbe6b51702d9a8f947b7c",
+    "analyze-captures.py": "cf9cd30b043856c2d2822aa9659582db080235842756e91e1ed64b7f3f201e19",
+    "collect.py": "634c6373b9141661c789f91d20fd388c0bfbb04ec808d7c15d8ba396f9ae02cc"
+  },
+  "trace_before": {
+    "observed_ns": 1796746281482342708,
+    "line": "TRACE_ERROR stream=00000000-0000-4000-8000-000000000001 trace=93497ade-81e3-49c9-b03a-a38f3eed4be1 state=ERROR code=Optional[NO_ROUTE] reason=NO_ROUTE visited=[C1] elapsedNanos=5068096"
+  },
+  "pre_cut": {
+    "C1": {
+      "at_ns": 1796746281485069642,
+      "video": {
+        "phase": "PLAYING",
+        "authorityValid": true,
+        "clientDetail": "WAITING_FRAME",
+        "selection": "00000000-0000-4000-8000-000000000001",
+        "epoch": "767c1163-ce25-4d70-93f9-ed3b6b164803",
+        "admitted": "00000000-0000-4000-8000-000000000001",
+        "consumer": "173d3891-469d-4442-8e27-7afbdce1919c",
+        "grantRevision": "1",
+        "frames": 720,
+        "presented": 720,
+        "lastFrameSha256": "5b33926852ac3b391b8d05780f10e4f76572381a19629b41f7e81c6ed93794c5",
+        "refused": "0",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": true
+      },
+      "route": {
+        "origin": "S",
+        "epoch": "Optional[767c1163-ce25-4d70-93f9-ed3b6b164803]",
+        "state": "UNAVAILABLE",
+        "costMicros": "UNAVAILABLE",
+        "parent": null,
+        "paths": {}
+      },
+      "neighbors": {
+        "R2": "e18bc3f2-8182-4e87-9097-35d611f6da88"
+      },
+      "metric_fresh": false,
+      "metric_age_ns": null
+    },
+    "C2": {
+      "at_ns": 1796746281486894382,
+      "video": {
+        "phase": "PLAYING",
+        "authorityValid": true,
+        "clientDetail": "WAITING_FRAME",
+        "selection": "00000000-0000-4000-8000-000000000001",
+        "epoch": "767c1163-ce25-4d70-93f9-ed3b6b164803",
+        "admitted": "00000000-0000-4000-8000-000000000001",
+        "consumer": "4b125333-2a8e-4caf-b3e6-b0de41c2ea33",
+        "grantRevision": "4",
+        "frames": 692,
+        "presented": 692,
+        "lastFrameSha256": "5b33926852ac3b391b8d05780f10e4f76572381a19629b41f7e81c6ed93794c5",
+        "refused": "0",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": true
+      },
+      "route": {
+        "origin": "S",
+        "epoch": "Optional[767c1163-ce25-4d70-93f9-ed3b6b164803]",
+        "state": "UNAVAILABLE",
+        "costMicros": "UNAVAILABLE",
+        "parent": null,
+        "paths": {}
+      },
+      "neighbors": {
+        "R2": "73d31276-7366-45c1-a695-f8fd31d413b8",
+        "R3": "6271177d-5772-451c-8d92-cdebbfc18a08"
+      },
+      "metric_fresh": false,
+      "metric_age_ns": null
+    }
+  },
+  "epoch": "767c1163-ce25-4d70-93f9-ed3b6b164803",
+  "pre_cut_sources": {
+    "R2": 25
+  },
+  "pre_cut_ingress_window_ns": [
+    1796746278487085082,
+    1796746281487085082
+  ],
+  "parent_before": "R2",
+  "a5_tcp_before_cut": {
+    "started_ns": 1796746281553648451,
+    "observed_ns": 1796746281706975110,
+    "sessions": {
+      "C1->R2": "e18bc3f2-8182-4e87-9097-35d611f6da88",
+      "R1->R2": "355fbec6-a2a3-416d-afde-9daff864b78f",
+      "R2->C1": "ed099fad-affd-455c-9f1a-2fe6eff87125",
+      "R2->R1": "e384f354-2212-4282-9183-fd0d5a866c6e"
+    },
+    "sockets": {
+      "C1->R2": [
+        [
+          "10.0.4.20",
+          "38644",
+          "10.0.4.1",
+          "5200"
+        ]
+      ],
+      "R1->R2": [
+        [
+          "10.0.2.2",
+          "50454",
+          "10.0.4.1",
+          "5200"
+        ]
+      ],
+      "R2->C1": [
+        [
+          "10.0.4.1",
+          "5200",
+          "10.0.4.20",
+          "38644"
+        ]
+      ],
+      "R2->R1": [
+        [
+          "10.0.4.1",
+          "5200",
+          "10.0.2.2",
+          "50454"
+        ]
+      ]
+    }
+  },
+  "a5_session_events": [
+    {
+      "direction": "R1->R2",
+      "kind": "Down",
+      "connection_id": "355fbec6-a2a3-416d-afde-9daff864b78f",
+      "received_ns": 1796746284916901832,
+      "line": "EVENT node=R1 instance=9b48aa6f-798a-4c53-9c14-5b3c2259c01d NeighborDown[session=Session[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, connectionId=355fbec6-a2a3-416d-afde-9daff864b78f, endpoint=Endpoint[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, host=10.0.4.1, controlPort=5200, dataPort=5201, role=RELAY]], reason=TRANSPORT]"
+    },
+    {
+      "direction": "R2->R1",
+      "kind": "Down",
+      "connection_id": "e384f354-2212-4282-9183-fd0d5a866c6e",
+      "received_ns": 1796746284920949186,
+      "line": "EVENT node=R2 instance=668a77a4-e364-4f3e-ab89-f046ddfde65a NeighborDown[session=Session[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, connectionId=e384f354-2212-4282-9183-fd0d5a866c6e, endpoint=Endpoint[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, host=10.0.0.1, controlPort=5300, dataPort=5301, role=RELAY]], reason=TRANSPORT]"
+    },
+    {
+      "direction": "R1->R2",
+      "kind": "Up",
+      "connection_id": "7044c20f-24e0-4162-9cb4-eb70f03d4835",
+      "received_ns": 1796746285414333445,
+      "line": "EVENT node=R1 instance=9b48aa6f-798a-4c53-9c14-5b3c2259c01d NeighborUp[session=Session[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, connectionId=7044c20f-24e0-4162-9cb4-eb70f03d4835, endpoint=Endpoint[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, host=10.0.4.1, controlPort=5200, dataPort=5201, role=RELAY]]]"
+    },
+    {
+      "direction": "R2->R1",
+      "kind": "Up",
+      "connection_id": "ccaea3a7-516d-4512-9c48-8832208085d8",
+      "received_ns": 1796746285406762837,
+      "line": "EVENT node=R2 instance=668a77a4-e364-4f3e-ab89-f046ddfde65a NeighborUp[session=Session[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, connectionId=ccaea3a7-516d-4512-9c48-8832208085d8, endpoint=Endpoint[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, host=10.0.0.1, controlPort=5300, dataPort=5301, role=RELAY]]]"
+    }
+  ],
+  "event": {
+    "wall_ns": 1796746281707196207,
+    "mono_ns": 21504315030186,
+    "stage": "fault-start",
+    "case": "A5",
+    "parent": "R2",
+    "applied_ns": 1796746281779607147,
+    "applied_mono_ns": 21504387447593,
+    "stop_confirmed": false
+  },
+  "windows_ns": {
+    "baseline": [
+      1796746221449610551,
+      1796746281449610551
+    ],
+    "pre_cut": [
+      1796746278707196207,
+      1796746281707196207
+    ],
+    "fault": [
+      1796746281779638163,
+      1796746311779638163
+    ],
+    "restoration": [
+      1796746311858907274,
+      1796746341858907274
+    ]
+  },
+  "wire": {
+    "C1": {
+      "baseline": {
+        "datagrams": 4810,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R2": 600
+        },
+        "first_complete_ns": 1796746221468908000,
+        "last_complete_ns": 1796746281367787000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746221468908000
+        }
+      },
+      "pre_cut": {
+        "datagrams": 223,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R2": 30
+        },
+        "first_complete_ns": 1796746278773368000,
+        "last_complete_ns": 1796746281673202000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746278773368000
+        }
+      },
+      "fault": {
+        "datagrams": 2458,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R2": 291
+        },
+        "first_complete_ns": 1796746281872457000,
+        "last_complete_ns": 1796746311772791000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746281872457000
+        }
+      },
+      "restoration": {
+        "datagrams": 2339,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R2": 296
+        },
+        "first_complete_ns": 1796746311873991000,
+        "last_complete_ns": 1796746341369951000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746311873991000
+        }
+      }
+    },
+    "C2": {
+      "baseline": {
+        "datagrams": 5422,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R3": 224,
+          "R2": 451
+        },
+        "first_complete_ns": 1796746221468917000,
+        "last_complete_ns": 1796746281367858000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746232278425000,
+          "R3": 1796746221468917000
+        }
+      },
+      "pre_cut": {
+        "datagrams": 223,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R2": 30
+        },
+        "first_complete_ns": 1796746278773795000,
+        "last_complete_ns": 1796746281673522000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746278773795000
+        }
+      },
+      "fault": {
+        "datagrams": 2546,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R2": 16,
+          "R3": 283
+        },
+        "first_complete_ns": 1796746281872925000,
+        "last_complete_ns": 1796746311772253000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746281872925000,
+          "R3": 1796746283567994000
+        }
+      },
+      "restoration": {
+        "datagrams": 2726,
+        "duplicates": 0,
+        "incomplete": 0,
+        "frames_by_parent": {
+          "R3": 248,
+          "R2": 91
+        },
+        "first_complete_ns": 1796746311873491000,
+        "last_complete_ns": 1796746341369878000,
+        "first_complete_by_parent_ns": {
+          "R2": 1796746332377644000,
+          "R3": 1796746311873491000
+        }
+      }
+    }
+  },
+  "a5_profile_evidence": {
+    "media_routes": {
+      "R1->R2": {
+        "wall_ns": 1796746282779934702,
+        "mono_ns": 21505387766948,
+        "stage": "ip-route-lookup",
+        "source": "R1",
+        "source_ip": "10.0.0.1",
+        "target": "R2",
+        "target_ip": "10.0.4.1",
+        "observed": {
+          "wall_ns": 1796746282784757192,
+          "mono_ns": 21505392589262
+        },
+        "route": {
+          "dev": "eth2",
+          "gateway": "10.0.3.2"
+        }
+      },
+      "R2->R1": {
+        "wall_ns": 1796746282784794088,
+        "mono_ns": 21505392625356,
+        "stage": "ip-route-lookup",
+        "source": "R2",
+        "source_ip": "10.0.4.1",
+        "target": "R1",
+        "target_ip": "10.0.0.1",
+        "observed": {
+          "wall_ns": 1796746282788529860,
+          "mono_ns": 21505396361656
+        },
+        "route": {
+          "dev": "eth0",
+          "gateway": "10.0.1.1"
+        }
+      }
+    },
+    "original": {
+      "tuple": [
+        "10.0.2.2",
+        50454,
+        "10.0.4.1",
+        5200
+      ],
+      "sessions": [
+        "355fbec6-a2a3-416d-afde-9daff864b78f",
+        "e384f354-2212-4282-9183-fd0d5a866c6e"
+      ]
+    },
+    "old_down": {
+      "R1->R2": {
+        "direction": "R1->R2",
+        "kind": "Down",
+        "connection_id": "355fbec6-a2a3-416d-afde-9daff864b78f",
+        "received_ns": 1796746284916901832,
+        "line": "EVENT node=R1 instance=9b48aa6f-798a-4c53-9c14-5b3c2259c01d NeighborDown[session=Session[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, connectionId=355fbec6-a2a3-416d-afde-9daff864b78f, endpoint=Endpoint[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, host=10.0.4.1, controlPort=5200, dataPort=5201, role=RELAY]], reason=TRANSPORT]"
+      },
+      "R2->R1": {
+        "direction": "R2->R1",
+        "kind": "Down",
+        "connection_id": "e384f354-2212-4282-9183-fd0d5a866c6e",
+        "received_ns": 1796746284920949186,
+        "line": "EVENT node=R2 instance=668a77a4-e364-4f3e-ab89-f046ddfde65a NeighborDown[session=Session[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, connectionId=e384f354-2212-4282-9183-fd0d5a866c6e, endpoint=Endpoint[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, host=10.0.0.1, controlPort=5300, dataPort=5301, role=RELAY]], reason=TRANSPORT]"
+      }
+    },
+    "replacement": {
+      "tuple": [
+        "10.0.3.1",
+        53610,
+        "10.0.4.1",
+        5200
+      ],
+      "sessions": [
+        "7044c20f-24e0-4162-9cb4-eb70f03d4835",
+        "ccaea3a7-516d-4512-9c48-8832208085d8"
+      ]
+    },
+    "replacement_snapshot": {
+      "started_ns": 1796746285821587269,
+      "observed_ns": 1796746285910355260,
+      "sessions": {
+        "C1->R2": "e18bc3f2-8182-4e87-9097-35d611f6da88",
+        "R1->R2": "7044c20f-24e0-4162-9cb4-eb70f03d4835",
+        "R2->C1": "ed099fad-affd-455c-9f1a-2fe6eff87125",
+        "R2->R1": "ccaea3a7-516d-4512-9c48-8832208085d8"
+      },
+      "sockets": {
+        "C1->R2": [
+          [
+            "10.0.4.20",
+            "38644",
+            "10.0.4.1",
+            "5200"
+          ]
+        ],
+        "R1->R2": [
+          [
+            "10.0.3.1",
+            "53610",
+            "10.0.4.1",
+            "5200"
+          ]
+        ],
+        "R2->C1": [
+          [
+            "10.0.4.1",
+            "5200",
+            "10.0.4.20",
+            "38644"
+          ]
+        ],
+        "R2->R1": [
+          [
+            "10.0.4.1",
+            "5200",
+            "10.0.3.1",
+            "53610"
+          ]
+        ]
+      }
+    },
+    "new_up": {
+      "R1->R2": {
+        "direction": "R1->R2",
+        "kind": "Up",
+        "connection_id": "7044c20f-24e0-4162-9cb4-eb70f03d4835",
+        "received_ns": 1796746285414333445,
+        "line": "EVENT node=R1 instance=9b48aa6f-798a-4c53-9c14-5b3c2259c01d NeighborUp[session=Session[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, connectionId=7044c20f-24e0-4162-9cb4-eb70f03d4835, endpoint=Endpoint[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, host=10.0.4.1, controlPort=5200, dataPort=5201, role=RELAY]]]"
+      },
+      "R2->R1": {
+        "direction": "R2->R1",
+        "kind": "Up",
+        "connection_id": "ccaea3a7-516d-4512-9c48-8832208085d8",
+        "received_ns": 1796746285406762837,
+        "line": "EVENT node=R2 instance=668a77a4-e364-4f3e-ab89-f046ddfde65a NeighborUp[session=Session[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, connectionId=ccaea3a7-516d-4512-9c48-8832208085d8, endpoint=Endpoint[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, host=10.0.0.1, controlPort=5300, dataPort=5301, role=RELAY]]]"
+      }
+    },
+    "control_routes": {
+      "R1->R2": {
+        "wall_ns": 1796746281852934797,
+        "mono_ns": 21504460766498,
+        "stage": "ip-route-lookup",
+        "source": "R1",
+        "source_ip": "10.0.3.1",
+        "target": "R2",
+        "target_ip": "10.0.4.1",
+        "observed": {
+          "wall_ns": 1796746281870797428,
+          "mono_ns": 21504478630544
+        },
+        "route": {
+          "dev": "eth2",
+          "gateway": "10.0.3.2"
+        }
+      },
+      "R2->R1": {
+        "wall_ns": 1796746281870886037,
+        "mono_ns": 21504478717745,
+        "stage": "ip-route-lookup",
+        "source": "R2",
+        "source_ip": "10.0.4.1",
+        "target": "R1",
+        "target_ip": "10.0.3.1",
+        "observed": {
+          "wall_ns": 1796746281888236181,
+          "mono_ns": 21504496068214
+        },
+        "route": {
+          "dev": "eth0",
+          "gateway": "10.0.1.1"
+        }
+      }
+    },
+    "handshake": {
+      "syn": [
+        [
+          [
+            "10.0.3.1",
+            53610,
+            "10.0.4.1",
+            5200
+          ],
+          1466459414,
+          0,
+          2,
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        1796746285399039000,
+        1796746285399052000
+      ],
+      "syn_ack": [
+        [
+          [
+            "10.0.4.1",
+            5200,
+            "10.0.3.1",
+            53610
+          ],
+          3658587925,
+          1466459415,
+          18,
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        1796746285399092000,
+        1796746285399098000
+      ],
+      "ack": [
+        [
+          [
+            "10.0.3.1",
+            53610,
+            "10.0.4.1",
+            5200
+          ],
+          1466459415,
+          3658587926,
+          16,
+          0,
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        1796746285399127000,
+        1796746285399129000
+      ],
+      "complete_ns": 1796746285399129000
+    },
+    "kind": "IP_CHANGE_AND_RECONFIRMED_OVERLAY",
+    "frame_after_ns": 1796746285910359524,
+    "last_pre_cut_frame_sequence": 722,
+    "epoch": "767c1163-ce25-4d70-93f9-ed3b6b164803",
+    "session_events": [
+      {
+        "direction": "R1->R2",
+        "kind": "Down",
+        "connection_id": "355fbec6-a2a3-416d-afde-9daff864b78f",
+        "received_ns": 1796746284916901832,
+        "line": "EVENT node=R1 instance=9b48aa6f-798a-4c53-9c14-5b3c2259c01d NeighborDown[session=Session[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, connectionId=355fbec6-a2a3-416d-afde-9daff864b78f, endpoint=Endpoint[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, host=10.0.4.1, controlPort=5200, dataPort=5201, role=RELAY]], reason=TRANSPORT]"
+      },
+      {
+        "direction": "R2->R1",
+        "kind": "Down",
+        "connection_id": "e384f354-2212-4282-9183-fd0d5a866c6e",
+        "received_ns": 1796746284920949186,
+        "line": "EVENT node=R2 instance=668a77a4-e364-4f3e-ab89-f046ddfde65a NeighborDown[session=Session[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, connectionId=e384f354-2212-4282-9183-fd0d5a866c6e, endpoint=Endpoint[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, host=10.0.0.1, controlPort=5300, dataPort=5301, role=RELAY]], reason=TRANSPORT]"
+      },
+      {
+        "direction": "R1->R2",
+        "kind": "Up",
+        "connection_id": "7044c20f-24e0-4162-9cb4-eb70f03d4835",
+        "received_ns": 1796746285414333445,
+        "line": "EVENT node=R1 instance=9b48aa6f-798a-4c53-9c14-5b3c2259c01d NeighborUp[session=Session[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, connectionId=7044c20f-24e0-4162-9cb4-eb70f03d4835, endpoint=Endpoint[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, host=10.0.4.1, controlPort=5200, dataPort=5201, role=RELAY]]]"
+      },
+      {
+        "direction": "R2->R1",
+        "kind": "Up",
+        "connection_id": "ccaea3a7-516d-4512-9c48-8832208085d8",
+        "received_ns": 1796746285406762837,
+        "line": "EVENT node=R2 instance=668a77a4-e364-4f3e-ab89-f046ddfde65a NeighborUp[session=Session[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, connectionId=ccaea3a7-516d-4512-9c48-8832208085d8, endpoint=Endpoint[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, host=10.0.0.1, controlPort=5300, dataPort=5301, role=RELAY]]]"
+      }
+    ],
+    "neighbor_down": {
+      "C1->R2": [],
+      "R1->R2": [
+        "EVENT node=R1 instance=9b48aa6f-798a-4c53-9c14-5b3c2259c01d NeighborDown[session=Session[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, connectionId=355fbec6-a2a3-416d-afde-9daff864b78f, endpoint=Endpoint[nodeId=R2, instanceId=668a77a4-e364-4f3e-ab89-f046ddfde65a, host=10.0.4.1, controlPort=5200, dataPort=5201, role=RELAY]], reason=TRANSPORT]"
+      ],
+      "R2->C1": [],
+      "R2->R1": [
+        "EVENT node=R2 instance=668a77a4-e364-4f3e-ab89-f046ddfde65a NeighborDown[session=Session[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, connectionId=e384f354-2212-4282-9183-fd0d5a866c6e, endpoint=Endpoint[nodeId=R1, instanceId=9b48aa6f-798a-4c53-9c14-5b3c2259c01d, host=10.0.0.1, controlPort=5300, dataPort=5301, role=RELAY]], reason=TRANSPORT]"
+      ]
+    },
+    "clock_offset_span_ns": 4264,
+    "c1_access_snapshot_count": 30,
+    "c1_access_unchanged_samples": 30,
+    "frame_path": {
+      "epoch": "767c1163-ce25-4d70-93f9-ed3b6b164803",
+      "sequence": 868,
+      "fragment_count": 11,
+      "fragments": [
+        {
+          "index": 0,
+          "sha256": "db3d3b0592f5b16941c14a5d35276780b9dcb9047b30b8719eb4758ce46d4c41",
+          "timestamps_ns": [
+            1796746296268745000,
+            1796746296268758000,
+            1796746296269205000
+          ]
+        },
+        {
+          "index": 1,
+          "sha256": "214fcd0781a507221dc14b2f606a57c411eeb2f9d8839b20c608f1454c5328f1",
+          "timestamps_ns": [
+            1796746296268841000,
+            1796746296268846000,
+            1796746296269252000
+          ]
+        },
+        {
+          "index": 2,
+          "sha256": "62f0670b9b50f76b49cabf31a1130783c3cd27896a093c622a45b3c6bfe36510",
+          "timestamps_ns": [
+            1796746296268905000,
+            1796746296268909000,
+            1796746296269275000
+          ]
+        },
+        {
+          "index": 3,
+          "sha256": "cdd8253298861bf983e0b4ac07d869aebf4f92fac399093168c5c77430c48e56",
+          "timestamps_ns": [
+            1796746296268958000,
+            1796746296268962000,
+            1796746296269298000
+          ]
+        },
+        {
+          "index": 4,
+          "sha256": "6cbb92e501f0b8ea18f9804a9ff29c1b1af1f9fee71ce8987bb2c8c25cbaba89",
+          "timestamps_ns": [
+            1796746296269012000,
+            1796746296269016000,
+            1796746296269350000
+          ]
+        },
+        {
+          "index": 5,
+          "sha256": "278f073a4d7e0c7d4f77c0ffbc1c8719806f653bc5c45923bf53301c43d29ae9",
+          "timestamps_ns": [
+            1796746296269063000,
+            1796746296269066000,
+            1796746296269391000
+          ]
+        },
+        {
+          "index": 6,
+          "sha256": "475e2134109cf5c39a7a586f28270f0c5dcf07447886c34977531f31b41510e8",
+          "timestamps_ns": [
+            1796746296269114000,
+            1796746296269117000,
+            1796746296269427000
+          ]
+        },
+        {
+          "index": 7,
+          "sha256": "2d3ae16a4714472d2f018fb6a383945f55b58abf376da74a2a60d55875e9a948",
+          "timestamps_ns": [
+            1796746296269150000,
+            1796746296269153000,
+            1796746296269464000
+          ]
+        },
+        {
+          "index": 8,
+          "sha256": "91cde59a7388432b8b21f9b0b5e8514c4220fbd6a2989e667d7fd6b15a9e9dcf",
+          "timestamps_ns": [
+            1796746296269188000,
+            1796746296269192000,
+            1796746296269503000
+          ]
+        },
+        {
+          "index": 9,
+          "sha256": "3fedc878ad32891a58f58cd81646abefeed39c3833cbe59199d204b046da7a4b",
+          "timestamps_ns": [
+            1796746296269275000,
+            1796746296269279000,
+            1796746296269544000
+          ]
+        },
+        {
+          "index": 10,
+          "sha256": "32b7b9c5b697f9dc46ba36c41dd0394f8f8556c1d8b3acd4c53f9d984d4ecb3b",
+          "timestamps_ns": [
+            1796746296269303000,
+            1796746296269306000,
+            1796746296269582000
+          ]
+        }
+      ],
+      "complete_ns": 1796746296269582000
+    },
+    "presentation_after_frame": {
+      "at_ns": 1796746296865123890,
+      "video": {
+        "phase": "PLAYING",
+        "authorityValid": true,
+        "clientDetail": "WAITING_FRAME",
+        "selection": "00000000-0000-4000-8000-000000000001",
+        "epoch": "767c1163-ce25-4d70-93f9-ed3b6b164803",
+        "admitted": "00000000-0000-4000-8000-000000000001",
+        "consumer": "173d3891-469d-4442-8e27-7afbdce1919c",
+        "grantRevision": "3",
+        "frames": 863,
+        "presented": 863,
+        "lastFrameSha256": "ce6135baf940cc45b74203a7c141191f411a1536fcf66b3c8d01381aab400775",
+        "refused": "0",
+        "queued": "0",
+        "workerTerminated": "false",
+        "coordinatorTerminated": "false",
+        "graphical": true
+      },
+      "route": {
+        "origin": "S",
+        "epoch": "Optional[767c1163-ce25-4d70-93f9-ed3b6b164803]",
+        "state": "INACTIVE",
+        "costMicros": "7292",
+        "parent": "R2",
+        "paths": {
+          "R2": [
+            "S",
+            "R1",
+            "R2",
+            "C1"
+          ]
+        }
+      },
+      "neighbors": {
+        "R2": "e18bc3f2-8182-4e87-9097-35d611f6da88"
+      },
+      "metric_fresh": false,
+      "metric_age_ns": null
+    },
+    "errors": []
+  },
+  "classification": "IP_CHANGE_AND_RECONFIRMED_OVERLAY",
+  "presented_deltas_in_fault_window": {
+    "C1": 284,
+    "C2": 292
+  },
+  "restoration_observed": {
+    "C1": {
+      "phase": "PLAYING",
+      "authority_valid": true,
+      "neighbors": {
+        "R2": "e18bc3f2-8182-4e87-9097-35d611f6da88"
+      },
+      "presentation_advanced": true
+    },
+    "C2": {
+      "phase": "PLAYING",
+      "authority_valid": true,
+      "neighbors": {
+        "R2": "73d31276-7366-45c1-a695-f8fd31d413b8",
+        "R3": "6271177d-5772-451c-8d92-cdebbfc18a08"
+      },
+      "presentation_advanced": true
+    }
+  },
+  "presentation_after_ns": 1796746281904076463,
+  "presentation_elapsed_after_fault_ms": {
+    "lower": 0,
+    "upper": 196.880256
+  },
+  "complete_frame_reception_gap_ms": 199.255,
+  "errors": [],
+  "status": "PASS"
+}

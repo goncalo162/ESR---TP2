@@ -99,3 +99,83 @@ Luis confirmou o parecer final de Denji. A versão `94f2b52` foi integrada
 em `main` local e os hashes conferiram. IMP-025 e TASK-025 ficam DONE.
 A unidade permanece em curso e o 015-core continua planeado.
 [Fecho](../../../../bolts/029-core/closure-walkthrough.md)
+
+## 2026-12-08T00:37:14Z — Plan do 015-core / IMP-026
+
+Luis selecionou o 015-core. O Plan define os ensaios técnicos V-026-A,
+o mapeamento no cenário 2 e a preparação do volume e do JDK gráfico.
+A extensão V-035 continua sujeita a aprovação separada. Implement e as
+execuções CORE aguardam revisão do Plan.
+[Plan](../../../../bolts/015-core/implementation-plan.md)
+
+## 2026-12-08T10:19:03Z — Implement de V-026-A para revisão
+
+Luis aprovou o Plan e as três repetições por condição. Perfis e coletor
+A1–A6 preparados. Preflight real confirmou 26 percursos, o volume e
+o JDK21 gráfico. O ensaio de fumo A6 passou, com negativos preservados.
+V-026-A consolidado, G-CORE, manual, revisão de Waheed e integração
+permanecem pendentes. A extensão V-035/D22 fica em proposta separada.
+[Implement](../../../../bolts/015-core/implementation-walkthrough.md)
+
+## 2026-12-08T10:39:08Z — Implement de A1–A6 aceite e extensão V-035/D22 para revisão
+
+Luis aprovou Implement de A1–A6 e o âmbito da extensão. O perfil e
+o coletor separados foram preparados e o preflight real passou. A série
+completa e o manual aguardam a etapa Test. G-CORE, revisão de Waheed e
+integração precedem o fecho.
+[Implement](../../../../bolts/015-core/implementation-walkthrough.md)
+
+## 2026-12-08T11:30Z — Série técnica de Test de IMP-026 executada
+
+Luis aprovou Implement, incluindo D22, e abriu Test. A série em CORE real
+usou o JAR aprovado. A1–A6 tiveram 5 PASS, 5 FAIL e 8 INCONCLUSIVE.
+D22 passou 3/3 e cada etapa tem prova separada. As 21 sessões fecharam
+com confirmação. O manual pessoal está preparado. V-026-A, Test, G-CORE,
+Waheed e integração continuam pendentes.
+[Relatório de Test](../../../../bolts/015-core/test-walkthrough.md)
+
+## 2026-12-08T11:42Z — D22 aprovado tecnicamente e A2 revisto
+
+Luis confirmou D22 (3/3). A leitura de `ss` foi corrigida com os dois
+originais IPv4 mapeados. A primeira repetição revista de A2 foi inconclusiva
+antes do corte e a segunda passou com corte efetivo e a sessão alternativa
+intacta. A5 tem observações IP e overlay datadas separadamente. Luis fará
+o manual completo depois da nova evidência técnica restante. Test continua
+pendente. [Revisão por caso](../../../../../experiments/construction/015-core/test-a2-01/follow-up.md)
+
+## 2026-12-08T15:27Z — Série complementar de Test de IMP-026
+
+Luis aceitou a primeira repetição válida de A2. Duas repetições adicionais
+com corte efetivo passaram e completaram 3/3. A1 ficou em 3/3 e A3, A4
+e A6 em 2/3. A5 validou a recolha em CORE e manteve `FAIL`. Oito fechos
+confirmados, incluindo o de A6 observado na continuação. O bolt fica
+em Test com o manual, V-026-A, G-CORE, Waheed e integração pendentes.
+[Matriz consolidada](../../../../../experiments/construction/015-core/test-follow-up-01/matrix.json)
+
+## 2026-12-08T15:41Z — Repetições em falta de A3, A4 e A6
+
+Luis aceitou A1, A2 e D22 como 3/3. A3, A4 e A6 chegaram a 3/3 técnico
+e a tentativa inconclusiva de A3 ficou preservada. Quatro fechos
+confirmados. A5 aguarda aprovação da proposta de perfil com um relay de
+vídeo e caminho IP alternativo. V-026-A, Test, o manual, G-CORE, Waheed
+e integração continuam pendentes.
+[Matriz atual](../../../../../experiments/construction/015-core/test-completion-01/matrix.json) · [Proposta A5](../../../../../experiments/construction/015-core/test-completion-01/a5-profile-proposal.md)
+
+## 2026-12-08T15:54:53Z — Perfil isolado de A5 executado
+
+Luis aceitou A3, A4 e A6 como 3/3. O perfil A5 aprovado teve três
+cortes físicos em sessões CORE novas e os fechos conferiram. Os três
+casos preservaram C1↔R2, observaram os dois percursos IP alternativos
+e receberam frames novos de R2. R1↔R2 reconectou com outro tuplo. O
+oráculo manteve FAIL por falta de prova da ordem. IMP-026 permanece em
+Test. V-026-A, manual, G-CORE, Waheed e integração ficam pendentes.
+[A5](../../../../../experiments/construction/015-core/test-a5-profile-01/report.md)
+
+## 2026-12-08T16:18:12Z — Oráculo A5 revisto e V-026-A consolidado tecnicamente
+
+Luis aprovou os quatro auxiliares da revisão A5. Passaram os controlos
+offline e as três repetições CORE, todas na classe de reconvergência IP
+seguida de reconexão R1↔R2. Os três fechos conferiram e o histórico ficou
+preservado. O manual pessoal precede a aprovação de Test. G-CORE, Waheed
+e integração mantêm-se pendentes.
+[Prova A5 revista](../../../../../experiments/construction/015-core/test-a5-oracle-01/report.md)

@@ -262,6 +262,8 @@ V-026: três repetições por condição; medir fim do vídeo antes e primeiro f
 
 Responsável: [TASK-026](tasks/PHASE-06/TASK-026.md). Requisitos: RF-006, RF-009, RF-014, RNF-003, RC-001, RP-005. Estado: NÃO EXECUTADO.
 
+V-026-A inclui o subensaio técnico [V-035/D22 no CORE](../experiments/scenario-2/failures/d22.md) com IMP-036 integrado. Três repetições independentes comprovam aprendizagem após a primeira morte e antes da segunda, reparação em isolamento e retoma do vídeo. A evidência deste subensaio fica separada de A1–A6 e da apresentação.
+
 ### V-027 — Validar cenário complexo com duas origens e cinco clientes
 
 V-027: quatro conteúdos identificáveis são recebidos de duas origens; cinco clientes funcionam dentro da capacidade configurada; falhas de uma origem não corrompem a outra; partilha no tronco tem evidência.
