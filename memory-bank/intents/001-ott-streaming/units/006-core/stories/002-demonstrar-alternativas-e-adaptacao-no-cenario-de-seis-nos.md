@@ -2,7 +2,7 @@
 id: "002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos"
 unit: "006-core"
 intent: "001-ott-streaming"
-status: "planned"
+status: "complete"
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-026"]
@@ -22,10 +22,10 @@ A tarefa normativa é [IMP-026](../../../../../../add.md#imp-026); o bolt só or
 
 ## Critérios de aceitação
 
-- [ ] Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.
-- [ ] Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.
-- [ ] Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.
-- [ ] Subensaio V-035/D22 no CORE prova aprendizagem nos dois extremos antes da segunda morte, uma ligação direta em isolamento e retoma do vídeo com a mesma intenção e época.
+- [x] Morte de processo e quebra TCP recuperam por alternativa até à mesma origem, quando existe; partição fica UNAVAILABLE.
+- [x] Bloqueio apenas UDP com sondas TCP saudáveis é registado como limitação, sem exigir recuperação ou troca de parent.
+- [x] Ensaios têm deadline e cronologia; recuperação IP é distinguida da recuperação aplicacional.
+- [x] Subensaio V-035/D22 no CORE prova aprendizagem nos dois extremos antes da segunda morte, uma ligação direta em isolamento e retoma do vídeo com a mesma intenção e época.
 
 ## Testes
 
@@ -37,3 +37,6 @@ A tarefa normativa é [IMP-026](../../../../../../add.md#imp-026); o bolt só or
 - Bolts anteriores: 028-video, 029-core.
 - Responsável de origem: Fillmore; revisor: Waheed.
 - Gates: G-CORE.
+
+V-026-A e G-CORE aprovados. Parecer final de Waheed confirmado por Luis e
+versão integrada em `main` local. [Fecho](../../../../../bolts/015-core/closure-walkthrough.md)

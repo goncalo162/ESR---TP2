@@ -149,3 +149,8 @@ CORE na classe de reconvergência IP seguida de reconexão R1↔R2.
 V-026-A está tecnicamente consolidado, com Test ainda em curso.
 O manual pessoal, G-CORE, Waheed e integração ficam pendentes.
 [Prova A5 revista](../../../experiments/construction/015-core/test-a5-oracle-01/report.md)
+
+A parte A está DONE com Test, G-CORE, parecer final de Waheed e integração
+local. Luis dispensou a repetição manual completa. TASK-026 permanece em
+curso até à parte B, V-026-B, no 030-core.
+[Fecho da parte A](../../../memory-bank/bolts/015-core/closure-walkthrough.md)

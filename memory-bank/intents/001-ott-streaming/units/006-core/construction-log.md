@@ -179,3 +179,11 @@ seguida de reconexão R1↔R2. Os três fechos conferiram e o histórico ficou
 preservado. O manual pessoal precede a aprovação de Test. G-CORE, Waheed
 e integração mantêm-se pendentes.
 [Prova A5 revista](../../../../../experiments/construction/015-core/test-a5-oracle-01/report.md)
+
+## 2026-12-08T16:29:55Z — Fecho de IMP-026 e 015-core
+
+Luis aprovou Test e G-CORE, dispensou o manual completo e confirmou o
+parecer final de Waheed. O commit revisto foi integrado em `main` local
+com os hashes conferidos. IMP-026 está DONE. A TASK-026 segue em curso
+até V-026-B no 030-core.
+[Fecho](../../../../bolts/015-core/closure-walkthrough.md)

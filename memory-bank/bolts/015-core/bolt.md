@@ -3,13 +3,13 @@ id: "015-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos"]
 created: "2026-11-02T15:02:08Z"
-updated: "2026-12-08T16:27:39Z"
+updated: "2026-12-08T16:29:55Z"
 started: "2026-12-08T00:37:14Z"
-completed: null
-current_stage: "test"
+completed: "2026-12-08T16:29:55Z"
+current_stage: null
 stages_completed: [{"name":"plan","completed":"2026-12-08T00:44:31Z","artifact":"implementation-plan.md"},{"name":"implement","completed":"2026-12-08T10:42:08Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-08T16:26:30Z","artifact":"test-walkthrough.md"}]
 requires_bolts: ["028-video", "029-core", "036-overlay"]
 enables_bolts: ["030-core"]
@@ -41,7 +41,7 @@ Ler [IMP-026](../../../add.md#imp-026) e as ADR aí indicadas antes de qualquer 
 
 ## História, dependências e gates
 
-- [ ] [002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos](../../intents/001-ott-streaming/units/006-core/stories/002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos.md).
+- [x] [002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos](../../intents/001-ott-streaming/units/006-core/stories/002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos.md).
 - Dependências: [028-video](../028-video/bolt.md), [029-core](../029-core/bolt.md) e [036-overlay](../036-overlay/bolt.md), integrado para o subensaio V-035/D22.
 - Unidade: [006-core](../../intents/001-ott-streaming/units/006-core/unit-brief.md).
 - Gates: G-CORE.
@@ -205,3 +205,9 @@ G-CORE, Waheed e integração pendentes.
 Luis aprovou Test e G-CORE, dispensou a repetição manual completa e
 confirmou o parecer favorável de Waheed. A integração da versão revista
 precede o registo de fecho. [Aprovações e arquivo](../../../experiments/construction/015-core/test-approval-01/README.md)
+
+## Fecho
+
+A versão revista foi integrada em `main` local, com os hashes conferidos.
+IMP-026 fica DONE e o bolt fica `complete`. TASK-026 aguarda a parte B
+no 030-core. [Relatório de fecho](closure-walkthrough.md)

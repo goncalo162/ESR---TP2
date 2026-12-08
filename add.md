@@ -1726,6 +1726,8 @@ D22 aprovado tecnicamente (3/3). [Prova de Test](memory-bank/bolts/015-core/test
 Test, G-CORE e revisão final confirmados. Luis dispensou a repetição manual
 completa. [Aprovação e arquivo](experiments/construction/015-core/test-approval-01/README.md)
 
+- **Estado de execução:** DONE após Test, aprovação de G-CORE, parecer de Waheed e integração local. [Evidência](memory-bank/bolts/015-core/closure-walkthrough.md).
+
 <a id="imp-027"></a>
 ### IMP-027 — Medir adaptação por RTT e estabilidade
 

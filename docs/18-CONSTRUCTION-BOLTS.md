@@ -1,5 +1,12 @@
 # Bolts Construction alinhados com o ADD
 
+## IMP-026 e 015-core — DONE (2026-12-08T16:29:55Z)
+
+Test, G-CORE e parecer final de Waheed confirmados. A versão `1889f286`
+foi integrada em `main` local. O estado atual tem 29 bolts completos e
+7 planeados. A TASK-026 fica em curso até V-026-B no 030-core.
+[Relatório de fecho](../memory-bank/bolts/015-core/closure-walkthrough.md)
+
 ## IMP-036 e TASK-035 — DONE (2026-12-03T16:13:38Z)
 
 O utilizador confirmou a validação final do pacote e autorizou o fecho.

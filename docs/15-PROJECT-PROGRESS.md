@@ -1,5 +1,13 @@
 # Progresso do projeto
 
+## IMP-026 / 015-core — DONE
+
+V-026-A consolidado e Test aprovado. Luis aprovou G-CORE, dispensou a
+repetição manual completa e confirmou o parecer favorável de Waheed.
+A versão `1889f286` foi integrada em `main` local com hashes verificados.
+A TASK-026 continua em curso até V-026-B no 030-core.
+[Fecho](../memory-bank/bolts/015-core/closure-walkthrough.md)
+
 ## IMP-026 / 015-core — V-026-A tecnicamente consolidado
 
 Os controlos offline passaram e as três repetições A5 com o oráculo
@@ -1146,7 +1154,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-023](tasks/PHASE-05/TASK-023.md) | Apresentar catálogo e vídeo numa janela Swing | TASK-012, TASK-022 | TODO | V-023: NÃO EXECUTADO |
 | [TASK-024](tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | DONE | V-024/Test global aprovado; I23/G-GUI 9/9; 1721/0/0/0, 33 XML; Waheed; integrada localmente em main 2867c0d |
 | [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | DONE | V-025-A e V-025-B aprovados, parecer final de Denji e [integração local](../memory-bank/bolts/029-core/closure-walkthrough.md). |
-| [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | Implement de A1–A6 aprovado. Extensão V-035/D22 para revisão. Série completa, manual e G-CORE pendentes. |
+| [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | V-026-A e 015-core concluídos. V-026-B no 030-core pendente. |
 | [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | TODO | V-027: NÃO EXECUTADO |
 | [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | TODO | V-028: NÃO EXECUTADO |
 | [TASK-029](tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | TODO | V-029: NÃO EXECUTADO |

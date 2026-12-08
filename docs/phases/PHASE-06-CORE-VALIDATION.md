@@ -21,7 +21,7 @@ RF-006, RF-007, RF-008, RF-009, RF-011, RF-012, RF-013, RF-014, RNF-001, RNF-002
 | Tarefa | Objetivo concreto | Dependências | Validação | Estado |
 |---|---|---|---|---|
 | [TASK-025](../tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | V-025 | DONE — V-025-A e V-025-B aprovados, revisão e [integração local](../../memory-bank/bolts/029-core/closure-walkthrough.md). |
-| [TASK-026](../tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | V-026 | IN PROGRESS — [Implement de V-026-A](../../memory-bank/bolts/015-core/implementation-walkthrough.md) para revisão. |
+| [TASK-026](../tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | V-026 | IN PROGRESS — [V-026-A concluído](../../memory-bank/bolts/015-core/closure-walkthrough.md). V-026-B pendente no 030-core. |
 | [TASK-027](../tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | V-027 | TODO |
 | [TASK-028](../tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | V-028 | TODO |
 
