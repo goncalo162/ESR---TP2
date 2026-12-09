@@ -274,7 +274,7 @@ Responsável: [TASK-027](tasks/PHASE-06/TASK-027.md). Requisitos: RF-007, RF-012
 
 V-028: auditoria cruzada entre capturas, contadores e eventos de rota; tabela reproduzível de condições/resultados; análise distingue perda de datagrama, frame incompleto e frame não mostrado.
 
-Responsável: [TASK-028](tasks/PHASE-06/TASK-028.md). Requisitos: RF-008, RF-011, RNF-001, RNF-002, RNF-005, RC-001, RP-008. Estado: NÃO EXECUTADO.
+Responsável: [TASK-028](tasks/PHASE-06/TASK-028.md). Requisitos: RF-008, RF-011, RNF-001, RNF-002, RNF-005, RC-001, RP-008. Estado: EXECUTADA E APROVADA (IMP-029/031-core, 2026-12-09): 6/6 oráculos PASS, 8/8 testes offline PASS, 55072 linhas consolidadas. [Evidência](../memory-bank/bolts/031-core/test-walkthrough.md).
 
 ### V-029 — Escrever artigo com protocolos e avaliação crítica
 

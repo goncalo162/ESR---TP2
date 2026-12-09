@@ -3,14 +3,14 @@ id: "031-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "planned"
+status: "in-progress"
 stories: ["004-recolher-metricas-e-avaliar-resultados-e-limites"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-11-02T15:36:48Z"
-started: null
+updated: "2026-12-09T11:30:00Z"
+started: "2026-12-09T10:00:00Z"
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: "test"
+stages_completed: ["plan", "implement", "test"]
 requires_bolts: ["016-core", "028-video"]
 enables_bolts: ["017-entrega", "018-entrega", "032-entrega", "033-entrega"]
 requires_units: ["005-video"]
@@ -48,18 +48,18 @@ Ler [IMP-029](../../../add.md#imp-029) e as ADR aí indicadas antes de qualquer 
 
 ## Etapas e validação
 
-1. [ ] **plan** → `implementation-plan.md`; validar a etapa contra IMP-029 e as ADR do ADD.
-2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-029 e as ADR do ADD.
-3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-029 e as ADR do ADD.
+1. [x] **plan** → `implementation-plan.md`; validar a etapa contra IMP-029 e as ADR do ADD.
+2. [x] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-029 e as ADR do ADD.
+3. [x] **test** → `test-walkthrough.md`; validar a etapa contra IMP-029 e as ADR do ADD.
 
 Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.
 
 ## Critérios de aceitação
 
-- [ ] Resultados são reais, datados e repetíveis.
-- [ ] Critérios de eficiência e adaptação têm evidência.
-- [ ] Limitações e desvios de metas estão documentados.
-- [ ] Validação V-028 executada e evidência ligada no progresso.
+- [x] Resultados são reais, datados e repetíveis.
+- [x] Critérios de eficiência e adaptação têm evidência.
+- [x] Limitações e desvios de metas estão documentados.
+- [x] Validação V-028 executada e evidência ligada no progresso.
 
 ## Evidência e fecho
 
