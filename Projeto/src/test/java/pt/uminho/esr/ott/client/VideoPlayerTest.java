@@ -1,7 +1,11 @@
 package pt.uminho.esr.ott.client;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.awt.Window;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.time.Duration;
@@ -17,6 +21,9 @@ import javax.imageio.ImageReader;
 import javax.imageio.ImageTypeSpecifier;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.stream.ImageInputStream;
+import javax.swing.ComboBoxModel;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import pt.uminho.esr.ott.client.StreamingClient.*;
@@ -244,6 +251,129 @@ final class VideoPlayerTest
         IllegalStateException failure = assertThrows(IllegalStateException.class,
                 () -> VideoPlayer.openOnEdt(StreamingClient.unwired(), Duration.ofSeconds(1)));
         assertTrue(failure.getMessage().contains(GraphicsEnvironment.isHeadless() ? "GUI_UNAVAILABLE" : "EDT"));
+    }
+
+
+    @Test
+    void catalogRefreshKeepsSelectionAndControlsDuringPlayback() throws Exception
+    {
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Swing window requires a graphical display");
+        var playerRef = new AtomicReference<VideoPlayer>();
+        var control = new Control();
+        var playback = new AtomicReference<Context>();
+        var windowRef = new AtomicReference<Window>();
+        var stopPosition = new AtomicReference<java.awt.Point>();
+        var model = new AtomicReference<ComboBoxModel<?>>();
+        var selected = new AtomicReference<Object>();
+        SwingUtilities.invokeAndWait(() ->
+        {
+            var existing = Set.of(Window.getWindows());
+            var player = VideoPlayer.openOnEdt(control, Duration.ofSeconds(2), CatalogPolicy.TRUST_CONFIRMED_CONTEXT);
+            playerRef.set(player);
+            windowRef.set(Arrays.stream(Window.getWindows())
+                    .filter(window -> window.isShowing() && !existing.contains(window)).findFirst().orElseThrow());
+            player.client().publishCatalog(0, catalog(true));
+        });
+        var player = playerRef.get();
+        var window = windowRef.get();
+        try
+        {
+            SwingUtilities.invokeAndWait(() ->
+            {
+                var combo = component(window, JComboBox.class, null).orElseThrow();
+                var play = component(window, JButton.class, "Play").orElseThrow();
+                var stop = component(window, JButton.class, "Stop").orElseThrow();
+                stopPosition.set(SwingUtilities.convertPoint(stop, 0, 0, window));
+                combo.setSelectedIndex(1);
+                selected.set(combo.getSelectedItem());
+                model.set(combo.getModel());
+                play.doClick(0);
+                assertEquals(B, control.calls.getFirst().selection().streamId());
+                control.reply(0, ReplyKind.ADMITTED);
+                playback.set(player.client().confirm(player.client().snapshot().admitted().orElseThrow(), 0, EPOCH)
+                        .orElseThrow());
+                var entries = new LinkedHashMap<>(catalog(true).entries());
+                var row = entries.get(B);
+                entries.put(B, new StreamCatalog.Entry(row.info(), row.state(), Optional.of(new RouteMetric(450, 1)),
+                        Optional.empty(), true, OptionalLong.empty()));
+                player.client().publishCatalog(1, new StreamCatalog.Snapshot(0, entries));
+            });
+            assertTrue(player.client().offer(playback.get(), frame(B, EPOCH, 0, RGB)));
+            awaitPresented(player.client(), 1);
+            SwingUtilities.invokeAndWait(() ->
+            {
+                var combo = component(window, JComboBox.class, null).orElseThrow();
+                assertSame(model.get(), combo.getModel(), "RTT alone must not replace the combo box model");
+                assertSame(selected.get(), combo.getSelectedItem());
+                player.client().publishCatalog(2, new StreamCatalog.Snapshot(0, Map.of()));
+            });
+            SwingUtilities.invokeAndWait(() ->
+            {
+                var combo = component(window, JComboBox.class, null).orElseThrow();
+                var play = component(window, JButton.class, "Play").orElseThrow();
+                var stop = component(window, JButton.class, "Stop").orElseThrow();
+                assertNotNull(combo.getSelectedItem(), "A withdrawn row must keep its identity in the chooser");
+                assertFalse(play.isEnabled());
+                assertTrue(stop.isEnabled());
+                assertEquals(stopPosition.get(), SwingUtilities.convertPoint(stop, 0, 0, window));
+                assertEquals(B, player.client().snapshot().admitted().orElseThrow().streamId());
+                assertEquals(Phase.PLAYING, player.client().snapshot().phase());
+            });
+            assertTrue(player.client().offer(playback.get(), frame(B, EPOCH, 1, GRAY)));
+            awaitPresented(player.client(), 2);
+            player.client().publishCatalog(3, catalog(true));
+            SwingUtilities.invokeAndWait(() ->
+            {
+                var combo = component(window, JComboBox.class, null).orElseThrow();
+                var play = component(window, JButton.class, "Play").orElseThrow();
+                var stop = component(window, JButton.class, "Stop").orElseThrow();
+                assertEquals(selected.get(), combo.getSelectedItem());
+                assertFalse(play.isEnabled(), "Play for the active selection remains disabled");
+                assertTrue(stop.isEnabled());
+                assertEquals(stopPosition.get(), SwingUtilities.convertPoint(stop, 0, 0, window));
+                assertTrue(stop.getWidth() > 0 && stopPosition.get().x + stop.getWidth() <= window.getWidth());
+                assertEquals(1, control.calls.size());
+                combo.setSelectedIndex(0);
+                assertTrue(play.isEnabled(), "A different available stream can still be selected");
+            });
+        }
+        finally
+        {
+            SwingUtilities.invokeAndWait(() ->
+            {
+                player.close();
+                if(control.calls.size() > 1)
+                    control.reply(1, ReplyKind.RELEASED);
+                player.client().controlStopped();
+            });
+            assertTrue(player.awaitTermination(Duration.ofSeconds(2)));
+        }
+    }
+
+
+    private static void awaitPresented(StreamingClient client, long count) throws InterruptedException
+    {
+        long start = System.nanoTime();
+        while(client.snapshot().presented() < count && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(2))
+            Thread.sleep(10);
+        assertEquals(count, client.snapshot().presented());
+    }
+
+
+    private static <T extends Component> Optional<T> component(Container parent, Class<T> type, String button)
+    {
+        for(var child : parent.getComponents())
+        {
+            if(type.isInstance(child) && (button == null || child instanceof JButton item && item.getText().equals(button)))
+                return Optional.of(type.cast(child));
+            if(child instanceof Container nested)
+            {
+                var found = component(nested, type, button);
+                if(found.isPresent())
+                    return found;
+            }
+        }
+        return Optional.empty();
     }
 
 

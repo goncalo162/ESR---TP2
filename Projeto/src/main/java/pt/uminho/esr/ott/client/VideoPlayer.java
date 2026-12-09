@@ -2,13 +2,16 @@ package pt.uminho.esr.ott.client;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.GraphicsEnvironment;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -35,6 +38,7 @@ public final class VideoPlayer implements AutoCloseable
     private final Surface surface = new Surface();
     private final StreamingClient client;
     private Map<UUID, StreamCatalog.Entry> lastCatalog = Map.of();
+    private List<Item> displayedItems = List.of();
 
 
 
@@ -53,10 +57,12 @@ public final class VideoPlayer implements AutoCloseable
         window.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         catalog.setRenderer(renderer());
         status.putClientProperty("html.disable", Boolean.TRUE);
-        JPanel actions = new JPanel();
-        actions.add(catalog);
-        actions.add(play);
-        actions.add(stop);
+        JPanel actions = new JPanel(new BorderLayout(5, 0));
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING, 5, 0));
+        buttons.add(play);
+        buttons.add(stop);
+        actions.add(catalog, BorderLayout.CENTER);
+        actions.add(buttons, BorderLayout.LINE_END);
         window.add(actions, BorderLayout.NORTH);
         window.add(surface, BorderLayout.CENTER);
         window.add(status, BorderLayout.SOUTH);
@@ -172,22 +178,10 @@ public final class VideoPlayer implements AutoCloseable
     private void render(StreamingClient.Snapshot snapshot, BufferedImage image)
     {
         requireEdt();
-        if(!lastCatalog.equals(snapshot.catalog()))
+        if(lastCatalog != snapshot.catalog())
         {
-            Item old = (Item) catalog.getSelectedItem();
-            DefaultComboBoxModel<Item> model = new DefaultComboBoxModel<>();
-            snapshot.catalog().entrySet().stream().sorted(Comparator.comparing(entry -> entry.getKey().toString()))
-                    .forEach(entry -> model.addElement(new Item(entry.getKey(), entry.getValue().info().title(), entry.getValue().metric().isPresent())));
-            catalog.setModel(model);
-            if(old != null)
-            {
-                for(int index = 0; index < model.getSize(); index++)
-                {
-                    if(model.getElementAt(index).id().equals(old.id()))
-                        catalog.setSelectedIndex(index);
-                }
-            }
             lastCatalog = snapshot.catalog();
+            updateCatalog(lastCatalog);
         }
         String message = switch(snapshot.phase())
         {
@@ -201,8 +195,11 @@ public final class VideoPlayer implements AutoCloseable
             case FAILED -> "Falha do cliente";
         };
         status.setText(message);
-        surface.image = image;
-        surface.repaint();
+        if(surface.image != image)
+        {
+            surface.image = image;
+            surface.repaint();
+        }
         updateButtons(snapshot);
         if(snapshot.closeRequested())
         {
@@ -212,11 +209,32 @@ public final class VideoPlayer implements AutoCloseable
     }
 
 
+    private void updateCatalog(Map<UUID, StreamCatalog.Entry> entries)
+    {
+        Item selected = (Item) catalog.getSelectedItem();
+        List<Item> items = new ArrayList<>();
+        entries.forEach((id, entry) -> items.add(new Item(id, entry.info().title(), entry.metric().isPresent())));
+        if(selected != null && !entries.containsKey(selected.id()))
+            items.add(new Item(selected.id(), selected.title(), false));
+
+        items.sort(Comparator.comparing(item -> item.id().toString()));
+        if(displayedItems.equals(items))
+            return;
+
+        var model = new DefaultComboBoxModel<>(items.toArray(Item[]::new));
+        if(selected != null)
+            items.stream().filter(item -> item.id().equals(selected.id())).findFirst().ifPresent(model::setSelectedItem);
+        displayedItems = items;
+        catalog.setModel(model);
+    }
+
+
     private void updateButtons(StreamingClient.Snapshot snapshot)
     {
         Item selected = (Item) catalog.getSelectedItem();
         boolean interactive = !snapshot.closeRequested() && snapshot.phase() != StreamingClient.Phase.FAILED;
-        play.setEnabled(interactive && selected != null && selected.available());
+        play.setEnabled(interactive && selected != null && selected.available() && snapshot.selection()
+                .filter(selection -> selection.streamId().equals(selected.id())).isEmpty());
         stop.setEnabled(interactive && (snapshot.selection().isPresent() || snapshot.admitted().isPresent()));
     }
 
