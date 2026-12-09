@@ -1,11 +1,29 @@
 # Bolts Construction alinhados com o ADD
 
+## IMP-028 e 016-core — DONE (fecho administrativo, 9 de dezembro de 2026)
+
+Por autorização explícita de Luis, o bolt e a etapa Test foram encerrados
+administrativamente. A matriz técnica de V-027 mantém três FAIL e um
+INCONCLUSIVE; este fecho não aprova V-027 nem G-CORE. A revisão humana e o
+parecer de Fillmore continuam pendentes; TASK-027 permanece em curso.
+[Fecho](../memory-bank/bolts/016-core/closure-walkthrough.md) ·
+[Matriz](../memory-bank/bolts/016-core/test-walkthrough.md)
+
+## IMP-028 e 016-core — Histórico de Implement
+
+Em 9 de dezembro de 2026, Luis aprovou o Plan com quatro condições e
+três repetições por condição. Os perfis e auxiliares passaram os controlos
+offline. V-027, G-CORE, manual humano, parecer de Fillmore e integração
+continuam pendentes. A evidência da parte B da TASK-026 fica por arquivar.
+Estado: 31 bolts completos, 5 planeados e nenhum em curso.
+[Implement](../memory-bank/bolts/016-core/implementation-walkthrough.md)
+
 ## IMP-027 e 030-core — DONE (9 de dezembro de 2026)
 
 Luis confirmou que os testes passaram e autorizou o fecho. O PR #8
 integrou a documentação. Os resultados de V-026-B e o parecer de Waheed
 ficam por documentar. A TASK-026 continua em curso para consolidar a
-evidência. Estado: 30 bolts completos e 6 planeados.
+evidência. Nesse momento havia 30 bolts completos e 6 planeados.
 [Registo de fecho](../memory-bank/bolts/030-core/closure-walkthrough.md)
 
 ## IMP-027 e 030-core — Histórico de Plan (2026-12-08T16:50:05Z)

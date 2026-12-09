@@ -190,7 +190,7 @@ Sem Java/media/demo alterados no fecho,uploads,push ou novo IMP.
 
 ## 006-core/003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes.md ✅ GENERATED
 
-**Tarefa:** IMP-028. **Estado:** planned. **Bolt:** 016-core.
+**Tarefa:** IMP-028. **Estado:** complete (fecho administrativo; V-027 não aprovado). **Bolt:** 016-core.
 **Ficheiro:** [003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes](intents/001-ott-streaming/units/006-core/stories/003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes.md).
 
 ## 006-core/004-recolher-metricas-e-avaliar-resultados-e-limites.md ✅ GENERATED

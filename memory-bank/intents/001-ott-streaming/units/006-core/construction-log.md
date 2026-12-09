@@ -195,3 +195,46 @@ do Git e autorizou o fecho. IMP-027 está DONE. A TASK-026 continua em curso
 para consolidar a evidência da parte B. O parecer de Waheed sobre a
 versão ensaiada fica por documentar.
 [Fecho](../../../../bolts/030-core/closure-walkthrough.md)
+
+- **2026-12-09T13:26:56Z** — Início do Plan de `016-core` / IMP-028 para V-027.
+- **2026-12-09T13:28:07Z** — Plan proposto para revisão com o mapa do cenário 3,
+  quatro casos de V-027 e os hashes do XML, JAR e dos quatro conteúdos conferidos.
+  A prova em CORE real e G-CORE continuam pendentes.
+  [Plan](../../../../bolts/016-core/implementation-plan.md)
+
+- **2026-12-09T13:32:29Z** — Luis aprovou o Plan com quatro casos e três
+  repetições por condição, mantendo C3.2 e C3.4 com prova explícita.
+  Autorizou apenas Implement.
+- **2026-12-09T13:45:20Z** — Implement para revisão. Onze perfis aceites
+  pelo loader em JDK21 e 22 controlos offline aprovados. V-027, G-CORE,
+  manual humano, Fillmore e integração aguardam as etapas próprias.
+  [Implement](../../../../bolts/016-core/implementation-walkthrough.md)
+
+- **2026-12-09T13:49:19Z** — Luis aprovou Implement e autorizou Test,
+  com três repetições por condição em CORE real. A matriz técnica deve
+  ser revista antes do manual pessoal.
+
+- **2026-12-09T14:08:58Z** — Matriz técnica da série reduzida por Luis
+  a uma repetição por condição: três FAIL e um INCONCLUSIVE em CORE.
+  As oito sessões abertas tiveram fecho confirmado. V-027, Test,
+  G-CORE e o manual pessoal ficam pendentes.
+  [Matriz](../../../../bolts/016-core/test-walkthrough.md)
+
+- **2026-12-09T14:16:44Z** — Correlacionadas as 436 chaves duplicadas de
+  C3.2 e as perdas de autoridade de C3.1/C3.4. C3.3 teve um corte
+  com guarda satisfeita e recuperação por R3. A repetição ficou FAIL
+  pelo baseline e a matriz inicial foi preservada.
+  [Diagnóstico](../../../../../experiments/scenario-3/test-correlation-01/report.md)
+
+- **2026-12-09T14:40:57Z** — Revalidação local de `016-core`: 23/23 oráculos,
+  1/1 teste dos carimbos e os onze perfis aprovados pelo loader JDK21.
+  SHA-256 de todos os ficheiros da repetição C3.1-r1 conferidos. A série CORE
+  continua com 3 FAIL e 1 INCONCLUSIVE; nenhuma sessão ou observação manual
+  foi repetida. O validador AI-DLC ficou indisponível por falta de `fs-extra`.
+  Test, V-027, G-CORE e a revisão humana continuam pendentes.
+
+- **2026-12-09T14:51:09Z** — Por autorização explícita de Luis, `016-core`
+  e a etapa Test encerrados administrativamente. A matriz mantém 3 FAIL e
+  1 INCONCLUSIVE; V-027 e G-CORE não foram aprovados. A revisão humana e o
+  parecer de Fillmore continuam pendentes, e TASK-027 permanece em curso.
+  [Registo](../../../../bolts/016-core/closure-walkthrough.md)

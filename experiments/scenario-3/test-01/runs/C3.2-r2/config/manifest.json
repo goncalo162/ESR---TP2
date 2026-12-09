@@ -1,0 +1,270 @@
+{
+  "validation": "V-027",
+  "nodes": {
+    "BOOT": {
+      "id": 1,
+      "device": "Servidor",
+      "host": "10.0.0.21",
+      "control": 5002,
+      "data": null,
+      "role": "BOOTSTRAP",
+      "neighbors": []
+    },
+    "S1": {
+      "id": 1,
+      "device": "Servidor",
+      "host": "10.0.0.21",
+      "control": 5100,
+      "data": 5101,
+      "role": "SERVER",
+      "neighbors": [
+        "R1"
+      ]
+    },
+    "S2": {
+      "id": 9,
+      "device": "Cliente4",
+      "host": "10.0.2.20",
+      "control": 5200,
+      "data": 5201,
+      "role": "SERVER",
+      "neighbors": [
+        "R1"
+      ]
+    },
+    "R1": {
+      "id": 8,
+      "device": "Cliente2",
+      "host": "10.0.1.20",
+      "control": 5300,
+      "data": 5301,
+      "role": "RELAY",
+      "neighbors": [
+        "S1",
+        "S2",
+        "R2",
+        "R3"
+      ]
+    },
+    "R2": {
+      "id": 5,
+      "device": "Cliente6",
+      "host": "10.0.3.20",
+      "control": 5400,
+      "data": 5401,
+      "role": "RELAY",
+      "neighbors": [
+        "R1",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ]
+    },
+    "R3": {
+      "id": 3,
+      "device": "Cliente8",
+      "host": "10.0.4.20",
+      "control": 5500,
+      "data": 5501,
+      "role": "RELAY",
+      "neighbors": [
+        "R1",
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+        "C5"
+      ]
+    },
+    "C1": {
+      "id": 2,
+      "device": "Cliente1",
+      "host": "10.0.0.20",
+      "control": 5600,
+      "data": 5601,
+      "role": "CLIENT",
+      "neighbors": [
+        "R2",
+        "R3"
+      ]
+    },
+    "C2": {
+      "id": 7,
+      "device": "Cliente3",
+      "host": "10.0.1.21",
+      "control": 5700,
+      "data": 5701,
+      "role": "CLIENT",
+      "neighbors": [
+        "R2",
+        "R3"
+      ]
+    },
+    "C3": {
+      "id": 10,
+      "device": "Cliente5",
+      "host": "10.0.2.21",
+      "control": 5800,
+      "data": 5801,
+      "role": "CLIENT",
+      "neighbors": [
+        "R2",
+        "R3"
+      ]
+    },
+    "C4": {
+      "id": 6,
+      "device": "Cliente7",
+      "host": "10.0.3.21",
+      "control": 5900,
+      "data": 5901,
+      "role": "CLIENT",
+      "neighbors": [
+        "R2",
+        "R3"
+      ]
+    },
+    "C5": {
+      "id": 4,
+      "device": "Cliente9",
+      "host": "10.0.4.21",
+      "control": 6000,
+      "data": 6001,
+      "role": "CLIENT",
+      "neighbors": [
+        "R2",
+        "R3"
+      ]
+    }
+  },
+  "streams": {
+    "A": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "origin": "S1",
+      "title": "movie.Mjpeg (teaching resource)",
+      "frames": 500,
+      "fps": 10,
+      "loop": true
+    },
+    "B": {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "origin": "S1",
+      "title": "Big Buck Bunny",
+      "frames": 5965,
+      "fps": 10,
+      "loop": true
+    },
+    "C": {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "origin": "S2",
+      "title": "Sintel",
+      "frames": 8880,
+      "fps": 10,
+      "loop": true
+    },
+    "D": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "origin": "S2",
+      "title": "Tears of Steel",
+      "frames": 7342,
+      "fps": 10,
+      "loop": true
+    }
+  },
+  "inputs": {
+    "cenario3.xml": {
+      "source": "CORE/topologies/cenario3.xml",
+      "sha256": "26b1b5c57671ea332b2884ec12f8abeeaf5f50432c2669eb5f99f06cad7fbd15"
+    },
+    "ott-streaming.jar": {
+      "source": "experiments/construction/029-core/cache-refresh-correction-01/verify/ott-streaming.jar",
+      "sha256": "e8dcffb43be4fe5871c71149d8cfec53142a4f0de49184f9aae2405bcf0af5d5"
+    },
+    "config/BOOT.properties": {
+      "source": "experiments/scenario-3/config/BOOT.properties",
+      "sha256": "1e3f2ee9b9b5fe466038f30dda1868d45b792e66abe78781ae3a1840a82720d5"
+    },
+    "config/C1.properties": {
+      "source": "experiments/scenario-3/config/C1.properties",
+      "sha256": "8b0240b6357d3a1e481301dab5740d1b26e2cae9f7e4cae906befbd43202685d"
+    },
+    "config/C2.properties": {
+      "source": "experiments/scenario-3/config/C2.properties",
+      "sha256": "2ff6297ff609a4b1e4350f32c68e73ca945d075f7a034aac225da45dd2b95663"
+    },
+    "config/C3.properties": {
+      "source": "experiments/scenario-3/config/C3.properties",
+      "sha256": "977a72b21cfad1224d625e3fb5d63fefe1bcae1ec5b6d6b30b2c158321314807"
+    },
+    "config/C4.properties": {
+      "source": "experiments/scenario-3/config/C4.properties",
+      "sha256": "aa2d97d35b751a7a6bc0d6bbd6ca353455f17c3b0c963228db25d367bb28c666"
+    },
+    "config/C5.properties": {
+      "source": "experiments/scenario-3/config/C5.properties",
+      "sha256": "d8a7a666b3a0131fcca43072b83c2f4ad092b31d27dfaad90c7bcc0ff6cf2b02"
+    },
+    "config/R1.properties": {
+      "source": "experiments/scenario-3/config/R1.properties",
+      "sha256": "c98d4e64b767a64d5311494e6f793a0f3c1f7a6665814f28e3d341eaf0e8d1ce"
+    },
+    "config/R2.properties": {
+      "source": "experiments/scenario-3/config/R2.properties",
+      "sha256": "c06ff80456c0c03d0e73b57e0faf6e29dec3f81d791a5655fa65d373eb781515"
+    },
+    "config/R3.properties": {
+      "source": "experiments/scenario-3/config/R3.properties",
+      "sha256": "c0e922bd3aacc7ae2394ceb863654516edfdf867308c811917d8c417f315855c"
+    },
+    "config/S1.properties": {
+      "source": "experiments/scenario-3/config/S1.properties",
+      "sha256": "f5ff67d0e1c465df5514373e46d39eb52839a05c856e925fc782931f0584510a"
+    },
+    "config/S2.properties": {
+      "source": "experiments/scenario-3/config/S2.properties",
+      "sha256": "850d672336071736e342285d61f0e1063e3863e3e734d1aee666ebac24bf04e2"
+    },
+    "config/streams-s1.properties": {
+      "source": "experiments/scenario-3/config/streams-s1.properties",
+      "sha256": "6d8663c61c9fd2d225c3ababd237dba7ad52c5872d8fba923cb113718dee74be"
+    },
+    "config/streams-s2.properties": {
+      "source": "experiments/scenario-3/config/streams-s2.properties",
+      "sha256": "a2e22bbc47bd27da3a14f09fd5ec4723dca55739721080d9f0372cf251730cad"
+    },
+    "config/topology.properties": {
+      "source": "experiments/scenario-3/config/topology.properties",
+      "sha256": "cab2eaa0d52294196296fcd5d5a69a9c752ec1e57a1757f0534c5c226d5cf2b7"
+    },
+    "media/a.Mjpeg": {
+      "source": "experiments/construction/025-video/test-02/media/a.Mjpeg",
+      "sha256": "ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca"
+    },
+    "media/b.Mjpeg": {
+      "source": "experiments/construction/025-video/test-02/media/b.Mjpeg",
+      "sha256": "ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f"
+    },
+    "media/c.Mjpeg": {
+      "source": "experiments/construction/025-video/test-02/media/c.Mjpeg",
+      "sha256": "d2a050894ced76969b2bafae669532141dccf770fa2352e9ac4d0a4374bed3ab"
+    },
+    "media/d.Mjpeg": {
+      "source": "experiments/construction/025-video/test-02/media/d.Mjpeg",
+      "sha256": "c47ef9b41f05904e1bb6657424e2d88fe504e0925c0dffbdee85c58bf8c8e4cc"
+    },
+    "tools/analyze-captures.py": {
+      "source": "experiments/scenario-1/tools/analyze-captures.py",
+      "sha256": "cf9cd30b043856c2d2822aa9659582db080235842756e91e1ed64b7f3f201e19"
+    },
+    "tools/measure-run.py": {
+      "source": "experiments/scenario-1/tools/measure-run.py",
+      "sha256": "a28b85aab4af4342fb321a4885f1d9fc263cc46754e4e591549bd2d3276b9d03"
+    },
+    "tools/legacy_oracles.py": {
+      "source": "experiments/scenario-2/failures/oracles.py",
+      "sha256": "61691da89a01b542f698fed1452b560b01a951eff6f18cfc88aa3f3970ae4a71"
+    }
+  }
+}

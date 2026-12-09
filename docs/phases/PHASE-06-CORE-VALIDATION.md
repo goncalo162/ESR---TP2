@@ -22,7 +22,7 @@ RF-006, RF-007, RF-008, RF-009, RF-011, RF-012, RF-013, RF-014, RNF-001, RNF-002
 |---|---|---|---|---|
 | [TASK-025](../tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | V-025 | DONE — V-025-A e V-025-B aprovados, revisão e [integração local](../../memory-bank/bolts/029-core/closure-walkthrough.md). |
 | [TASK-026](../tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | V-026 | IN PROGRESS — V-026-A concluído e 030-core fechado por confirmação de Luis. Evidência de V-026-B por arquivar. [Parte A](../../memory-bank/bolts/015-core/closure-walkthrough.md) · [Parte B](../../memory-bank/bolts/030-core/closure-walkthrough.md) |
-| [TASK-027](../tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | V-027 | TODO |
+| [TASK-027](../tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | V-027 | IN PROGRESS. Bolt/Test fechados administrativamente; V-027: 3 FAIL e 1 INCONCLUSIVE. [Matriz](../../memory-bank/bolts/016-core/test-walkthrough.md) |
 | [TASK-028](../tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | V-028 | TODO |
 
 ## 6. Ordem de execução

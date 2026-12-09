@@ -1,5 +1,41 @@
 # Progresso do projeto
 
+## IMP-028 / 016-core — Fecho administrativo (9 de dezembro de 2026)
+
+Por autorização explícita de Luis, o bolt e a etapa Test foram encerrados
+administrativamente. V-027 mantém 3 FAIL e 1 INCONCLUSIVE; V-027, G-CORE,
+a revisão humana e o parecer de Fillmore não estão aprovados. TASK-027
+permanece IN PROGRESS e a fase não avança.
+[Fecho](../memory-bank/bolts/016-core/closure-walkthrough.md) ·
+[Matriz](../memory-bank/bolts/016-core/test-walkthrough.md)
+
+## IMP-028 / 016-core — Correlação em Test (9 de dezembro de 2026)
+
+C3.2 confirmou 436 chaves que entraram uma vez pelo tronco e chegaram
+a C3 por R2 e R3. Em C3.4, as perdas de A/B após a paragem de S1 ficam
+separadas da perda transitória de autoridade em C enquanto S2 emitia.
+C3.3 recuperou por R3 após um corte guardado, com FAIL do caso por
+incumprimento do baseline. V-027, Test, G-CORE e o manual estão pendentes.
+[Diagnóstico e repetição](../experiments/scenario-3/test-correlation-01/report.md)
+
+## IMP-028 / 016-core — Matriz técnica de V-027 (9 de dezembro de 2026)
+
+Implement aprovado. Luis reduziu a série em CORE real a uma repetição
+por condição. A matriz mantém C3.1, C3.2 e C3.4 em FAIL e C3.3 em
+INCONCLUSIVE. As oito sessões abertas, incluindo as tentativas
+adicionais, foram removidas. V-027, Test, o manual e G-CORE continuam
+pendentes.
+[Matriz e evidência](../memory-bank/bolts/016-core/test-walkthrough.md)
+
+## IMP-028 / 016-core — Histórico de Implement (9 de dezembro de 2026)
+
+O mapa estático do cenário 3 distribui duas origens, três relays, cinco
+clientes e BOOT pelos dez PCs existentes. O loader JDK21 aceitou os
+onze perfis. Os 22 controlos offline do coletor e dos oráculos passaram.
+V-027 e G-CORE aguardam prova em sessão real. O manual humano precede
+a aprovação de Test.
+[Implement](../memory-bank/bolts/016-core/implementation-walkthrough.md)
+
 ## IMP-027 / 030-core — DONE (9 de dezembro de 2026)
 
 Luis confirmou que os testes passaram e autorizou o fecho, com os logs
@@ -1188,7 +1224,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-024](tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | DONE | V-024/Test global aprovado; I23/G-GUI 9/9; 1721/0/0/0, 33 XML; Waheed; integrada localmente em main 2867c0d |
 | [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | DONE | V-025-A e V-025-B aprovados, parecer final de Denji e [integração local](../memory-bank/bolts/029-core/closure-walkthrough.md). |
 | [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | V-026-A concluído. 030-core fechado por confirmação de Luis. Evidência de V-026-B por arquivar. |
-| [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | TODO | V-027: NÃO EXECUTADO |
+| [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | IN PROGRESS (critérios não satisfeitos) | V-027: 3 FAIL, 1 INCONCLUSIVE; bolt fechado administrativamente. [Matriz](../memory-bank/bolts/016-core/test-walkthrough.md) |
 | [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | TODO | V-028: NÃO EXECUTADO |
 | [TASK-029](tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | TODO | V-029: NÃO EXECUTADO |
 | [TASK-030](tasks/PHASE-07/TASK-030.md) | Empacotar código e verificar reprodução da entrega | TASK-029 | TODO | V-030: NÃO EXECUTADO |

@@ -5,7 +5,7 @@
 - ID: TASK-027
 - Fase: [PHASE-06 — Integração e avaliação em CORE](../../phases/PHASE-06-CORE-VALIDATION.md)
 - Prioridade: P0
-- Estado: TODO
+- Estado: IN PROGRESS (Test, matriz de V-027 para revisão).
 - Responsável: [Denji](../../team/DENJI.md).
 - Revisor: [Fillmore](../../team/FILLMORE.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-026](../PHASE-06/TASK-026.md).
@@ -36,6 +36,17 @@ Existente: CORE/topologies/cenario3.xml; planeados: perfis .properties que mapei
 Os caminhos de pacotes Java acima são relativos a Projeto/src/main/java/pt/uminho/esr/ott ou, nos testes, Projeto/src/test/java/pt/uminho/esr/ott, salvo prefixo explícito. Caminhos marcados planeados não existem necessariamente. Confirmar antes de editar e preservar alterações alheias.
 
 ## 7. Passos de implementação
+
+O Plan propõe reutilizar o XML com onze JVMs nos dez PCs e ensaiar carga
+simultânea, partilha, falha de relay e falha de origem em condições
+distintas. O Plan e Implement foram aprovados e o loader do JAR aceitou
+os onze perfis. Durante Test, Luis reduziu a série a uma repetição por
+condição. A matriz técnica tem três FAIL e um INCONCLUSIVE, com os
+fechos verificados. V-027, G-CORE e o manual pessoal continuam pendentes.
+Por autorização explícita de Luis, o bolt e a etapa Test foram encerrados
+administrativamente; isso não aprova V-027 nem satisfaz os critérios da
+tarefa. TASK-027 permanece IN PROGRESS.
+[Plan](../../../memory-bank/bolts/016-core/implementation-plan.md) · [Implement](../../../memory-bank/bolts/016-core/implementation-walkthrough.md) · [Matriz](../../../memory-bank/bolts/016-core/test-walkthrough.md)
 
 - [ ] Atribuir papéis aos equipamentos existentes e criar a tabela completa de processo→equipamento→IP/porto.
 - [ ] Verificar alcance IP e grafo simétrico com origens e relays.
