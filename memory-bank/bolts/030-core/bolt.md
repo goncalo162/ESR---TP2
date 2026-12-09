@@ -3,14 +3,14 @@ id: "030-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "planned"
+status: "in-progress"
 stories: ["006-medir-adaptacao-por-rtt-e-estabilidade"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-11-02T15:36:48Z"
-started: null
+updated: "2026-12-08T16:55:00Z"
+started: "2026-12-08T16:50:05Z"
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: "implement"
+stages_completed: [{"name":"plan","completed":"2026-12-08T16:52:30Z","artifact":"implementation-plan.md"}]
 requires_bolts: ["015-core", "028-video"]
 enables_bolts: ["016-core"]
 requires_units: ["005-video"]
@@ -48,8 +48,8 @@ Ler [IMP-027](../../../add.md#imp-027) e as ADR aí indicadas antes de qualquer 
 
 ## Etapas e validação
 
-1. [ ] **plan** → `implementation-plan.md`; validar a etapa contra IMP-027 e as ADR do ADD.
-2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-027 e as ADR do ADD.
+1. [x] **plan** → `implementation-plan.md` (2026-12-08T16:52:30Z); validar a etapa contra IMP-027 e as ADR do ADD.
+2. [ ] **implement** → `implementation-walkthrough.md` (proposto em 2026-12-08T16:55:00Z, 14/14 controlos offline OK); validar a etapa contra IMP-027 e as ADR do ADD.
 3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-027 e as ADR do ADD.
 
 Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.
