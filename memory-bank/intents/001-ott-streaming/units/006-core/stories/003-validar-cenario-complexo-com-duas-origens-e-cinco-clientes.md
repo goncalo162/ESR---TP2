@@ -1,29 +1,16 @@
 ---
-id: 003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes
-unit: 006-core
-intent: 001-ott-streaming
-status: complete
-priority: Must
-created: '2026-11-02T15:36:48Z'
-source_tasks:
-  - TASK-027
-implementation_tasks:
-  - IMP-028
-requirements:
-  - CON-001
-  - INT-001
-  - INT-002
-  - NFR-002
-  - REQ-007
-  - REQ-012
-  - REQ-013
-  - REQ-020
-adr_ids:
-  - ADR-008
-  - ADR-011
-  - ADR-024
-bolt: 016-core
-size: M
+id: "003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes"
+unit: "006-core"
+intent: "001-ott-streaming"
+status: "complete"
+priority: "Must"
+created: "2026-11-02T15:36:48Z"
+source_tasks: ["TASK-027"]
+implementation_tasks: ["IMP-028"]
+requirements: ["CON-001", "INT-001", "INT-002", "NFR-002", "REQ-007", "REQ-012", "REQ-013", "REQ-020"]
+adr_ids: ["ADR-008", "ADR-011", "ADR-024"]
+bolt: "016-core"
+size: "M"
 implemented: true
 ---
 # História — Validar quatro streams e cinco clientes

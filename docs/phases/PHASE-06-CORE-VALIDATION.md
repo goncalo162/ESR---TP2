@@ -6,7 +6,9 @@ Executar cenários reproduzíveis na rede emulada, comprovar adaptação e quant
 
 ## 2. Contexto
 
-Incremento 6 de sete, segundo [o roadmap](../08-IMPLEMENTATION-ROADMAP.md). O resultado é verificável antes da fase seguinte. Estado inicial: TODO. A fase descreve trabalho futuro; não atesta execução.
+Incremento 6 de sete, segundo [o roadmap](../08-IMPLEMENTATION-ROADMAP.md).
+**Estado: DONE por decisão administrativa de Luis em 9 de dezembro de 2026.**
+O fecho permite avançar para a PHASE-07 com as limitações registadas abaixo.
 
 ## 3. Pré-requisitos
 
@@ -23,7 +25,7 @@ RF-006, RF-007, RF-008, RF-009, RF-011, RF-012, RF-013, RF-014, RNF-001, RNF-002
 | [TASK-025](../tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | V-025 | DONE — V-025-A e V-025-B aprovados, revisão e [integração local](../../memory-bank/bolts/029-core/closure-walkthrough.md). |
 | [TASK-026](../tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | V-026 | IN PROGRESS — V-026-A concluído e 030-core fechado por confirmação de Luis. Evidência de V-026-B por arquivar. [Parte A](../../memory-bank/bolts/015-core/closure-walkthrough.md) · [Parte B](../../memory-bank/bolts/030-core/closure-walkthrough.md) |
 | [TASK-027](../tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | V-027 | IN PROGRESS. Bolt/Test fechados administrativamente; V-027: 3 FAIL e 1 INCONCLUSIVE. [Matriz](../../memory-bank/bolts/016-core/test-walkthrough.md) |
-| [TASK-028](../tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | V-028 | TODO |
+| [TASK-028](../tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | V-028 | DONE. V-028 aprovado e integrado. [Fecho](../../memory-bank/bolts/031-core/closure-walkthrough.md) |
 
 ## 6. Ordem de execução
 
@@ -59,6 +61,26 @@ Executar as validações da tabela nas tarefas correspondentes e a demonstraçã
 Coordenação do fecho: [Waheed](../team/WAHEED.md), com revisão dos três membros segundo a [coordenação da equipa](../team/00-COORDINATION.md). Autor e revisor de cada TASK constam na identificação; a atribuição não altera dependências ou estados.
 
 Cumprir [14](../14-DEFINITION-OF-DONE.md), incluindo evidência real e passagem de contexto. Atualizar [15](../15-PROJECT-PROGRESS.md); marcar a fase DONE apenas depois de todas as tarefas e critérios.
+
+### Decisão de fecho — 9 de dezembro de 2026
+
+Luis autorizou fechar a fase e marcá-la como feita com as pendências já
+identificadas. Os seis bolts de CORE estão encerrados. O estado DONE
+regista esta decisão administrativa. As aprovações técnicas e os
+critérios de aceitação mantêm o estado que consta dos relatórios.
+
+- **TASK-026** fica em curso para arquivar os resultados detalhados de
+  V-026-B e documentar o parecer final de Waheed. V-026-A mantém-se aprovado.
+  [Parte B](../../memory-bank/bolts/030-core/closure-walkthrough.md)
+- **TASK-027** fica em curso. A matriz original de V-027 conserva três
+  FAIL e um INCONCLUSIVE. G-CORE do cenário complexo, o manual e o
+  parecer de Fillmore continuam pendentes.
+  [Matriz e diagnóstico](../../memory-bank/bolts/016-core/test-walkthrough.md)
+
+A PHASE-07 pode aproveitar a evidência já existente e deve explicitar
+estes limites no artigo. O 017-entrega permanece planeado, com uma
+proposta de Plan para revisão.
+[Proposta de Plan](../../memory-bank/bolts/017-entrega/implementation-plan.md)
 
 ## 13. Riscos e observações
 

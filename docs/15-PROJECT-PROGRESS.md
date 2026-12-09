@@ -1,5 +1,14 @@
 # Progresso do projeto
 
+## PHASE-06 — DONE por fecho administrativo (9 de dezembro de 2026)
+
+Luis autorizou o fecho da fase com as pendências documentadas. V-028
+continua aprovado e integrado. A TASK-026 fica em curso para arquivar
+a evidência de V-026-B. A TASK-027 fica em curso com V-027 e G-CORE do
+cenário complexo pendentes. A matriz original mantém três FAIL e um
+INCONCLUSIVE. O 017-entrega fica disponível para revisão do Plan.
+[Decisão de fecho](phases/PHASE-06-CORE-VALIDATION.md#decisão-de-fecho--9-de-dezembro-de-2026)
+
 ## IMP-029 / 031-core — DONE (9 de dezembro de 2026)
 
 Luis aprovou Test e V-028; Fillmore aprovou a revisão. Commit `da0e716c`
@@ -1136,7 +1145,7 @@ Retoma e evidência: `memory-bank/demonstrations/DEMO-001-checkpoint-phase04/HAN
 PHASE-01–04 DONE e PHASE-05–07 TODO mantidos.
 
 
-Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06 IN PROGRESS: TASK-025 DONE, TASK-026 IN PROGRESS, TASK-027 IN PROGRESS (fecho admin.), TASK-028 DONE (2026-12-09); PHASE-07 e TASK-029–031 TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
+Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06 DONE por fecho administrativo: TASK-025 e TASK-028 DONE, TASK-026 e TASK-027 IN PROGRESS; PHASE-07 e TASK-029–031 TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
 
 **Utilizador da distribuição histórica:** [Fillmore](team/FILLMORE.md). Nesta revisão de IMP-002, o utilizador/revisor humano é Luis. TASK-006 está concluída após TASK-032, com revisão atribuída a Waheed confirmada pelo utilizador. TASK-007 está DONE após Test/manual humano, revisão final de Denji aprovada e integração local em main (8db7b78). Na TASK-005, Fillmore é o revisor atribuído e Waheed o responsável previsto na distribuição.
 
@@ -1163,7 +1172,7 @@ Handoff da distribuição (27-10-2026, base 2e58ef5): criados quatro Markdown em
 
 ## Fases
 
-Estado atual: PHASE-01–04 DONE; PHASE-05 e PHASE-06 IN PROGRESS; PHASE-07 TODO. Os relatos datados seguintes preservam a sequência histórica.
+Estado atual: PHASE-01–04 DONE, PHASE-05 IN PROGRESS, PHASE-06 DONE por fecho administrativo e PHASE-07 TODO. Os relatos datados seguintes preservam a sequência histórica.
 
 ### Histórico dos fechos anteriores
 

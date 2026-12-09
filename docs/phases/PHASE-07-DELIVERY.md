@@ -10,7 +10,13 @@ Incremento 7 de sete, segundo [o roadmap](../08-IMPLEMENTATION-ROADMAP.md). O re
 
 ## 3. Pré-requisitos
 
-PHASE-06 concluída, com evidência do seu entregável; TASK-028 está DONE. Ler os contratos de [07](../07-API-AND-INTERFACES.md), a [arquitetura](../04-ARCHITECTURE.md) e os gates em [12](../12-RISKS-AND-DECISIONS.md). Dependências específicas estão na tabela e em cada tarefa.
+PHASE-06 encerrada administrativamente por decisão de Luis. TASK-028 está
+DONE e os resultados e limitações de V-026 e V-027 seguem para a análise
+crítica do artigo. Ler os contratos de [07](../07-API-AND-INTERFACES.md), a
+[arquitetura](../04-ARCHITECTURE.md) e os gates em
+[12](../12-RISKS-AND-DECISIONS.md). Dependências específicas estão na
+tabela e em cada tarefa.
+[Fecho da PHASE-06](PHASE-06-CORE-VALIDATION.md#decisão-de-fecho--9-de-dezembro-de-2026)
 
 ## 4. Requisitos abrangidos
 

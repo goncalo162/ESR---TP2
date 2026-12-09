@@ -3,9 +3,9 @@ unit: "006-core"
 intent: "001-ott-streaming"
 phase: "construction"
 source_phase: "PHASE-06"
-status: "stories-defined"
+status: "complete"
 created: "2026-11-02T15:02:08Z"
-updated: "2026-12-09T14:51:09Z"
+updated: "2026-12-09T18:59:07Z"
 unit_type: "cli"
 default_bolt_type: "simple-construction-bolt"
 owned_requirements: ["NFR-002", "CON-001", "REQ-020"]
@@ -27,14 +27,21 @@ Arquitetura e critérios normativos no [ADD](../../../../../add.md). Esta unidad
 - [x] [005-medir-partilha-no-cenario-de-quatro-nos](stories/005-medir-partilha-no-cenario-de-quatro-nos.md) → [029-core](../../../../bolts/029-core/bolt.md); IMP-025 (M).
 - [x] [002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos](stories/002-demonstrar-alternativas-e-adaptacao-no-cenario-de-seis-nos.md) → [015-core](../../../../bolts/015-core/bolt.md); IMP-026 (M).
 - [x] [006-medir-adaptacao-por-rtt-e-estabilidade](stories/006-medir-adaptacao-por-rtt-e-estabilidade.md) → [030-core](../../../../bolts/030-core/bolt.md); IMP-027 (M).
-- [ ] [003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes](stories/003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes.md) → [016-core](../../../../bolts/016-core/bolt.md); IMP-028 (M).
-- [ ] [004-recolher-metricas-e-avaliar-resultados-e-limites](stories/004-recolher-metricas-e-avaliar-resultados-e-limites.md) → [031-core](../../../../bolts/031-core/bolt.md); IMP-029 (M).
+- [x] [003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes](stories/003-validar-cenario-complexo-com-duas-origens-e-cinco-clientes.md) → [016-core](../../../../bolts/016-core/bolt.md); IMP-028 (M), fecho administrativo.
+- [x] [004-recolher-metricas-e-avaliar-resultados-e-limites](stories/004-recolher-metricas-e-avaliar-resultados-e-limites.md) → [031-core](../../../../bolts/031-core/bolt.md); IMP-029 (M).
+
+## Fecho da unidade
+
+Todos os bolts estão encerrados e Luis autorizou o fecho administrativo
+da fase. A evidência de V-026-B e a aceitação de V-027 permanecem
+pendentes.
+[Decisão de fecho](../../../../../docs/phases/PHASE-06-CORE-VALIDATION.md#decisão-de-fecho--9-de-dezembro-de-2026)
 
 ## Dependências e critérios de fecho
 
 Concluir 005-video; aplicar também requires_bolts de cada incremento. Histórias e validações devem ter evidência real; TASK pai composta só fecha após todas as partes, revisão e integração. Não presumir GUI, CORE ou submissão.
 
-## Estado atual — Plan do029-core
+## Histórico — Plan do 029-core
 
 014-core/IMP-024 complete com limitações preservadas.029-core/IMP-025 apenas em
 Plan por aprovar;nenhuma medição nova. [Plano](../../../../bolts/029-core/implementation-plan.md).

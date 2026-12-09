@@ -14,7 +14,7 @@ stages_completed: []
 requires_bolts: ["031-core"]
 enables_bolts: ["018-entrega"]
 requires_units: ["006-core"]
-blocks: true
+blocks: false
 complexity:
   avg_complexity: 2
   avg_uncertainty: 1

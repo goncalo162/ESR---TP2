@@ -1,5 +1,12 @@
 # Bolts Construction alinhados com o ADD
 
+## PHASE-06 / 006-core — Fecho administrativo (9 de dezembro de 2026)
+
+Os seis bolts da unidade CORE estão encerrados. Luis autorizou a
+marcação da fase como DONE, com as pendências técnicas de V-026-B e
+V-027 documentadas. O 017-entrega / IMP-030 é o próximo bolt planeado.
+[Fecho da fase](phases/PHASE-06-CORE-VALIDATION.md#decisão-de-fecho--9-de-dezembro-de-2026)
+
 ## IMP-029 e 031-core — DONE (9 de dezembro de 2026)
 
 Luis aprovou Test/V-028; Fillmore aprovou a revisão. Commit `da0e716c`.

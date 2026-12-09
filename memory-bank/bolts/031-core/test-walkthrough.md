@@ -24,7 +24,7 @@ Tests run: 1740, Failures: 0, Errors: 3, Skipped: 0
 ```
 3 erros preexistentes de ambiente (RouteTraceTest t14/t15/t16 — strace ausente
 no PATH). Não são regressões desta implementação.
-[Log](../experiments/construction/031-core/test-01/v028-mvn-test.log)
+[Log](../../../experiments/construction/031-core/test-01/v028-mvn-test.log)
 
 ### Oráculos V-028 (6/6 PASS)
 | Oráculo | Descrição | Resultado |
@@ -36,13 +36,13 @@ no PATH). Não são regressões desta implementação.
 | O5 | Lacunas marcadas, não zero | PASS (54 932 lacunas) |
 | O6 | Eventos de rota documentados | PASS (4 ficheiros, 50 eventos) |
 
-[Log](../experiments/construction/031-core/test-01/v028-oracles.log)
+[Log](../../../experiments/construction/031-core/test-01/v028-oracles.log)
 
 ### Testes offline dos oráculos (8/8 PASS)
 ```
 Resultado: 8 PASS, 0 FAIL, 8 total
 ```
-[Log](../experiments/construction/031-core/test-01/v028-test-oracles.log)
+[Log](../../../experiments/construction/031-core/test-01/v028-test-oracles.log)
 
 ### Dados consolidados
 ```
@@ -50,7 +50,7 @@ Consolidated 55072 rows -> experiments/metrics/consolidated.csv
   Cenário 1: 54636 linhas
   Cenário 3: 436 linhas
 ```
-[Log](../experiments/construction/031-core/test-01/v028-collect.log)
+[Log](../../../experiments/construction/031-core/test-01/v028-collect.log)
 
 ## Análise distingue (conforme exigido por V-028)
 

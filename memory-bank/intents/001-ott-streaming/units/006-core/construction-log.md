@@ -1,5 +1,10 @@
 # Construction — 006-core
 
+- **2026-12-09T18:59:07Z** — Luis autorizou o fecho administrativo de
+  PHASE-06. Os seis bolts de CORE estão encerrados e as pendências
+  técnicas de TASK-026 e TASK-027 mantêm-se.
+  [Decisão de fecho](../../../../../docs/phases/PHASE-06-CORE-VALIDATION.md#decisão-de-fecho--9-de-dezembro-de-2026)
+
 - **2026-12-03T16:40:43Z** — `014-core` iniciado em Plan. O âmbito de IMP-024 é a preparação do cenário 1.
 - Plan de `014-core` preparado para revisão, com modo de apresentação no canvas e nos terminais CORE. O atraso de `030-core` e o roteiro de `032-entrega` ficaram como notas para as etapas futuras. A extensão CORE de V-035 em `015-core` foi apresentada como proposta. Nenhum ensaio CORE foi executado nesta etapa.
 - **2026-12-03T16:47:46Z** — Plan de `014-core` revisto e reapresentado. O roteiro do `032-entrega` acompanha o arranque e a operação normal, com logs de observação. O `030-core` mantém a alteração de atraso como ensaio técnico. A ampliação proposta para `015-core` fica como ensaio técnico separado de V-026-A.
