@@ -1,18 +1,26 @@
 # Bolts Construction alinhados com o ADD
 
-## IMP-027 e 030-core — IN PROGRESS (plan iniciado em 2026-12-08T16:50:05Z)
+## IMP-027 e 030-core — DONE (9 de dezembro de 2026)
+
+Luis confirmou que os testes passaram e autorizou o fecho. O PR #8
+integrou a documentação. Os resultados de V-026-B e o parecer de Waheed
+ficam por documentar. A TASK-026 continua em curso para consolidar a
+evidência. Estado: 30 bolts completos e 6 planeados.
+[Registo de fecho](../memory-bank/bolts/030-core/closure-walkthrough.md)
+
+## IMP-027 e 030-core — Histórico de Plan (2026-12-08T16:50:05Z)
 
 Bolt 030-core (TASK-026 parte B, V-026-B) iniciado. Dependências 015-core e
 028-video DONE. Etapa plan proposta: B1 inversão sustentada de atraso,
 B2 ruído junto do limiar, B3 falha TCP ignora histerese, três repetições por
 condição. [Plan](../memory-bank/bolts/030-core/implementation-plan.md).
 Implement, Test, V-026-B, G-CORE, Waheed e integração pendentes.
-Estado: 29 bolts completos, 1 in-progress, 6 planeados.
+Nesse momento havia 29 bolts completos, 1 em curso e 6 planeados.
 
 ## IMP-026 e 015-core — DONE (2026-12-08T16:29:55Z)
 
 Test, G-CORE e parecer final de Waheed confirmados. A versão `1889f286`
-foi integrada em `main` local. O estado atual tem 29 bolts completos e
+foi integrada em `main` local. Nesse momento havia 29 bolts completos e
 7 planeados. A TASK-026 fica em curso até V-026-B no 030-core.
 [Relatório de fecho](../memory-bank/bolts/015-core/closure-walkthrough.md)
 

@@ -154,3 +154,10 @@ A parte A está DONE com Test, G-CORE, parecer final de Waheed e integração
 local. Luis dispensou a repetição manual completa. TASK-026 permanece em
 curso até à parte B, V-026-B, no 030-core.
 [Fecho da parte A](../../../memory-bank/bolts/015-core/closure-walkthrough.md)
+
+Em 9 de dezembro de 2026, Luis confirmou que os testes da parte B passaram,
+informou que os logs ficaram fora do Git e autorizou o fecho de 030-core
+e IMP-027. A TASK-026 permanece em curso para consolidar os resultados
+por condição e a identificação da versão ensaiada. O parecer final de
+Waheed sobre a parte B fica por documentar.
+[Fecho da parte B](../../../memory-bank/bolts/030-core/closure-walkthrough.md)

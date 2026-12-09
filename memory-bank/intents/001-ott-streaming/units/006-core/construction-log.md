@@ -187,3 +187,11 @@ parecer final de Waheed. O commit revisto foi integrado em `main` local
 com os hashes conferidos. IMP-026 está DONE. A TASK-026 segue em curso
 até V-026-B no 030-core.
 [Fecho](../../../../bolts/015-core/closure-walkthrough.md)
+
+## 2026-12-09T13:21:33Z — Fecho de IMP-027 e 030-core
+
+Luis confirmou que os testes passaram, informou que os logs ficaram fora
+do Git e autorizou o fecho. IMP-027 está DONE. A TASK-026 continua em curso
+para consolidar a evidência da parte B. O parecer de Waheed sobre a
+versão ensaiada fica por documentar.
+[Fecho](../../../../bolts/030-core/closure-walkthrough.md)

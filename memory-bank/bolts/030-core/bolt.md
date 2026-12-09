@@ -3,14 +3,14 @@ id: "030-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["006-medir-adaptacao-por-rtt-e-estabilidade"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-12-08T16:55:00Z"
+updated: "2026-12-09T13:21:33Z"
 started: "2026-12-08T16:50:05Z"
-completed: null
-current_stage: "implement"
-stages_completed: [{"name":"plan","completed":"2026-12-08T16:52:30Z","artifact":"implementation-plan.md"}]
+completed: "2026-12-09T13:21:33Z"
+current_stage: null
+stages_completed: [{"name":"plan","completed":"2026-12-08T16:52:30Z","artifact":"implementation-plan.md"},{"name":"implement","completed":"2026-12-09T13:21:33Z","artifact":"implementation-walkthrough.md"},{"name":"test","completed":"2026-12-09T13:21:33Z","artifact":"test-walkthrough.md"}]
 requires_bolts: ["015-core", "028-video"]
 enables_bolts: ["016-core"]
 requires_units: ["005-video"]
@@ -41,7 +41,7 @@ Ler [IMP-027](../../../add.md#imp-027) e as ADR aí indicadas antes de qualquer 
 
 ## História, dependências e gates
 
-- [ ] [006-medir-adaptacao-por-rtt-e-estabilidade](../../intents/001-ott-streaming/units/006-core/stories/006-medir-adaptacao-por-rtt-e-estabilidade.md).
+- [x] [006-medir-adaptacao-por-rtt-e-estabilidade](../../intents/001-ott-streaming/units/006-core/stories/006-medir-adaptacao-por-rtt-e-estabilidade.md).
 - Dependências: [015-core](../015-core/bolt.md), [028-video](../028-video/bolt.md).
 - Unidade: [006-core](../../intents/001-ott-streaming/units/006-core/unit-brief.md).
 - Gates: G-CORE.
@@ -49,12 +49,14 @@ Ler [IMP-027](../../../add.md#imp-027) e as ADR aí indicadas antes de qualquer 
 ## Etapas e validação
 
 1. [x] **plan** → `implementation-plan.md` (2026-12-08T16:52:30Z); validar a etapa contra IMP-027 e as ADR do ADD.
-2. [ ] **implement** → `implementation-walkthrough.md` (proposto em 2026-12-08T16:55:00Z, 14/14 controlos offline OK); validar a etapa contra IMP-027 e as ADR do ADD.
-3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-027 e as ADR do ADD.
+2. [x] **implement** → [relatório de Implement](implementation-walkthrough.md), integrado pelo PR #8.
+3. [x] **test** → [registo de Test](test-walkthrough.md), aceite para fecho por confirmação de Luis.
 
 Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.
 
 ## Critérios de aceitação
+
+Os critérios abaixo aguardam evidência por condição para verificação documental.
 
 - [ ] Inverter atraso sustentado altera parent só após melhoria/observações/permanência válidas.
 - [ ] Ruído junto do limiar não provoca oscilação; falha TCP ignora histerese.
@@ -64,7 +66,7 @@ Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/
 
 - Testes: V-026-B, detalhados no ADD; guardar comandos, ambiente, resultados e limites.
 - Outputs e ficheiros: consultar [IMP-027](../../../add.md#imp-027).
-- Prova futura: `experiments/construction/030-core/` e relatório local do bolt.
+- Arquivo previsto: `experiments/construction/030-core/`.
 - Rever/atualizar história, TASK pai, docs/13–15 e construction-log; uma parte não conclui o pai.
 - A revisão humana atribuída não é presumida. Antes de declarar decisão inviável ou alterar âmbito, aplicar ADD secção 11.
 
@@ -109,4 +111,11 @@ do mesmo XML, ou registar a limitação antes de propor outra bancada.
    repetições, fases estáveis, ruído perto do limiar e caso de falha TCP separado.
 
 Os comandos da App e o editor de links existentes são suficientes para preparar
-este ensaio. Os resultados continuam pendentes de Test e do preflight real.
+este ensaio. O plano descreve a execução prevista.
+
+## Fecho — 9 de dezembro
+
+Luis confirmou que os testes passaram, informou que os logs ficaram fora
+do Git e autorizou o fecho. **030-core está completo e IMP-027 está DONE.**
+O arquivo de V-026-B e o parecer final de Waheed ficam por documentar.
+[Registo de fecho](closure-walkthrough.md)

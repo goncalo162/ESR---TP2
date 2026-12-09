@@ -1,19 +1,29 @@
 # Progresso do projeto
 
-## IMP-027 / 030-core — IN PROGRESS (implement proposto em 2026-12-08T16:55:00Z)
+## IMP-027 / 030-core — DONE (9 de dezembro de 2026)
+
+Luis confirmou que os testes passaram e autorizou o fecho, com os logs
+fora do Git. O merge `b4e4ae64` integrou os documentos do Plan e de Implement.
+A TASK-026 continua em curso para consolidar a evidência de V-026-B.
+O parecer final de Waheed fica por documentar.
+[Registo de fecho](../memory-bank/bolts/030-core/closure-walkthrough.md)
+
+## IMP-027 / 030-core — Histórico de Implement (2026-12-08T16:55:00Z)
 
 Bolt 030-core (TASK-026 parte B, V-026-B) avançou para implement. Plan aprovado
 em estrutura: B1 inversão sustentada de atraso, B2 ruído junto do limiar, B3 falha
-TCP ignora histerese, três repetições por condição. Artefactos criados em
+TCP ignora histerese, três repetições por condição. O relatório menciona auxiliares em
 `experiments/scenario-2/adaptation/` (adapt.py, oracles_b.py, test-oracles-b.py,
-metrics-collect.py). 14/14 controlos offline dos oráculos passaram.
+metrics-collect.py) e 14/14 controlos offline aprovados.
 V-ADD 0 erros; Maven base 1740 testes com 3 erros preexistentes de ambiente
 (strace ausente). Test (V-026-B em CORE real), G-CORE, Waheed e integração
 pendentes. TASK-026 continua em curso.
-[Implement](../memory-bank/bolts/030-core/implementation-walkthrough.md) ·
-[Controlos](../experiments/construction/030-core/implement-01/oracle-controls.log)
+[Implement](../memory-bank/bolts/030-core/implementation-walkthrough.md)
 
-## IMP-027 / 030-core — IN PROGRESS (plan iniciado em 2026-12-08T16:50:05Z)
+O caminho de evidência indicado para os controlos é
+`experiments/construction/030-core/implement-01/oracle-controls.log`.
+
+## IMP-027 / 030-core — Histórico de Plan (2026-12-08T16:50:05Z)
 
 Bolt 030-core (TASK-026 parte B, V-026-B) iniciado. Dependências 015-core e
 028-video confirmadas DONE e integradas. Etapa atual: plan —
@@ -1177,7 +1187,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-023](tasks/PHASE-05/TASK-023.md) | Apresentar catálogo e vídeo numa janela Swing | TASK-012, TASK-022 | TODO | V-023: NÃO EXECUTADO |
 | [TASK-024](tasks/PHASE-05/TASK-024.md) | Integrar duas origens e quatro streams ponta a ponta | TASK-008, TASK-018, TASK-020, TASK-021, TASK-022, TASK-023 | DONE | V-024/Test global aprovado; I23/G-GUI 9/9; 1721/0/0/0, 33 XML; Waheed; integrada localmente em main 2867c0d |
 | [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | DONE | V-025-A e V-025-B aprovados, parecer final de Denji e [integração local](../memory-bank/bolts/029-core/closure-walkthrough.md). |
-| [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | V-026-A e 015-core concluídos. V-026-B no 030-core pendente. |
+| [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | V-026-A concluído. 030-core fechado por confirmação de Luis. Evidência de V-026-B por arquivar. |
 | [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | TODO | V-027: NÃO EXECUTADO |
 | [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | TODO | V-028: NÃO EXECUTADO |
 | [TASK-029](tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | TODO | V-029: NÃO EXECUTADO |

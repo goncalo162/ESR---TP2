@@ -14,7 +14,7 @@ stages_completed: []
 requires_bolts: ["028-video", "030-core"]
 enables_bolts: ["031-core"]
 requires_units: ["005-video"]
-blocks: true
+blocks: false
 complexity:
   avg_complexity: 2
   avg_uncertainty: 2

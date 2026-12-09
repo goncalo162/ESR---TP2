@@ -1746,6 +1746,11 @@ completa. [Aprovação e arquivo](experiments/construction/015-core/test-approva
   - [ ] Ruído junto do limiar não provoca oscilação; falha TCP ignora histerese.
   - [ ] Três repetições mostram custos, motivo e interrupção, com limites/metas avaliados sem resultados inventados.
 
+O IMP-027 está DONE por confirmação de Luis de que os testes passaram e por
+decisão expressa de fecho. Os resultados por condição de V-026-B e o
+parecer final de Waheed ficam por documentar.
+[Registo de fecho](memory-bank/bolts/030-core/closure-walkthrough.md)
+
 <a id="imp-028"></a>
 ### IMP-028 — Validar quatro streams e cinco clientes
 

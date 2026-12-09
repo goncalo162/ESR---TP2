@@ -2,7 +2,7 @@
 id: "006-medir-adaptacao-por-rtt-e-estabilidade"
 unit: "006-core"
 intent: "001-ott-streaming"
-status: "in-progress"
+status: "complete"
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-026"]
@@ -36,3 +36,7 @@ A tarefa normativa é [IMP-027](../../../../../../add.md#imp-027); o bolt só or
 - Bolts anteriores: 015-core, 028-video.
 - Responsável de origem: Fillmore; revisor: Waheed.
 - Gates: G-CORE.
+
+Luis confirmou que os testes passaram e autorizou o fecho. A evidência
+por condição e o parecer de Waheed ficam por arquivar.
+[Fecho do 030-core](../../../../../bolts/030-core/closure-walkthrough.md)
