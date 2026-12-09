@@ -3,13 +3,13 @@ id: "031-core"
 unit: "006-core"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "in-progress"
+status: "complete"
 stories: ["004-recolher-metricas-e-avaliar-resultados-e-limites"]
 created: "2026-11-02T15:36:48Z"
-updated: "2026-12-09T11:30:00Z"
+updated: "2026-12-09T12:00:00Z"
 started: "2026-12-09T10:00:00Z"
-completed: null
-current_stage: "test"
+completed: "2026-12-09T12:00:00Z"
+current_stage: null
 stages_completed: ["plan", "implement", "test"]
 requires_bolts: ["016-core", "028-video"]
 enables_bolts: ["017-entrega", "018-entrega", "032-entrega", "033-entrega"]

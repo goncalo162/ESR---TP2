@@ -1,5 +1,11 @@
 # Bolts Construction alinhados com o ADD
 
+## IMP-029 e 031-core — DONE (9 de dezembro de 2026)
+
+Luis aprovou Test/V-028; Fillmore aprovou a revisão. Commit `da0e716c`.
+TASK-028 DONE. 32 bolts completos, 0 em curso, 4 planeados.
+[Fecho](../memory-bank/bolts/031-core/closure-walkthrough.md)
+
 ## IMP-029 e 031-core — Test aprovado por Luis (9 de dezembro de 2026)
 
 Luis aprovou Test e V-028. G-CORE, revisão de Fillmore e integração
