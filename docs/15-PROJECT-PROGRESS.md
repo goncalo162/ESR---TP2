@@ -1,5 +1,28 @@
 # Progresso do projeto
 
+## IMP-027 / 030-core — IN PROGRESS (implement proposto em 2026-12-08T16:55:00Z)
+
+Bolt 030-core (TASK-026 parte B, V-026-B) avançou para implement. Plan aprovado
+em estrutura: B1 inversão sustentada de atraso, B2 ruído junto do limiar, B3 falha
+TCP ignora histerese, três repetições por condição. Artefactos criados em
+`experiments/scenario-2/adaptation/` (adapt.py, oracles_b.py, test-oracles-b.py,
+metrics-collect.py). 14/14 controlos offline dos oráculos passaram.
+V-ADD 0 erros; Maven base 1740 testes com 3 erros preexistentes de ambiente
+(strace ausente). Test (V-026-B em CORE real), G-CORE, Waheed e integração
+pendentes. TASK-026 continua em curso.
+[Implement](../memory-bank/bolts/030-core/implementation-walkthrough.md) ·
+[Controlos](../experiments/construction/030-core/implement-01/oracle-controls.log)
+
+## IMP-027 / 030-core — IN PROGRESS (plan iniciado em 2026-12-08T16:50:05Z)
+
+Bolt 030-core (TASK-026 parte B, V-026-B) iniciado. Dependências 015-core e
+028-video confirmadas DONE e integradas. Etapa atual: plan —
+[implementation-plan.md](../memory-bank/bolts/030-core/implementation-plan.md)
+proposto com condições B1 (inversão sustentada de atraso), B2 (ruído junto do
+limiar) e B3 (falha TCP ignora histerese), três repetições por condição.
+Implement, Test, V-026-B, G-CORE, revisão de Waheed e integração pendentes.
+TASK-026 continua em curso até V-026-B ficar DONE.
+
 ## IMP-026 / 015-core — DONE
 
 V-026-A consolidado e Test aprovado. Luis aprovou G-CORE, dispensou a

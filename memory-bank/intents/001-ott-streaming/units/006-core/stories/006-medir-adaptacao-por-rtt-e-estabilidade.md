@@ -2,7 +2,7 @@
 id: "006-medir-adaptacao-por-rtt-e-estabilidade"
 unit: "006-core"
 intent: "001-ott-streaming"
-status: "planned"
+status: "in-progress"
 priority: "Must"
 created: "2026-11-02T15:36:48Z"
 source_tasks: ["TASK-026"]
