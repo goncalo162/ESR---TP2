@@ -1,5 +1,36 @@
 # Bolts Construction alinhados com o ADD
 
+## IMP-029 e 031-core — DONE (9 de dezembro de 2026)
+
+Luis aprovou Test/V-028; Fillmore aprovou a revisão. Commit `da0e716c`.
+TASK-028 DONE. 32 bolts completos, 0 em curso, 4 planeados.
+[Fecho](../memory-bank/bolts/031-core/closure-walkthrough.md)
+
+## IMP-029 e 031-core — Test aprovado por Luis (9 de dezembro de 2026)
+
+Luis aprovou Test e V-028. G-CORE, revisão de Fillmore e integração
+pendentes. 31 bolts completos, 1 em curso, 4 planeados.
+
+## IMP-029 e 031-core — Test para revisão (9 de dezembro de 2026)
+
+V-028 executada: 6/6 oráculos PASS, 8/8 testes offline PASS, 55072 linhas
+consolidadas. G-CORE, Fillmore e integração pendentes.
+
+## IMP-029 e 031-core — Implement para revisão (9 de dezembro de 2026)
+
+Bolt 031-core (TASK-028, V-028) avançou para implement. 55072 linhas
+consolidadas, 6 oráculos PASS, 8 testes offline PASS, tabela reproduzível
+e limitações documentadas. Test, V-028, G-CORE, Fillmore e integração
+pendentes. Nesse momento há 31 bolts completos, 1 em curso e 4 planeados.
+
+## IMP-029 e 031-core — Plan proposto (9 de dezembro de 2026)
+
+Bolt 031-core (TASK-028, V-028) iniciado. Dependências 016-core e 028-video
+confirmadas complete. Etapa plan: [implementation-plan.md](../memory-bank/bolts/031-core/implementation-plan.md)
+com agregação de métricas dos três cenários, oráculos offline e tabela
+reproduzível. Implement, Test, V-028, G-CORE e integração pendentes.
+Nesse momento há 31 bolts completos, 1 em curso e 4 planeados.
+
 ## IMP-028 e 016-core — DONE (fecho administrativo, 9 de dezembro de 2026)
 
 Por autorização explícita de Luis, o bolt e a etapa Test foram encerrados

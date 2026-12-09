@@ -1,5 +1,52 @@
 # Progresso do projeto
 
+## IMP-029 / 031-core — DONE (9 de dezembro de 2026)
+
+Luis aprovou Test e V-028; Fillmore aprovou a revisão. Commit `da0e716c`
+integrou o bolt em Waheed3. V-028: 6/6 oráculos PASS, 8/8 testes offline
+PASS, 55072 linhas consolidadas, tabela reproduzível e limitações
+documentadas. TASK-028 DONE. G-CORE satisfeito. Desbloqueia IMP-030
+(017-entrega / TASK-029). 32 bolts completos, 0 em curso, 4 planeados.
+[Fecho](../memory-bank/bolts/031-core/closure-walkthrough.md)
+
+## IMP-029 / 031-core — Test aprovado por Luis (9 de dezembro de 2026)
+
+Luis aprovou Test e V-028. 6/6 oráculos PASS, 8/8 testes offline PASS,
+55072 linhas consolidadas, tabela reproduzível e limitações documentadas.
+docs/13 atualizado com evidência V-028 nos requisitos RF-008, RF-011,
+RNF-001, RNF-002, RNF-005, RC-001, RP-008. G-CORE, revisão de Fillmore
+e integração pendentes. TASK-028 IN PROGRESS.
+[Test](../memory-bank/bolts/031-core/test-walkthrough.md)
+
+## IMP-029 / 031-core — Test para revisão (9 de dezembro de 2026)
+
+V-028 executada: 6/6 oráculos PASS, 8/8 testes offline PASS, 55072 linhas
+consolidadas, tabela reproduzível e limitações documentadas. Maven base
+1740 testes com 3 erros preexistentes (strace ausente). Análise distingue
+perda de datagrama, frame incompleto e frame não mostrado. G-CORE, revisão
+de Fillmore e integração pendentes. TASK-028 IN PROGRESS.
+[Test](../memory-bank/bolts/031-core/test-walkthrough.md)
+
+## IMP-029 / 031-core — Implement para revisão (9 de dezembro de 2026)
+
+Bolt 031-core (TASK-028, V-028) avançou para implement. Plan aprovado em
+estrutura: agregação de 55072 linhas de métricas dos três cenários,
+6 oráculos offline (O1–O6) todos PASS, 8 testes de oráculos PASS,
+tabela reproduzível e limitações documentadas. Ficheiros em
+`experiments/metrics/` e `experiments/results/`. Maven base 1740 testes
+com 3 erros preexistentes de ambiente (strace ausente). Test (V-028),
+G-CORE, revisão de Fillmore e integração pendentes. TASK-028 IN PROGRESS.
+[Implement](../memory-bank/bolts/031-core/implementation-walkthrough.md)
+
+## IMP-029 / 031-core — Plan proposto (9 de dezembro de 2026)
+
+Bolt 031-core (TASK-028, V-028) iniciado. Dependências 016-core e 028-video
+confirmadas complete. Etapa atual: plan — [implementation-plan.md](../memory-bank/bolts/031-core/implementation-plan.md)
+proposto com agregação de métricas dos três cenários CORE, oráculos offline
+e tabela reproduzível de condições/resultados. Implement, Test, V-028, G-CORE
+e integração pendentes. TASK-028 IN PROGRESS.
+[Estado do bolt](../memory-bank/bolts/031-core/bolt.md)
+
 ## IMP-028 / 016-core — Fecho administrativo (9 de dezembro de 2026)
 
 Por autorização explícita de Luis, o bolt e a etapa Test foram encerrados
@@ -1089,7 +1136,7 @@ Retoma e evidência: `memory-bank/demonstrations/DEMO-001-checkpoint-phase04/HAN
 PHASE-01–04 DONE e PHASE-05–07 TODO mantidos.
 
 
-Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06 IN PROGRESS: TASK-025 DONE, TASK-026 IN PROGRESS, TASK-027–028 TODO; PHASE-07 e TASK-029–031 TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
+Data de criação do plano: 26-10-2026. Estado global da implementação: IN PROGRESS. PHASE-01 e TASK-001–004 concluídas por pedido explícito do utilizador; TASK-005 concluída; PHASE-02 DONE, incluindo EXTRA-01 de controlo, após aceitação final explícita do utilizador. PHASE-03 DONE: TASK-010–013 DONE; PHASE-04 DONE, TASK-014 e TASK-015 DONE após Test, revisão final e integração; TASK-016 DONE após Test/manual Luis/revisão Fillmore/integração; TASK-017 DONE em 2026-11-22T17:47:01Z (Test com JAR novo + validador PASS + revisão confirmada pelo utilizador) e TASK-018 DONE em 2026-11-22T17:12:18Z após validação validador-bolt PASS e autorização explícita do utilizador; PHASE-05 IN PROGRESS: TASK-019, TASK-020, TASK-021 e TASK-024 DONE; TASK-022 IN PROGRESS e TASK-023 TODO; PHASE-06 IN PROGRESS: TASK-025 DONE, TASK-026 IN PROGRESS, TASK-027 IN PROGRESS (fecho admin.), TASK-028 DONE (2026-12-09); PHASE-07 e TASK-029–031 TODO. TASK-009 DONE após Test, revisão final e integração. TASK-008 DONE após Test, revisão final e integração; TASK-007 DONE; TASK-006 DONE; TASK-032 DONE, após Test aprovado, revisão final por Luis e integração em main. Estados permitidos: TODO, IN PROGRESS, BLOCKED, DONE.
 
 **Utilizador da distribuição histórica:** [Fillmore](team/FILLMORE.md). Nesta revisão de IMP-002, o utilizador/revisor humano é Luis. TASK-006 está concluída após TASK-032, com revisão atribuída a Waheed confirmada pelo utilizador. TASK-007 está DONE após Test/manual humano, revisão final de Denji aprovada e integração local em main (8db7b78). Na TASK-005, Fillmore é o revisor atribuído e Waheed o responsável previsto na distribuição.
 
@@ -1225,7 +1272,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-025](tasks/PHASE-06/TASK-025.md) | Preparar CORE e comprovar replicação no cenário de quatro nós | TASK-024 | DONE | V-025-A e V-025-B aprovados, parecer final de Denji e [integração local](../memory-bank/bolts/029-core/closure-walkthrough.md). |
 | [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | V-026-A concluído. 030-core fechado por confirmação de Luis. Evidência de V-026-B por arquivar. |
 | [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | IN PROGRESS (critérios não satisfeitos) | V-027: 3 FAIL, 1 INCONCLUSIVE; bolt fechado administrativamente. [Matriz](../memory-bank/bolts/016-core/test-walkthrough.md) |
-| [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | TODO | V-028: NÃO EXECUTADO |
+| [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | DONE | V-028: EXECUTADA E APROVADA — 6/6 oráculos, 8/8 testes offline PASS; [fecho](../memory-bank/bolts/031-core/closure-walkthrough.md) |
 | [TASK-029](tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | TODO | V-029: NÃO EXECUTADO |
 | [TASK-030](tasks/PHASE-07/TASK-030.md) | Empacotar código e verificar reprodução da entrega | TASK-029 | TODO | V-030: NÃO EXECUTADO |
 | [TASK-031](tasks/PHASE-07/TASK-031.md) | Preparar defesa e checklist de submissão humana | TASK-009, TASK-018, TASK-030 | TODO | V-031: NÃO EXECUTADO |

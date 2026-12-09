@@ -5,7 +5,7 @@
 - ID: TASK-028
 - Fase: [PHASE-06 — Integração e avaliação em CORE](../../phases/PHASE-06-CORE-VALIDATION.md)
 - Prioridade: P0
-- Estado: TODO
+- Estado: DONE (IMP-029 / 031-core, fechado em 2026-12-09T12:00:00Z após Test aprovado por Luis, revisão Fillmore aprovada e integração commit da0e716c)
 - Responsável: [Denji](../../team/DENJI.md).
 - Revisor: [Fillmore](../../team/FILLMORE.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-025](../PHASE-06/TASK-025.md), [TASK-026](../PHASE-06/TASK-026.md), [TASK-027](../PHASE-06/TASK-027.md).
