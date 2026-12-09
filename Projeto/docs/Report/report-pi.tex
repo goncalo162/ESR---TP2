@@ -3,9 +3,14 @@
 \usepackage[portuguese]{babel}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
-
+\usepackage{placeins}
 \usepackage{tabularx}
 \usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
 \usepackage{amsmath,amssymb}
 \usepackage{microtype}
 \usepackage[a4paper,left=25mm,right=25mm,top=25mm,bottom=25mm,headheight=14pt,footskip=12mm]{geometry}
@@ -36,6 +41,8 @@
 \usepackage{lastpage}
 \usepackage{fancyhdr}
 \usepackage[hidelinks]{hyperref}
+
+\newcommand{\msg}[1]{\texttt{#1}}
 
 \definecolor{engineering}{rgb}{0.549,0.176,0.098}
 \definecolor{cloudwhite}{cmyk}{0,0,0,0.025}
@@ -105,7 +112,7 @@
 {\Large \textbf{Turno PL3}}\\
 \vspace{0.5cm}
 
-{\large \textsc{Grupo 30}}\\
+{\large \textsc{Grupo 0}}\\
 \vspace{5cm}
 
 {\large \textbf{PG65409, Francisco Quintas Barros}} \\[2mm]
@@ -133,49 +140,179 @@
 \newpage
 \section{Introdução}
 
-O trabalho propõe reduzir o tráfego redundante quando vários clientes
-pedem o mesmo conteúdo. Uma origem que envia uma
-cópia unicast independente a cada cliente repete o mesmo trabalho e
-pode usar várias vezes o mesmo troço de rede. Na solução construída,
-o servidor entrega fragmentos a relays que os reenviam apenas quando
-existe procura confirmada. Um cliente pode escolher qualquer conteúdo
-visível no catálogo. As escolhas de clientes diferentes podem partilhar
-ramos para um UUID ou manter árvores independentes para UUID diferentes.
+O trabalho propõe um serviço \emph{Over the Top} (OTT) para entrega de vídeo em tempo real, concebido para reduzir o tráfego redundante quando vários clientes consomem o mesmo conteúdo. Uma origem que envia uma cópia \emph{unicast} independente a cada cliente repete o mesmo trabalho e atravessa várias vezes o mesmo troço de rede. Na solução construída, o servidor entrega fragmentos a nós intermédios (\emph{relays}) que apenas os reencaminham quando existe procura confirmada. Cada cliente escolhe no catálogo qualquer conteúdo disponível; pedidos para o mesmo identificador de \emph{stream} (UUID) partilham troncos comuns, enquanto UUID distintos mantêm árvores de distribuição independentes.
 
-Os percursos são escolhidos a partir de anúncios de conteúdo e de custos
-obtidos de medições de ida e volta entre vizinhos. A avaliação usa
-três cenários CORE de complexidade crescente. A comparação usa as
-transições registadas e as capturas dos enlaces lógicos de interesse.
+Os percursos são escolhidos a partir de anúncios periódicos de conteúdo e de custos aditivos baseados no tempo de ida e volta (RTT) medido entre vizinhos. A avaliação experimental decorre no emulador CORE através de três cenários de complexidade crescente, combinando registos de controlo com capturas de pacotes nos enlaces lógicos de interesse.
+
 
 \section{Arquitetura da solução}
 
-\subsection{Rede IP, overlay e árvores}
+\subsection{Rede IP, \emph{overlay}, topologias CORE e arranque}
 
-O CORE executa aplicações reais sobre uma rede IP emulada.
-Os routers e switches do desenho IP asseguram a conectividade entre
-máquinas. Na overlay, cada ligação representa comunicação entre
-processos e pode atravessar vários enlaces IP. Para os cenários
-simples, as origens e os clientes ficam ligados através de relays.
-No cenário complexo, duas origens alimentam R1. Cada cliente pode
-ligar-se através de R2 ou R3. A Figura~\ref{fig:overlay} exemplifica
-uma árvore confirmada possível no cenário complexo.
+O CORE executa instâncias reais da aplicação sobre uma rede IP emulada (\emph{underlay}), onde os \emph{routers} e \emph{switches} asseguram a conectividade IP. Na rede \emph{overlay}, cada ligação corresponde a uma sessão de transporte entre processos e pode atravessar múltiplas ligações IP. A Figura~\ref{fig:core-topologies} representa as três topologias \emph{underlay} configuradas no CORE e a posição dos respetivos processos \emph{overlay}. 
+
+Nos cenários 1 e 2, os \emph{relays} correm nos contentores dos \emph{routers} porque a topologia dispõe apenas de três máquinas terminais. No cenário 3, derivado da Figura~1 do enunciado, todos os processos \emph{overlay} executam exclusivamente em PCs, cumprindo a recomendação de não alojar aplicações genéricas em \emph{routers} ou \emph{switches} dedicados: os 10 PCs ligados aos cinco \emph{switches} de acesso alojam dois servidores (\msg{S1} com \msg{BOOT}, e \msg{S2}), três \emph{relays} (\msg{R1}--\msg{R3}) e cinco clientes (\msg{C1}--\msg{C5}), mantendo caminhos alternativos sobre a malha de dez \emph{routers}. 
+
+A Figura~\ref{fig:overlay} ilustra uma árvore confirmada possível neste cenário complexo.
+
+\begin{figure}[!ht]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tikzpicture}[
+  pc/.style={draw=engineering,rounded corners=1.5pt,fill=cloudwhite,inner sep=1.8pt,font=\scriptsize,align=center},
+  rtr/.style={draw=black!75,circle,fill=white,inner sep=1pt,minimum size=4.6mm,font=\tiny},
+  sw/.style={draw=black!65,fill=black!10,inner sep=1.5pt,minimum width=7mm,minimum height=3.2mm,font=\tiny},
+  ip/.style={draw=black!60,thin},
+  ov/.style={draw=engineering,densely dashed,thin}
+]
+% --- Painel (a) Cenário 1 ---
+\begin{scope}[shift={(0,2.85)}]
+
+  % Título
+  \node[font=\footnotesize\bfseries,anchor=west]
+    at (-0.1,1.85)
+    {(a) Cenário 1 (4 nós \emph{overlay})};
+
+  % Nós
+  \node[pc] (c1s) at (0.55,0.65)
+    {Servidor\\{\tiny BOOT+S}};
+
+  \node[rtr] (c1r) at (2.1,0.65) {R1};
+
+  \node[font=\tiny,text=engineering,anchor=south]
+    at (c1r.north) {R};
+
+  \node[pc] (c1c2) at (3.7,1.15)
+    {Cliente2\\{\tiny C2}};
+
+  \node[pc] (c1c1) at (3.7,0.15)
+    {Cliente1\\{\tiny C1}};
+
+  % Ligações
+  \draw[ip] (c1s) -- (c1r);
+  \draw[ip] (c1r) -- (c1c2);
+  \draw[ip] (c1r) -- (c1c1);
+
+\end{scope}
+
+
+% --- Painel (b) Cenário 2 ---
+\begin{scope}[shift={(0,0)}]
+
+  % Título
+  \node[font=\footnotesize\bfseries,anchor=west]
+    at (-0.1,2.10)
+    {(b) Cenário 2 (6 nós \emph{overlay})};
+
+  % Servidor
+  \node[pc] (c2s) at (0.45,0.65)
+    {Serv.\\{\tiny BOOT+S}};
+
+  % Routers
+  \node[rtr] (c2r1) at (1.6,0.65) {R1};
+
+  \node[rtr] (c2r3) at (2.7,1.20) {R3};
+
+  \node[rtr] (c2r2) at (2.7,0.10) {R2};
+
+  % Etiquetas dos routers
+  \node[font=\tiny,text=engineering,anchor=south]
+    at (c2r1.north) {R1};
+
+  \node[font=\tiny,text=engineering,anchor=south]
+    at (c2r3.north) {R3};
+
+  \node[font=\tiny,text=engineering,anchor=north]
+    at (c2r2.south) {R2};
+
+  % Clientes
+  \node[pc] (c2c2) at (3.95,1.20)
+    {Cli.2\\{\tiny C2}};
+
+  \node[pc] (c2c1) at (3.95,0.10)
+    {Cli.1\\{\tiny C1}};
+
+  % Ligações IP
+  \draw[ip] (c2s) -- (c2r1);
+  \draw[ip] (c2r1) -- (c2r3);
+  \draw[ip] (c2r1) -- (c2r2);
+  \draw[ip] (c2r3) -- (c2c2);
+  \draw[ip] (c2r2) -- (c2c1);
+  \draw[ip] (c2r2) -- (c2r3);
+
+  % Ligações overlay
+  \draw[ov] (c2r2.east) -- (c2c2.west);
+  \draw[ov] (c2r3.east) -- (c2c1.west);
+
+\end{scope}
+
+% --- Painel (c) Cenario 3 (direita) ---
+\begin{scope}[shift={(5.45,0.2)}]
+  \node[font=\footnotesize\bfseries,anchor=west] at (0,3.4) {(c) Cenário 3 (10 PCs, 10 \emph{routers}, 5 \emph{switches})};
+  % Routers ring + core
+  \node[rtr] (r8)  at (2.0,2.15) {8};
+  \node[rtr] (r10) at (3.6,2.35) {10};
+  \node[rtr] (r9)  at (5.1,2.15) {9};
+  \node[rtr] (r1)  at (5.85,1.45) {1};
+  \node[rtr] (r2)  at (5.1,0.75) {2};
+  \node[rtr] (r3)  at (3.6,0.55) {3};
+  \node[rtr] (r4)  at (2.4,0.75) {4};
+  \node[rtr] (r5)  at (1.7,1.35) {5};
+  \node[rtr] (r7)  at (2.9,1.5) {7};
+  \node[rtr] (r6)  at (4.3,1.45) {6};
+  \draw[ip] (r1)--(r2)--(r3)--(r4)--(r5)--(r8)--(r10)--(r9)--(r1);
+  \draw[ip] (r7)--(r8) (r7)--(r5) (r7)--(r10) (r7)--(r3);
+  \draw[ip] (r6)--(r3) (r6)--(r10) (r6)--(r2) (r6)--(r9);
+  % Switches + PCs
+  \node[sw] (sw1) at (7.05,1.45) {Sw1};
+  \node[pc] (p1)  at (8.4,1.9) {\tiny BOOT+S1};
+  \node[pc] (pc1) at (8.4,1.0) {\tiny C1};
+  \draw[ip] (r1)--(sw1) (sw1)--(p1) (sw1)--(pc1);
+
+  \node[sw] (sw5) at (3.6,2.98) {Sw5};
+  \node[pc] (pr3) at (2.4,2.98) {\tiny R3};
+  \node[pc] (pc5) at (4.8,2.98) {\tiny C5};
+  \draw[ip] (r10)--(sw5) (sw5)--(pr3) (sw5)--(pc5);
+
+  \node[sw] (sw4) at (0.85,2.25) {Sw4};
+  \node[pc] (pr2) at (0.85,2.88) {\tiny R2};
+  \node[pc] (pc4) at (0.0,2.25) {\tiny C4};
+  \draw[ip] (r8)--(sw4) (sw4)--(pr2) (sw4)--(pc4);
+
+  \node[sw] (sw3) at (0.85,0.6) {Sw3};
+  \node[pc] (ps2) at (0.0,0.6) {\tiny S2};
+  \node[pc] (pc3) at (0.85,-0.02) {\tiny C3};
+  \draw[ip] (r5)--(sw3) (sw3)--(ps2) (sw3)--(pc3);
+
+  \node[sw] (sw2) at (3.6,-0.08) {Sw2};
+  \node[pc] (pr1) at (4.75,-0.08) {\tiny R1};
+  \node[pc] (pc2) at (5.8,-0.08) {\tiny C2};
+  \draw[ip] (r3)--(sw2) (sw2)--(pr1) (sw2)--(pc2);
+\end{scope}
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Topologias CORE. Em (b), o tracejado assinala as adjacências \emph{overlay} \msg{R2}--\msg{C2} e \msg{R3}--\msg{C1} sobre múltiplos saltos IP. Em (c), os \emph{routers} \msg{1}--\msg{10} formam o núcleo e os dez nós \emph{overlay} executam nos PCs ligados aos \emph{switches} \msg{Sw1}--\msg{Sw5}.}
+\label{fig:core-topologies}
+\end{figure}
+
+\newpage
 
 \begin{figure}[!ht]
 \centering
 \begin{tikzpicture}[
   box/.style={draw=engineering,rounded corners=2pt,minimum width=13mm,
-              minimum height=7mm,fill=cloudwhite,inner sep=2pt,font=\small},
+              minimum height=6.6mm,fill=cloudwhite,inner sep=2pt,font=\small},
   edge/.style={draw=black!48,densely dashed},
   data/.style={-{Stealth[length=2mm]},draw=engineering,line width=1.1pt}
 ]
-  \node[box] (s1) at (0,1.05) {S1};
-  \node[box] (s2) at (0,-1.05) {S2};
+  \node[box] (s1) at (0,0.95) {S1};
+  \node[box] (s2) at (0,-0.95) {S2};
   \node[box] (r1) at (2.05,0) {R1};
-  \node[box] (r2) at (4.25,1.05) {R2};
-  \node[box] (r3) at (4.25,-1.05) {R3};
-  \node[box] (c1) at (6.6,1.2) {C1};
-  \node[box] (c2) at (6.6,0.2) {C2};
-  \node[box] (c3) at (6.6,-1.05) {C3--C5};
+  \node[box] (r2) at (4.25,0.95) {R2};
+  \node[box] (r3) at (4.25,-0.95) {R3};
+  \node[box] (c1) at (6.6,1.1) {C1};
+  \node[box] (c2) at (6.6,0.15) {C2};
+  \node[box] (c3) at (6.6,-0.95) {C3--C5};
   \draw[edge] (s2) -- (r1);
   \draw[edge] (r1) -- (r3);
   \draw[edge] (r2) -- (c3);
@@ -186,61 +323,56 @@ uma árvore confirmada possível no cenário complexo.
   \draw[data] (r1) -- (r2);
   \draw[data] (r2) -- (c1);
   \draw[data] (r2) -- (c2);
-  \node[font=\footnotesize,anchor=west] at (0,-1.85)
-     {Traço contínuo: vídeo de uma stream. Tracejado: restantes adjacências.};
+  \node[font=\footnotesize,anchor=west] at (0,-1.65)
+     {Traço contínuo: vídeo de uma \emph{stream}. Tracejado: restantes adjacências.};
 \end{tikzpicture}
-\caption{Overlay lógico de duas origens e cinco clientes. R2 e R3 têm
-adjacências a cada cliente. A árvore ilustrada serve C1 e C2 com o
-mesmo vídeo. O bootstrap participa apenas no controlo.}
+\caption{\emph{Overlay} lógico de duas origens e cinco clientes. \msg{R2} e \msg{R3} têm adjacências a cada cliente. A árvore ilustrada serve \msg{C1} e \msg{C2} com o mesmo vídeo. O \emph{bootstrap} participa apenas no registo inicial.}
 \label{fig:overlay}
 \end{figure}
 
-A aplicação usa um JAR com quatro papéis. \textbf{BOOTSTRAP} consulta
-um grafo configurado e devolve a vizinhança inicial. \textbf{SERVER}
-anuncia conteúdos e produz vídeo quando existe procura. \textbf{RELAY}
-mantém ligações e replica o fluxo pelos destinos autorizados.
-\textbf{CLIENT} apresenta o catálogo, gere a seleção via Play/Stop e
-reconstrói os frames. Depois da consulta inicial ao bootstrap, os pares
-mantêm ligações TCP persistentes e full-duplex. Os nós também aprendem
-candidatos diretos a partir de vizinhos ativos e podem reparar o overlay
-com essa informação durante um isolamento.
+A aplicação utiliza um único JAR com quatro papéis: \textbf{BOOTSTRAP} devolve a vizinhança inicial a partir de um grafo configurado; \textbf{SERVER} anuncia conteúdos e emite vídeo quando existe procura; \textbf{RELAY} mantém sessões de controlo e replica datagramas pelos destinos autorizados; \textbf{CLIENT} apresenta o catálogo, gere \emph{Play}/\emph{Stop} e reconstrói os \emph{frames}.
 
-\subsection{Escolha de percurso e confirmação}
+Não existe um grau fixo $X$ igual para todos os nós: cada nó recebe o conjunto explícito de vizinhos definido em \msg{topology.properties} ($1 \le X \le 63$, até 64 nós). 
+Nos cenários avaliados, $X$ varia de 1 a 3 no cenário 1, de 1 a 3 no cenário 2 e de 1 a 6 no cenário 3. 
 
-A monitorização correlaciona sondas e respostas na mesma sessão.
-O RTT é medido com relógio monotónico local, em microssegundos. O custo
-do enlace é o arredondamento por excesso do RTT suavizado por média
-exponencial, com peso de 0,2 para a nova amostra por omissão.
-O anúncio carrega um vetor de nós e o custo anunciado. Um nó rejeita
-ciclos e calcula o custo do candidato somando o custo medido até ao
-vizinho ao custo anunciado. Geração, época e expiração limitam a
-reutilização de informação antiga. Um catálogo visível permite pedir
-ativação. A tabela de encaminhamento só autoriza vídeo após confirmação.
+No arranque, o \emph{bootstrap} valida que o grafo é simétrico e sem colisões de \emph{endpoints}; ao receber \msg{REGISTER}, verifica a identidade, papel, endereço e portos do emissor contra a topologia e devolve em \msg{REGISTER\_OK} a sua lista configurada, sem manter estado de pertença após responder. 
 
-Para cada stream, a procura local e a dos filhos podem partilhar uma
-subscrição a montante. O primeiro interessado provoca a ativação até à
-origem. Os pedidos seguintes podem juntar-se à árvore já confirmada.
-Cada ramo tem uma validade limitada pela confirmação a montante.
-O último interessado a sair desencadeia poda. Os prazos também removem
-ramos abandonados. A gestão é independente por UUID e época de origem.
+O excerto seguinte mostra parte da configuração usada no cenário 1:
 
-Uma troca por qualidade exige observações distintas de um candidato
-melhor e permanência mínima desde a confirmação do percurso atual.
-Os valores por omissão são 20\% de melhoria mínima, três observações
-e 5\,s de permanência.
-A aplicação revalida o candidato no momento da troca. A rota anterior
-continua em uso enquanto válida e a confirmação da nova rota é publicada
-antes da poda da antiga. A perda efetiva da autoridade de encaminhamento
-desencadeia recuperação sem esperar pela histerese de qualidade.
+\begin{lstlisting}[caption={Excerto da configuração de topologia e perfil do \emph{relay} no cenário 1.},label={lst:config}]
+# topology.properties                      # R.properties
+node.ids=S,R,C1,C2                         node.id=R
+node.R.host=10.0.0.1                       node.role=RELAY
+node.R.controlPort=5300                    bind.host=10.0.0.1
+node.R.dataPort=5301                       control.port=5300
+node.R.role=RELAY                          data.port=5301
+node.R.neighbors=S,C1,C2                   bootstrap.host=10.0.0.20
+                                           bootstrap.port=5002
+\end{lstlisting}
+
+Quando um nó entra, obtém os vizinhos junto do \emph{bootstrap} e estabelece ligações TCP persistentes \emph{full-duplex}. 
+Para evitar ligações duplicadas simultâneas, apenas o par com identificador lexicograficamente menor inicia a ligação TCP, seguindo-se a negociação \msg{HELLO}/\msg{HELLO\_OK}. 
+
+Quando um nó sai de forma controlada (\msg{quit}), envia \msg{NODE\_LEAVE} aos vizinhos ativos; em falha abrupta, o fecho do \emph{socket} ou três sondas sem resposta (3\,s) geram \msg{NeighborDown}, invalidam as rotas e subscrições associadas a essa sessão e iniciam tentativas de reconexão com \emph{backoff} exponencial (500\,ms a 5\,s, com $\pm 10\%$ de \emph{jitter}). 
+
+Se um nó perder redundância ficando apenas com um vizinho ativo, consulta-o via \msg{DISCOVERY\_QUERY} para aprender candidatos diretos e, em isolamento total, tenta ligar-se (\msg{REPAIR\_HELLO}) a um candidato aprendido.
+
+
+\subsection{Anúncios, escolha de percurso e confirmação}
+
+A origem emite anúncios periódicos (\msg{STREAM\_ANNOUNCE}) a cada 2\,s, com custo inicial nulo e vetor unitário \msg{[S]}. Cada nó reenvia apenas o anúncio da sua rota selecionada para os vizinhos em sessão \msg{ACTIVE} cujo identificador ainda não conste no vetor de percurso, com limite de débito de 10 mensagens/s por par (\emph{stream}, vizinho). 
+
+Os ciclos são evitados rejeitando qualquer anúncio cujo vetor já contenha o nó local ou tenha identificadores repetidos. As repetições e informação obsoleta são filtradas por época de origem (\msg{serverEpoch}), sequência monótona (\msg{announceSeq}), registo de retiradas (\msg{STREAM\_WITHDRAW}) e estado de envio por vizinho.
+
+A monitorização correlaciona sondas na mesma sessão com relógio monotónico local em microssegundos. O custo do enlace é $\lceil s_{uv} \rceil$, onde $s_{uv}$ resulta da média móvel exponencial do RTT (peso $0{,}2$). Ao receber um anúncio de $v$ com custo $D_v$, o nó $u$ calcula o custo acumulado $D_v + \lceil s_{uv} \rceil$, desempatando por menor número de saltos e depois por identificador do vizinho a montante. 
+
+A tabela de encaminhamento só autoriza vídeo após ativação confirmada (\msg{ACTIVATE}/\msg{ACTIVATE\_ACK}). Para cada \emph{stream}, um \emph{relay} agrega pedidos locais e de filhos numa única subscrição a montante; a saída do último interessado ou a expiração da validade desencadeia a poda do ramo. Uma troca por qualidade enquanto a rota atual é válida exige melhoria mínima de 20\%, três observações distintas e 5\,s de permanência mínima, publicando a nova confirmação antes de podar a antiga.
 
 \section{Especificação dos protocolos}
 
-\subsection{Controlo TCP v2}
+\subsection{Controlo TCP}
 
-O TCP oferece um fluxo de bytes ordenado e fiável.
-O codec v2 da aplicação delimita cada mensagem com um comprimento
-\msg{u32} de 4 bytes, em ordem de rede, que exclui o próprio prefixo.
-O corpo tem 37 a 65\,536 bytes. A ordem do envelope é
+O controlo assenta sobre TCP para garantir uma entrega ordenada e fiável. O \emph{codec} delimita cada mensagem por um comprimento \msg{u32} de 4 bytes, em ordem de rede, excluindo o próprio prefixo. O corpo varia entre 37 e 65\,536 bytes:
 \[
 \underbrace{\text{versão}}_{\text{1 B}}\;
 \underbrace{\text{tipo}}_{\text{1 B}}\;
@@ -249,151 +381,181 @@ O corpo tem 37 a 65\,536 bytes. A ordem do envelope é
 \underbrace{\text{instância}}_{\text{16 B}}\;
 \underbrace{\text{payload}}_{\text{dependente do tipo}} .
 \]
-O ID de nó tem até 32 bytes. O \msg{requestId} correlaciona respostas e
-o UUID de instância distingue reinícios do mesmo nó. Strings têm
-comprimento em bytes e validação UTF-8. O descodificador limita o corpo
-antes de o reservar e rejeita mensagens truncadas, tipos desconhecidos
-e versões incompatíveis. A Tabela~\ref{tab:tcp} agrupa os tipos por
-interação. O código 3 está retirado.
+O identificador de nó tem até 32 bytes; o \msg{requestId} correlaciona pedidos e respostas e o UUID de instância distingue reinícios do mesmo nó. O descodificador rejeita comprimentos fora dos limites, mensagens truncadas, tipos desconhecidos e versões incompatíveis. A Tabela~\ref{tab:tcp} agrupa as mensagens.
 
 \begin{table}[!ht]
-\small
 \centering
-\begin{tabularx}{\linewidth}{@{}p{2.25cm}X@{}}
-\rowcolor{cloudwhite}\textbf{Interação} & \textbf{Mensagens, campos principais e efeito} \\
-Entrada & \msg{REGISTER} (1) leva o endpoint. \msg{REGISTER\_OK} (2) devolve uma lista de endpoints configurados. \msg{HELLO}/\msg{HELLO\_OK} (5/6) confirmam identidade e capacidades. \msg{NODE\_LEAVE} (4) sinaliza saída. \\
-Medição & \msg{PROBE\_PING}/\msg{PROBE\_PONG} (7/8) ecoam o valor da sonda. O RTT é calculado no nó que a enviou. \\
-Catálogo & \msg{STREAM\_ANNOUNCE} (9) inclui metadados de stream, custo, geração e vetor do percurso. \msg{STREAM\_WITHDRAW} (10) retira informação para UUID, época e geração. \\
-Ativação & \msg{ACTIVATE} (11) e \msg{SUBSCRIPTION\_RENEW} (14) levam UUID da stream, época, ID da subscrição, revisão, validade pedida em ms e caminho esperado. \msg{ACTIVATE\_ACK} (12) devolve a identidade, revisão e validade concedida. \msg{DEACTIVATE} (13) retira a revisão identificada. \\
-Diagnóstico & \msg{ROUTE\_TRACE}/\msg{TRACE\_RESULT} (15/16) permitem seguir um percurso, com limite de saltos no pedido. \msg{ERROR} (17) inclui código, tipo relacionado e detalhe. \\
-Reparação & \msg{DISCOVERY\_QUERY}/\msg{DISCOVERY\_SNAPSHOT} (18/19) ligam a consulta à sessão conhecida. O snapshot inclui geração e endpoints diretos. \msg{REPAIR\_HELLO} (20) identifica a abertura de uma sessão de reparação. \\
+\small
+
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{6pt}
+
+\begin{tabularx}{\linewidth}{
+    @{}
+    >{\raggedright\arraybackslash}p{1.65cm}
+    >{\raggedright\arraybackslash}p{3.85cm}
+    >{\raggedright\arraybackslash}X
+    @{}
+}
+
+\toprule
+\rowcolor{cloudwhite}
+\textbf{Interação} &
+\textbf{Mensagem (ID)} &
+\textbf{Campos principais e função} \\
+\midrule
+
+\textbf{Entrada}
+    & \msg{REGISTER} (1)
+    & Comunica o \emph{endpoint} do nó. \\
+
+    & \msg{REGISTER\_OK} (2)
+    & Devolve a lista configurada de vizinhos. \\
+
+    & \msg{HELLO} (5)\newline
+      \msg{HELLO\_OK} (6)
+    & Confirmam a identidade e as capacidades. \\
+
+    & \msg{NODE\_LEAVE} (4)
+    & Sinaliza a saída do nó. \\
+
+\addlinespace[4pt]
+\midrule
+\addlinespace[2pt]
+
+\textbf{Medição}
+    & \msg{PROBE\_PING} (7)\newline
+      \msg{PROBE\_PONG} (8)
+    & Ecoam o identificador da sonda, permitindo
+      medir o RTT no nó emissor. \\
+
+\addlinespace[4pt]
+\midrule
+\addlinespace[2pt]
+
+\textbf{Catálogo}
+    & \msg{STREAM\_ANNOUNCE} (9)
+    & Transporta metadados da \emph{stream},
+      custo, geração e vetor do percurso. \\
+
+    & \msg{STREAM\_WITHDRAW} (10)
+    & Retira anúncios para UUID, época e geração. \\
+
+\addlinespace[4pt]
+\midrule
+\addlinespace[2pt]
+
+\textbf{Ativação}
+    & \msg{ACTIVATE} (11)\newline
+      \msg{SUBSCRIPTION\_RENEW} (14)
+    & Transportam UUID, época, ID da subscrição,
+      revisão, validade pedida (ms) e caminho
+      esperado. \\
+
+    & \msg{ACTIVATE\_ACK} (12)
+    & Devolve identidade, revisão e validade
+      concedida. \\
+
+    & \msg{DEACTIVATE} (13)
+    & Poda a revisão. \\
+
+\addlinespace[4pt]
+\midrule
+\addlinespace[2pt]
+
+\textbf{Diagnóstico}
+    & \msg{ROUTE\_TRACE} (15)\newline
+      \msg{TRACE\_RESULT} (16)
+    & Seguem um percurso com limite de saltos
+      (TTL). \\
+
+    & \msg{ERROR} (17)
+    & Inclui código, tipo relacionado e detalhe. \\
+
+\addlinespace[4pt]
+\midrule
+\addlinespace[2pt]
+
+\textbf{Reparação}
+    & \msg{DISCOVERY\_QUERY} (18)\newline
+      \msg{DISCOVERY\_SNAPSHOT} (19)
+    & Obtêm geração e \emph{endpoints} diretos
+      junto de um vizinho ativo. \\
+
+    & \msg{REPAIR\_HELLO} (20)
+    & Abre uma sessão de reparação. \\
+
+\bottomrule
 \end{tabularx}
-\caption{Famílias e mensagens do protocolo de controlo TCP v2.}
+
+\caption{Famílias e mensagens do protocolo de controlo TCP.}
 \label{tab:tcp}
 \end{table}
 
-Um endpoint serializa ID, instância, host, portas TCP/UDP (\msg{u16})
-e papel (\msg{u8}). Uma lista de endpoints ou um vetor de nós começa
-por uma contagem \msg{u16}. Num anúncio, os metadados (UUID, ID da
-origem, título, codec, cadência e época) antecedem geração e custo,
-ambos de 64 bits, e o vetor do percurso. Num pedido de ativação,
-os três UUID são seguidos de revisão de 64 bits, validade \msg{u32}
-e vetor. O ACK conserva a mesma estrutura até à validade concedida.
+Um \emph{endpoint} serializa ID, instância, endereço, portos TCP/UDP (\msg{u16}) e papel (\msg{u8}). Na negociação, as máscaras de capacidades têm valor 3 (suporte obrigatório de descoberta e reparação). Em TCP, aceitar uma mensagem na fila local é distinto da confirmação aplicacional (\msg{ACTIVATE\_ACK}), que valida a subscrição ao longo do caminho inverso até à origem.
 
-Na formação de uma sessão, os pares validam a identidade, o endpoint e
-a instância. As máscaras de capacidades obrigatórias do handshake têm
-valor 3, que seleciona descoberta e reparação. Uma troca de dados de
-controlo ocorre numa aresta confirmada. Em recuperação, o nó compara a
-geração do snapshot na sessão de origem, filtra candidatos e revalida a
-autorização após a resolução do nome, antes de ligar. Uma geração antiga
-ou uma resposta de uma sessão substituída fica sem efeito. Uma rejeição
-de conteúdo delimitado de descoberta pode ser tratada localmente.
-A perda de delimitação ou de identidade invalida a ligação afetada.
+\newpage
+\subsection{Vídeo UDP}
 
-Na reprodução, o cliente envia \msg{ACTIVATE} pelo percurso em
-sentido à origem. Os relays agregam procura para uma mesma árvore e
-propagam o ACK no sentido dos consumidores, de acordo com a validade
-a montante. Uma revisão de renovação correlaciona o par pedido/ACK
-sem estender a validade já terminada. Na ausência de resposta válida,
-a operação usa um prazo e número de tentativas finitos. Em TCP, aceitar
-uma mensagem na fila significa admissão local. A confirmação de uma
-subscrição resulta do ACK correlacionado da sessão esperada.
+Os dados multimédia são transportados sobre UDP. Cada datagrama transporta um fragmento JPEG com cabeçalho OTT de 64 bytes e \emph{payload} até 1\,136 bytes (limite de 1\,200 bytes no \emph{payload} UDP, evitando fragmentação IP em redes Ethernet típicas, com 1\,228 bytes por pacote IPv4 sem opções). 
 
-\subsection{Vídeo UDP OTT1}
-
-Cada datagrama leva um fragmento de uma imagem JPEG, com cabeçalho
-OTT1 de 64 bytes e payload até 1\,136 bytes. O limite total é
-1\,200 bytes no payload UDP. O protocolo UDP entrega datagramas sem
-garantia de entrega ou de proteção contra duplicados. A
-aplicação deixa recuperar a apresentação nos frames seguintes quando
-um frame expira incompleto. O cabeçalho próprio usa ordem de rede e a
-disposição da Tabela~\ref{tab:udp}.
+Como o UDP não garante entrega nem ordem, a aplicação descarta montagens incompletas expiradas e retoma nos \emph{frames} seguintes. A Tabela~\ref{tab:udp} especifica o cabeçalho em ordem de rede.
 
 \begin{table}[!ht]
 \small
 \centering
 \begin{tabularx}{\linewidth}{@{}r r l X@{}}
 \rowcolor{cloudwhite}\textbf{Offset} & \textbf{Bytes} & \textbf{Campo} & \textbf{Uso} \\
-0 & 4 & Magic & ASCII \msg{OTT1}. \\
+0 & 4 & Magic & ASCII \msg{OTT}. \\
 4 & 1 & Versão & Valor 1. \\
 5 & 1 & Flags & Valor 0. \\
 6 & 2 & Comprimento do cabeçalho & Valor 64. \\
-8 & 16 & UUID da stream & Identidade do conteúdo. \\
-24 & 16 & UUID de sessão no wire & Época de origem, distinta da sessão TCP entre vizinhos. \\
-40 & 8 & Sequência do frame & Contador não negativo. \\
-48 & 8 & Tempo de media & Microssegundos desde o início da timeline. \\
-56 & 4 & Tamanho do JPEG & Limite de 2\,097\,152 bytes. \\
+8 & 16 & UUID da \emph{stream} & Identidade do conteúdo. \\
+24 & 16 & UUID de sessão no \emph{wire} & Época de origem, distinta da sessão TCP entre vizinhos. \\
+40 & 8 & Sequência do \emph{frame} & Contador não negativo. \\
+48 & 8 & Tempo de \emph{media} & Microssegundos desde o início da \emph{timeline}. \\
+56 & 4 & Tamanho do JPEG & Limite protocolar de 2\,097\,152 bytes. \\
 60 & 2 & Índice de fragmento & Começa em zero. \\
 62 & 2 & Número de fragmentos & Até 1\,847, calculado a partir do tamanho. \\
-64 & variável & Fragmento JPEG & Até 1\,136 bytes, com o último ajustado ao remanescente. \\
+64 & variável & Fragmento JPEG & Até 1\,136 bytes; o último ajusta-se ao remanescente. \\
 \end{tabularx}
-\caption{Formato OTT1 v1, com offsets em bytes desde o início do
-payload UDP.}
+\caption{Formato OTT, com \emph{offsets} em bytes desde o início do \emph{payload} UDP.}
 \label{tab:udp}
 \end{table}
 
-Relays validam a identidade da stream e da época, o endereço e o porto
-do upstream autorizado e os limites do fragmento. O mesmo datagrama é
-reencaminhado aos destinos confirmados. O cliente associa os
-fragmentos ao contexto válido da subscrição, elimina duplicados,
-ordena frames completos e expira montagens incompletas. Existem limites
-para o estado de reconstrução, incluindo uma janela terminal de
-512 sequências. O carimbo de media permite acompanhar a timeline do
-produtor e, sem uma referência de relógio comum, não serve para calcular
-latência unidirecional de rede.
+Os \emph{relays} validam \emph{stream}, época, endereço/porto do nó a montante autorizado e limites do fragmento, reencaminhando o mesmo datagrama aos destinos confirmados. O cliente elimina duplicados, ordena \emph{frames} completos dentro de uma janela terminal de 512 sequências e expira montagens incompletas. O carimbo de \emph{media} acompanha a \emph{timeline} do produtor e, sem relógios sincronizados entre nós, não serve para medir atraso unidirecional.
+
+\newpage
 
 \section{Implementação}
 
-\subsection{Composição, concorrência e controlo de recursos}
+\subsection{Tecnologia, arranque e concorrência}
 
-\msg{OttApplication} seleciona o papel e valida os perfis de nó,
-topologia e streams. Os limites de configuração, o transporte e os
-codecs são comuns aos diferentes papéis. Os perfis distinguem os
-portos e endereços de controlo e de dados. A entrega ordenada do TCP
-favorece anúncios, confirmações e retiradas. O UDP permite seguir para
-o frame seguinte quando um fragmento se perde. Esta separação evita que
-uma retransmissão de vídeo bloqueie a entrega aplicacional de frames
-mais recentes. Os dois planos continuam a partilhar a capacidade do
-underlay.
+O projeto foi desenvolvido em \textbf{Java 21} (usando \emph{threads} virtuais, \emph{records} e interfaces seladas; OpenJDK 21.0.13.1 nas execuções CORE) e compilado com \textbf{Apache Maven} (\msg{pom.xml}, gerando o artefacto \msg{ott-streaming-1.0-SNAPSHOT.jar} via \msg{mvn -B -ntp -f Projeto/pom.xml clean verify}). 
 
-Uma ligação TCP tem um leitor, um escritor e uma fila de saída
-limitada. O leitor usa o comprimento explícito da mensagem mesmo
-quando o fluxo TCP entrega o conteúdo em partes. O escritor preserva
-a ordem da fila. A aceitação da escrita e do \emph{flush} continua
-distinta do ACK aplicacional. As mensagens de descoberta usam essa
-ligação, com quotas para limitar a pressão e deixar margem para
-o controlo normal.
+Em execução, utiliza exclusivamente a biblioteca padrão do JDK 21 sem dependências externas; os testes unitários e de integração usam JUnit Jupiter 5.13.4.
 
-O estado de vizinhança, monitorização e routing evolui num executor
-serial por nó. O plano de dados consulta snapshots imutáveis e revalida
-a época e a sessão que autorizaram cada envio. Isto permite identificar
-uma ligação ao mesmo endereço após reinício como outra sessão. O fecho
-usa um orçamento monotónico comum e distingue uma paragem pedida da
-terminação física de leitores, escritores e outros recursos. O decurso
-do prazo por si só não prova a sua libertação.
+A classe principal \msg{OttApplication} valida os perfis através de \msg{ConfigurationLoader} e arranca qualquer um dos quatro papéis a partir do mesmo JAR (a opção \msg{--log-format presentation} formata eventos automáticos para consola interativa):
+
+\begin{lstlisting}[caption={Comandos de arranque dos quatro papéis.},label={lst:run}]
+java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication \
+  --role BOOTSTRAP --config config/BOOT.properties
+java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication \
+  --role SERVER    --config config/S1.properties
+java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication \
+  --role RELAY     --config config/R1.properties
+java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication \
+  --role CLIENT    --config config/C1.properties
+\end{lstlisting}
+
+Cada ligação TCP possui leitor, escritor e fila de saída limitada (256 mensagens), separando a escrita local do \emph{ACK} aplicacional. O estado de vizinhança, monitorização e encaminhamento evolui num executor serial por nó, enquanto o plano de dados UDP consulta \emph{snapshots} imutáveis para revalidar época e sessão sem bloquear o controlo.
+
 
 \subsection{Medição, seleção e instalação da árvore}
 
-O RTT inclui atraso de rede e de processamento. Um percurso com menos
-saltos pode ter um custo maior se atravessar enlaces do underlay com
-mais atraso. Usamos a média móvel exponencial
-\(s_n=0{,}2r_n+0{,}8s_{n-1}\), inicializada com a primeira amostra
-válida. Para um candidato recebido de \(v\), com custo anunciado
-\(D_v\), o custo comparado localmente é \(D_v+\lceil s_{uv}\rceil\),
-em microssegundos. Esta combinação de custo aditivo e vetor de
-percurso é uma forma de \emph{path vector}. Rejeitar um vetor que já
-inclui o próprio nó evita aceitar rotas com ciclos. A métrica relativa
-ajuda a escolher percursos e não estima o atraso unidirecional do vídeo.
+A média móvel exponencial $s_n = 0{,}2\,r_n + 0{,}8\,s_{n-1}$ (inicializada com a primeira amostra válida) suaviza o RTT de rede e processamento. Para cada candidato, a tabela de planeamento calcula o custo aditivo $D_v + \lceil s_{uv} \rceil$, enquanto a estrutura de confirmação (\msg{Route.Confirmation}) guarda separadamente o nó a montante e os destinos ativos autorizados. 
 
-O anúncio permite descobrir e selecionar um conteúdo. O candidato só
-passa a transportar dados depois da ativação confirmada. A
-Figura~\ref{fig:activation} mostra dois clientes no mesmo relay. O
-relay mantém a referência de cada consumidor mas agrega as que usam a
-mesma stream. Ao segundo pedido, pode conceder validade com a
-confirmação que já detém a montante. Quando sai um dos consumidores,
-continua a existir uma referência para o outro. Quando sai o último,
-a poda propaga-se para a origem. A expiração remove também uma
-referência cujo consumidor desapareceu sem executar Stop.
+A Figura~\ref{fig:activation} ilustra a agregação de pedidos num \emph{relay}: o segundo cliente obtém confirmação imediata a partir da subscrição já ativa a montante, e os datagramas atravessam o tronco uma única vez antes da replicação na ramificação. Esta poupança assume igualdade de percurso e de conteúdo face a entregas \emph{unicast} independentes.
 
 \begin{figure}[!ht]
 \centering
@@ -409,85 +571,38 @@ referência cujo consumidor desapareceu sem executar Stop.
   \node[actor] at (6.8,0) {C1};
   \node[actor] at (10.2,0) {C2};
   \foreach \x in {0,3.4,6.8,10.2}
-    \draw[black!32] (\x,-0.23) -- (\x,-4.43);
-  \draw[ctl] (6.8,-0.53) -- node[label,above] {Play: ACTIVATE} (3.4,-0.53);
-  \draw[ctl] (3.4,-0.99) -- node[label,above] {Primeira procura} (0,-0.99);
-  \draw[ctl] (0,-1.45) -- node[label,above] {ACK a montante} (3.4,-1.45);
-  \draw[ctl] (3.4,-1.91) -- node[label,above] {ACK de C1} (6.8,-1.91);
-  \draw[ctl] (10.2,-2.37) -- node[label,above] {Play: ACTIVATE} (3.4,-2.37);
-  \draw[ctl] (3.4,-2.83) -- node[label,above] {ACK a partir da confirmação existente} (10.2,-2.83);
-  \draw[data] (0,-3.39) -- node[label,above] {Um datagrama OTT1} (3.4,-3.39);
-  \draw[data] (3.4,-3.86) -- node[label,above] {Uma cópia} (6.8,-3.86);
-  \draw[data] (3.4,-4.31) -- node[label,above] {Uma cópia por ramo ativo} (10.2,-4.31);
+    \draw[black!32] (\x,-0.23) -- (\x,-4.25);
+  \draw[ctl] (6.8,-0.52) -- node[label,above] {Play: \msg{ACTIVATE}} (3.4,-0.52);
+  \draw[ctl] (3.4,-0.96) -- node[label,above] {Primeira procura} (0,-0.96);
+  \draw[ctl] (0,-1.40) -- node[label,above] {ACK a montante} (3.4,-1.40);
+  \draw[ctl] (3.4,-1.84) -- node[label,above] {ACK de C1} (6.8,-1.84);
+  \draw[ctl] (10.2,-2.28) -- node[label,above] {Play: \msg{ACTIVATE}} (3.4,-2.28);
+  \draw[ctl] (3.4,-2.72) -- node[label,above] {ACK da confirmação existente} (10.2,-2.72);
+  \draw[data] (0,-3.25) -- node[label,above] {Um datagrama OTT1} (3.4,-3.25);
+  \draw[data] (3.4,-3.70) -- node[label,above] {Uma cópia} (6.8,-3.70);
+  \draw[data] (3.4,-4.14) -- node[label,above] {Uma cópia por ramo ativo} (10.2,-4.14);
 \end{tikzpicture}
-\caption{Ativação agregada para a mesma stream. Setas cheias representam
-mensagens TCP. Setas tracejadas representam o encaminhamento UDP.
-O tempo progride de cima para baixo.}
+\caption{Ativação agregada para a mesma \emph{stream}. Setas cheias: controlo TCP; tracejadas: encaminhamento UDP.}
 \label{fig:activation}
 \end{figure}
 
-Enviar uma cópia por aresta ativa aproxima o comportamento do
-multicast aplicacional. Com dois consumidores e um tronco comum, duas
-entregas unicast independentes do mesmo fragmento precisariam de duas
-cópias nesse troço. Na árvore confirmada, a cópia atravessa o tronco
-uma vez e é replicada na ramificação. Esta comparação conceptual
-pressupõe o mesmo caminho e os mesmos bytes nas duas entregas.
-Nos testes as capturas permitem comparar a multiplicidade real com a
-esperada, incluindo os casos de duplicação e de falta de chaves.
+\subsection{Produção, encaminhamento e apresentação}
 
-\subsection{Produção e ritmo de emissão}
+O \msg{VideoSource} lê registos JPEG precedidos por um comprimento decimal de cinco dígitos, seguindo o formato do material de apoio da unidade curricular. Um coordenador partilha $\min(2, S)$ \emph{workers} pelas $S$ \emph{streams} do servidor e verifica a existência de procura confirmada antes de ler ou emitir cada \emph{frame}. Para cadência inteira $f$, o instante alvo do \emph{tick} $k$ é $t_0 + \lfloor k\,10^9/f \rfloor$\,ns, avançando para um \emph{tick} futuro em caso de atraso sem acumular emissões vencidas; o carimbo de \emph{media} usa $\lfloor n\,10^9/f \rfloor$\,ns convertidos em microssegundos.
 
-Antes de anunciar disponibilidade, o servidor qualifica as fontes.
-\msg{VideoSource} lê um comprimento decimal de cinco dígitos seguido
-do JPEG, formato do exemplo docente.
-O prefixo e o corpo têm de estar completos. As dimensões são validadas
-antes de alocar o destino da descodificação, com limites de 4\,096
-por dimensão e 4\,194\,304 píxeis na origem. O destino do
-\msg{ImageReader} fica limitado a 16\,MiB de raster. O descodificador
-e a JVM podem usar memória adicional. Uma falha de formato conserva a
-posição do registo, e o fecho preserva o erro primário se houver outra
-falha durante a limpeza.
+A Figura~\ref{fig:pipeline} resume o percurso de dados. Cada \emph{frame} de $L$ bytes gera $\lceil L/1\,136\rceil$ fragmentos encaminhados sem descodificação JPEG nos \emph{relays}, com janela antirrepetição de 512 \emph{frames} e filas de saída por destino de 256 datagramas (removendo o mais antigo em saturação para não bloquear outros ramos). 
 
-Um coordenador agenda todas as fontes do processo. O número de
-workers é \(\min(2,S)\), para \(S\) streams. A ordem de admissão
-roda pelas fontes disponíveis e há no máximo uma leitura em curso
-por stream. O servidor consulta a procura antes de admitir a leitura
-e volta a conferi-la no owner antes de entregar o frame. Sem procura
-válida, interrompe novas leituras e ofertas. Uma leitura em curso
-pode terminar e ficar temporariamente guardada. A retoma preserva o
-cursor, a sequência e a timeline e volta a ancorar o agendamento no
-relógio monotónico atual.
-
-Para uma taxa inteira \(f\), o instante associado ao tick \(k\)
-é \(t_0+\lfloor k\,10^9/f\rfloor\) em nanossegundos. Se o
-coordenador se atrasar, escolhe um tick futuro em vez de enfileirar
-as emissões vencidas. A marca temporal de media usa o número de
-sequência \(n\), \(\lfloor n\,10^9/f\rfloor\) nanossegundos na
-origem, convertidos em microssegundos para OTT1. O sistema distingue
-tentativa de oferta de frame efetivamente admitido ou entregue.
-Ao reabrir um ficheiro em loop continua a contagem. Uma stream
-sem loop pode chegar a EOF mantendo as outras disponíveis.
-
-\subsection{Encaminhamento, reconstrução e apresentação}
-
-O encaminhador recebe dados do produtor local ou do socket UDP. Para
-dados de rede, exige coerência no cabeçalho, stream e época e
-coincidência do endereço e porto de origem com o upstream confirmado.
-Para um frame de \(L\) bytes, são necessários
-\(\lceil L/1\,136\rceil\) fragmentos. Os relays reencaminham os bytes
-para os filhos autorizados sem descodificar JPEG. Mantêm uma janela
-limitada de antirrepetição por stream e época. A
-Figura~\ref{fig:pipeline} mostra o caminho de produção até à janela.
+No cliente, \msg{FrameAssembler} aceita fragmentos fora de ordem (até oito montagens simultâneas e prazo de 250\,ms) e o painel Swing descodifica o JPEG fora da \emph{thread} de eventos gráficos.
 
 \begin{figure}[!ht]
 \centering
 \begin{tikzpicture}[
   block/.style={draw=engineering,rounded corners=2pt,fill=cloudwhite,
-                text width=24mm,align=center,minimum height=11mm,font=\small},
+                text width=24mm,align=center,minimum height=10mm,font=\small},
   flow/.style={-{Stealth[length=2mm]},draw=engineering,thick}
 ]
   \node[block] (source) at (0,0) {Fonte\\MJPEG};
-  \node[block] (packet) at (3.1,0) {Fragmentador\\OTT1};
+  \node[block] (packet) at (3.1,0) {Fragmentador\\OTT};
   \node[block] (relay) at (6.2,0) {Relay\\valida e replica};
   \node[block] (assem) at (9.3,0) {Cliente\\reconstrói};
   \node[block] (player) at (12.4,0) {ImageIO\\e Swing};
@@ -495,131 +610,29 @@ Figura~\ref{fig:pipeline} mostra o caminho de produção até à janela.
   \draw[flow] (packet) -- (relay);
   \draw[flow] (relay) -- (assem);
   \draw[flow] (assem) -- (player);
-  \draw[black!53] ([yshift=-8mm]packet.south) -- ([yshift=-8mm]assem.south)
+  \draw[black!53] ([yshift=-7mm]packet.south) -- ([yshift=-7mm]assem.south)
     node[midway,below,font=\footnotesize] {Datagramas UDP sob confirmação de percurso};
 \end{tikzpicture}
-\caption{Percurso de dados de uma stream. A descodificação para
-apresentação acontece no cliente.}
+\caption{Percurso de dados de uma \emph{stream}. A descodificação para apresentação ocorre apenas no cliente.}
 \label{fig:pipeline}
 \end{figure}
 
-As filas de saída são limitadas por sessão de destino e têm
-capacidade por omissão de 256 datagramas. Em saturação removem o
-item mais antigo para admitir o novo, privilegiando informação mais
-recente. Antes de escrever no socket, cada consumidor de fila
-revalida se o ramo ainda pertence à confirmação. Uma fila saturada
-pode perder fragmentos sem bloquear a transmissão por outros ramos.
-Os contadores distinguem o que foi aceite pelo encaminhador, enviado
-localmente ou descartado. Sucesso no socket local não assegura
-receção remota.
+\subsection{Parâmetros operacionais, conteúdos e diagnóstico}
 
-\msg{FrameAssembler} usa o contexto da stream autorizada, valida os
-metadados em cada fragmento e reúne os bytes pelo índice, mesmo com
-chegada fora de ordem. Entrega os frames por sequência, respeitando o
-prazo de espera. Por omissão, há no máximo oito montagens concorrentes
-e o prazo é de 250\,ms. Um tick integrado faz expirar montagens mesmo
-sem entrada UDP. Um fragmento tardio de um frame finalizado fica
-inerte dentro do horizonte de sequências. O apresentador Swing
-descodifica JPEG fora da thread de eventos e publica na janela
-apenas frames do contexto atual.
+Por omissão, sondas e respetivo prazo têm 1\,s (limiar de três falhas), os anúncios ocorrem a cada 2\,s (validade de 8\,s), a ativação dispõe de 3\,s e até três tentativas, e a subscrição tem validade de 6\,s renovada a cada 2\,s. 
 
-Play exige uma opção elegível no catálogo e pede a subscrição. Uma
-ausência temporária no catálogo pode coexistir com vídeo enquanto a
-confirmação e a autorização permanecerem válidas. A mudança de época,
-sessão ou percurso invalida as autorizações antigas. Stop pede
-a remoção e só conclui a operação após a retirada confirmada.
+No cenário complexo, os quatro conteúdos correm a 10\,\emph{frames}/s em \emph{loop}, dois por servidor: \msg{S1} serve \msg{A} (\emph{movie.Mjpeg}) e \msg{B} (\emph{Big Buck Bunny}), enquanto \msg{S2} serve \msg{C} (\emph{Sintel}) e \msg{D} (\emph{Tears of Steel}), obtidos dos filmes abertos da Blender Foundation.
 
-\subsection{Parâmetros operacionais e conteúdos}
-
-Por omissão, as sondas e o seu prazo têm 1\,s, com limiar de três
-falhas. Os anúncios têm intervalo de 2\,s e os candidatos validade de
-8\,s. O orçamento normal de ativação tem 3\,s e até três tentativas.
-Os perfis permitem ajustar estes parâmetros por condição. No cenário
-complexo, os quatro conteúdos foram configurados
-a 10\,frames/s em loop, com dois por servidor. S1 serve A, o
-\emph{movie.Mjpeg} do exemplo docente, e B, \emph{Big Buck Bunny}.
-S2 serve C, \emph{Sintel}, e D, \emph{Tears of Steel}. B, C e D são
-conversões MJPEG dos filmes abertos da Blender Foundation/Blender
-Institute.
-
-\subsection{Unidades de desempenho e pontos de observação}
-
-O tamanho máximo do payload UDP foi escolhido para transportar um
-fragmento sem depender da fragmentação IP em caminhos Ethernet
-habituais. Com IPv4 sem opções, 1\,200 bytes de OTT1, 8 bytes de UDP
-e 20 bytes do cabeçalho IP totalizam 1\,228 bytes no pacote IP.
-Um caminho com MTU inferior ou encapsulamento adicional pode exigir
-outro limite. O custo de reduzir o tamanho é aumentar o número de
-fragmentos por frame e repetir o cabeçalho OTT1 mais vezes. No
-cliente, a perda de um único fragmento pode deixar um frame inteiro
-incompleto. Por isso separam-se as taxas de fragmentos recebidos,
-frames reconstruídos e frames apresentados.
-
-Para observar o controlo, \msg{neighbors} identifica sessões ativas,
-\msg{metrics} mostra o estado das medições e \msg{catalog} confirma
-a descoberta da stream. \msg{routes} mostra percursos candidatos
-e \msg{trace} percorre logicamente uma rota do overlay. Uma rota IP
-observada no emulador é uma medida diferente. \msg{recovery} expõe
-o estado da reparação, enquanto \msg{video} no cliente permite
-cruzar a validade da autorização com o contador de apresentação.
-Esta divisão ajudou a distinguir um socket ativo com vídeo a parar,
-um frame já em buffer e um frame novo que atravessou o percurso
-observado.
+Na consola interativa, \msg{neighbors}, \msg{metrics}, \msg{catalog}, \msg{routes}, \msg{recovery} e \msg{video} permitem inspecionar sessões, RTT, catálogo, rotas candidatas, recuperação e contadores de apresentação. Para testar percursos, o comando \msg{trace <UUID>} envia uma mensagem \msg{ROUTE\_TRACE} (TTL inicial 32, prazo de 3\,s) pelo vizinho a montante selecionado até à origem, acumulando os nós visitados e devolvendo \msg{TRACE\_RESULT} pelo caminho inverso (ou \msg{TRACE\_ERROR} se não existir rota válida).
 
 \section{Extensões além do enunciado}
 
-O enunciado pede arranque da overlay, medição, percursos alternativos
-e encaminhamento dinâmico. As extensões seguintes acrescentam
-comportamento para casos que o enunciado permite, mas não
-especifica.
-
-\subsection{Aprendizagem e reparação após duas perdas}
-
-Além da consulta inicial ao bootstrap e das ligações alternativas
-configuradas, implementámos pedidos e respostas de descoberta entre
-vizinhos ativos. O nó aprende apenas candidatos diretos do vizinho
-que responde. Após perder redundância, abre uma consulta
-correlacionada com a sessão que sobreviveu. Regista a geração aceite
-para impedir que um replay substitua uma observação mais recente.
-Se perder a última ligação, pode tentar reparar através do candidato
-aprendido. Antes de ligar, volta a conferir a autorização,
-a identidade, o endereço e o prazo depois de resolver DNS. A
-aprendizagem mantém limites de validade e quotas de processamento.
-
-Testámos este comportamento com JVMs e TCP reais em dois grafos,
-com o bootstrap parado. No grafo assimétrico a sessão saudável
-S--R1 manteve-se nos dois sentidos. As variantes sem intervalo
-para aprender entre as perdas deixaram os nós sem candidato.
-No CORE, três repetições permitiram distinguir a
-aprendizagem entre perdas, a reparação TCP e a retoma do vídeo sem
-novo Play. O gráfico da Figura~\ref{fig:d22} mostra os intervalos
-de observação destes dois últimos marcos.
-
-\subsection{Troca com histerese enquanto a rota atual é válida}
-
-O enunciado pede reagir à mudança das condições da rede. A extensão
-permite esperar por uma melhoria sustentada e confirmar o percurso
-novo antes de podar o antigo. O cálculo compara o custo do candidato
-com o custo atual do percurso confirmado. Amostras repetidas ou antigas
-ficam fora da contagem. A permanência e a percentagem mínima diminuem
-a sensibilidade a pequenas variações de RTT. A perda efetiva
-desencadeia recuperação sem esperar por essa permanência.
-Os testes com métricas controladas e TCP real verificaram a
-resposta a ruído, as fronteiras de decisão e a troca confirmada.
-A série de alteração de atraso no CORE não dispõe de medições
-arquivadas para uma análise quantitativa.
-
-\subsection{Retoma automática sem novo Play}
-
-A seleção conserva a intenção do consumidor enquanto a aplicação
-tenta recuperar a autoridade. O cliente distingue uma falta temporária
-de anúncio de uma revogação efetiva. Uma nova confirmação válida
-associada à intenção admitida pode permitir retomar a imagem sem
-um novo comando. A operação não prorroga o lease anterior e os
-fragmentos de um contexto antigo são descartados. Observámos retoma
-automática em localhost e no CORE após a reparação do percurso.
-No cenário de cinco clientes, as perdas transitórias de autoridade
-mostraram que esta retoma pode coexistir com interrupções visíveis.
+Além do especificado no enunciado, implementámos três mecanismos opcionais para reforçar a resiliência:
+\begin{itemize}
+\item \textbf{Descoberta entre vizinhos e reparação em isolamento:} Após perder redundância mantendo um vizinho ativo, o nó consulta-o (\msg{DISCOVERY\_QUERY}) e armazena candidatos diretos autenticados por geração; em isolamento total, revalida a autorização e tenta ligar-se (\msg{REPAIR\_HELLO}) a um candidato aprendido sem depender do \emph{bootstrap}. Os ensaios com JVMs reais e \emph{bootstrap} parado confirmaram a reparação em dois grafos, e as três repetições no CORE (Figura~\ref{fig:d22}) separaram temporalmente aprendizagem, reparação TCP e retoma do vídeo sem novo \emph{Play}.
+\item \textbf{Troca com histerese:} Enquanto a rota atual permanece válida e com procura, a substituição por uma alternativa melhor exige observações distintas acima dos limiares configurados e publica a nova confirmação antes da poda da antiga. Ensaios controlados com TCP real validaram a rejeição de ruído e as fronteiras de troca.
+\item \textbf{Retoma automática sem novo \emph{Play}:} O cliente conserva a intenção de reprodução durante perdas transitórias de anúncio ou de autoridade, descartando fragmentos de contextos antigos e retomando a apresentação logo que recebe nova confirmação válida na mesma seleção.
+\end{itemize}
 
 \section{Testes e resultados}
 
@@ -899,3 +912,4 @@ de tráfego para diferentes números de consumidores.
 \endgroup
 
 \end{document}
+
