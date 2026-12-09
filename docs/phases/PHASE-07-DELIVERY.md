@@ -6,7 +6,8 @@ Produzir artigo até 12 páginas, arquivo reproduzível e materiais de defesa e 
 
 ## 2. Contexto
 
-Incremento 7 de sete, segundo [o roadmap](../08-IMPLEMENTATION-ROADMAP.md). O resultado é verificável antes da fase seguinte. Estado inicial: TODO. A fase descreve trabalho futuro; não atesta execução.
+Incremento 7 de sete, segundo [o roadmap](../08-IMPLEMENTATION-ROADMAP.md).
+Estado atual: IN PROGRESS com o artigo compilado para revisão de Implement.
 
 ## 3. Pré-requisitos
 
@@ -26,7 +27,7 @@ RNF-005, RC-002, RC-003, RC-004, RC-005, RC-006, RC-007, RP-007, RP-008. As desc
 
 | Tarefa | Objetivo concreto | Dependências | Validação | Estado |
 |---|---|---|---|---|
-| [TASK-029](../tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | V-029 | TODO |
+| [TASK-029](../tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | V-029 | IN PROGRESS — Implement para revisão |
 | [TASK-030](../tasks/PHASE-07/TASK-030.md) | Empacotar código e verificar reprodução da entrega | TASK-029 | V-030 | TODO |
 | [TASK-031](../tasks/PHASE-07/TASK-031.md) | Preparar defesa e checklist de submissão humana | TASK-009, TASK-018, TASK-030 | V-031 | TODO |
 

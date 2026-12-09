@@ -47,7 +47,8 @@ ESR---TP2/
 │   ├── milestone-1/ ... milestone-2/
 │   └── scenario-1/ ... scenario-3/
 │       └── RUN-ID/                     manifesto, logs, CSV e capturas selecionadas
-├── report/                             P fontes do artigo e roteiro da defesa
+├── Projeto/docs/Report/                E template e fontes do artigo
+├── report/                             P roteiro da defesa
 └── delivery/                           P PDF e ZIP finais com turno/grupo reais
 ~~~
 

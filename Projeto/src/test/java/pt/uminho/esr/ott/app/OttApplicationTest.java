@@ -118,6 +118,29 @@ class OttApplicationTest {
         assertTrue(text.contains("METRICS_END"), text);
         assertEquals(1, h.service.stops);
     }
+
+    @Test
+    void presentationIsExplicitAndLeavesInteractiveRepliesInTheirRawFormat()
+    {
+        var raw = new Harness();
+        var presentation = new Harness();
+        String profile = "src/main/resources/config/relay.properties";
+        String commands = "neighbors\nrecovery\ncatalog\nquit\n";
+        assertEquals(0, raw.run(commands, "--role", "RELAY", "--config", profile, "--log-format", "raw"));
+        assertEquals(0, presentation.run(commands, "--role", "RELAY", "--config", profile, "--log-format", "presentation"));
+        assertTrue(raw.text().lines().anyMatch(line -> line.startsWith("STARTED node=")));
+        assertTrue(presentation.text().lines().anyMatch(line -> line.matches(
+                "\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z \\S+ STARTED role=RELAY pid=\\d+")), presentation.text());
+        var replies = List.of("NEIGHBORS ", "RECOVERY ", "CATALOG ", "CATALOG_END");
+        var rawReplies = raw.text().lines().filter(line -> replies.stream().anyMatch(line::startsWith)).toList();
+        assertEquals(4, rawReplies.size(), raw.text());
+        assertEquals(rawReplies, presentation.text().lines()
+                .filter(line -> replies.stream().anyMatch(line::startsWith)).toList());
+        assertFalse(presentation.text().contains("\033"));
+        assertThrows(IllegalArgumentException.class, () -> OttApplication.parse(new String[]{
+                "--role", "RELAY", "--config", profile, "--log-format", "invalid"}));
+    }
+
     @Test void m18ServerQualificationUsesMjpegAndHandsPreparedSourcesToCompositionFactory() throws Exception {
         UUID streamA = UUID.randomUUID();
         UUID streamB = UUID.randomUUID();

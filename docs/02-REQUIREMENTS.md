@@ -45,7 +45,7 @@ Não há requisitos explícitos de autenticação, base de dados, framework, per
 | [RP-004](#rp-004) | Diagnóstico do percurso antes do vídeo | Recomendação adotada | P1 |
 | [RP-005](#rp-005) | Testar cenários de 4, 6 e overlay complexa | Cenários sugeridos adotados | P1 |
 | [RP-006](#rp-006) | Código testável, entradas validadas e recursos limitados | Recomendação técnica | P1 |
-| [RP-007](#rp-007) | Adotar formato LNCS para o artigo | Recomendação adotada | P2 |
+| [RP-007](#rp-007) | Usar o template aprovado para o artigo | Decisão de formato aprovada | P2 |
 | [RP-008](#rp-008) | Documentar comandos, logs e operação reproduzível | Recomendação técnica | P1 |
 
 ## Requisitos funcionais
@@ -523,17 +523,18 @@ Não há requisitos explícitos de autenticação, base de dados, framework, per
 
 
 <a id="rp-007"></a>
-### RP-007 — Adotar formato LNCS para o artigo
+### RP-007 — Usar o template aprovado para o artigo
 
-- Natureza: Recomendação adotada.
+- Natureza: Decisão de formato aprovada.
 - Origem: p. 5, recomenda-se LNCS do [enunciado](../ESR-TP2-26-27.pdf), quando aplicável; decisões derivadas estão assinaladas.
 - Prioridade: P2.
 - Dependências de requisitos: RC-002.
 - Fases de implementação/validação: PHASE-07; o requisito só está concluído após a última tarefa e validação relacionada.
 - Tarefas: [TASK-029](tasks/PHASE-07/TASK-029.md).
 - Validação: V-029 em [09](09-TESTING-STRATEGY.md).
-- Critério de aceitação: Usar template LNCS obtido de fonte oficial compatível; distinguir recomendação de formato de artigo obrigatório.
-- Estado inicial: TODO.
+- Critério de aceitação: Usar a classe article do template em Projeto/docs/Report e preservar a identidade visual e PL3/G30. LNCS é recomendado pelo enunciado. Aplicar CON-002 e CON-003 ao PDF completo.
+- Critério interno anterior, substituído por Q-C-66: usar template LNCS obtido de fonte oficial compatível.
+- Estado atual: IN PROGRESS, Q-C-66 aprovada e V-029 pendente.
 
 
 <a id="rp-008"></a>

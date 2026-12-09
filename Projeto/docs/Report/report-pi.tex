@@ -1,0 +1,901 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[portuguese]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+\usepackage{tabularx}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage[a4paper,left=25mm,right=25mm,top=25mm,bottom=25mm,headheight=14pt,footskip=12mm]{geometry}
+
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0.6ex}
+
+%\usepackage[demo]{graphicx}
+\usepackage{float}
+\usepackage{adjustbox}
+\usepackage{graphicx}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+
+\setlist[itemize]{topsep=4pt,itemsep=2pt,parsep=0pt,partopsep=0pt}
+\setlist[enumerate]{topsep=4pt,itemsep=2pt,parsep=0pt,partopsep=0pt}
+
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,fit}
+
+\usepackage{listings}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{engineering}{rgb}{0.549,0.176,0.098}
+\definecolor{cloudwhite}{cmyk}{0,0,0,0.025}
+
+\lstdefinestyle{cgstyle}{
+  basicstyle=\footnotesize\ttfamily,
+  keywordstyle=\bfseries,
+  numbers=left,
+  numberstyle=\scriptsize,
+  stepnumber=1,
+  numbersep=8pt,
+  frame=tb,
+  float=htb,
+  aboveskip=6mm,
+  belowskip=3mm,
+  backgroundcolor=\color{cloudwhite},
+  showspaces=false,
+  showstringspaces=false,
+  showtabs=false,
+  tabsize=2,
+  captionpos=t,
+  belowcaptionskip=8pt,
+  breaklines=true,
+  breakatwhitespace=false
+}
+\lstset{style=cgstyle,language={[11]C++}}
+
+
+\newcommand{\school}{Universidade do Minho}
+\newcommand{\degree}{Mestrado em Engenharia Informática}
+\newcommand{\projtitle}{Engenharia de Serviços em Rede}
+\newcommand{\subtitle}{2026/2027}
+\newcommand{\projauthor}{Trabalho Prático 2}
+
+\fancyhf{}
+\rhead{\small\emph{\projtitle, \projauthor}}
+\rfoot{\small\thepage\ / \pageref{LastPage}}
+\pagestyle{fancy}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\begin{document}
+
+\pagenumbering{roman}\setcounter{page}{1}
+\pagestyle{plain}
+
+\begin{titlepage}
+\centering
+
+\vspace{-15mm}
+{\large \textbf{\textsc{\school}}}\\
+
+\vspace{0.5cm}
+{\large \degree}\\[8mm]
+
+\vspace{0.5cm}
+\IfFileExists{universidade.png}{\includegraphics[width=52mm]{universidade.png}}{}
+
+\vspace{2cm}
+
+{\Large \projtitle}\\[2mm]
+{\large \subtitle}\\[28mm]
+
+{\Large \textbf{\projauthor}}\\
+\vspace{0.5cm}
+
+{\Large \textbf{Turno PL3}}\\
+\vspace{0.5cm}
+
+{\large \textsc{Grupo 30}}\\
+\vspace{5cm}
+
+{\large \textbf{PG65409, Francisco Quintas Barros}} \\[2mm]
+{\large \textbf{PG64000, Luís Miguel Silva Coelho}} \\[2mm]
+{\large \textbf{PG63963, Gonçalo Duarte Coutinho Martins}} \\[2mm]
+\vspace{0.5cm}
+{\Large Dezembro 2026}
+
+\end{titlepage}
+
+% Índice
+\renewcommand{\contentsname}{Índice}
+\tableofcontents
+
+\newpage
+\renewcommand{\listfigurename}{Lista de Figuras}
+\listoffigures
+
+% Início do documento
+\newpage
+\pagestyle{fancy}
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\newpage
+\section{Introdução}
+
+O trabalho propõe reduzir o tráfego redundante quando vários clientes
+pedem o mesmo conteúdo. Uma origem que envia uma
+cópia unicast independente a cada cliente repete o mesmo trabalho e
+pode usar várias vezes o mesmo troço de rede. Na solução construída,
+o servidor entrega fragmentos a relays que os reenviam apenas quando
+existe procura confirmada. Um cliente pode escolher qualquer conteúdo
+visível no catálogo. As escolhas de clientes diferentes podem partilhar
+ramos para um UUID ou manter árvores independentes para UUID diferentes.
+
+Os percursos são escolhidos a partir de anúncios de conteúdo e de custos
+obtidos de medições de ida e volta entre vizinhos. A avaliação usa
+três cenários CORE de complexidade crescente. A comparação usa as
+transições registadas e as capturas dos enlaces lógicos de interesse.
+
+\section{Arquitetura da solução}
+
+\subsection{Rede IP, overlay e árvores}
+
+O CORE executa aplicações reais sobre uma rede IP emulada.
+Os routers e switches do desenho IP asseguram a conectividade entre
+máquinas. Na overlay, cada ligação representa comunicação entre
+processos e pode atravessar vários enlaces IP. Para os cenários
+simples, as origens e os clientes ficam ligados através de relays.
+No cenário complexo, duas origens alimentam R1. Cada cliente pode
+ligar-se através de R2 ou R3. A Figura~\ref{fig:overlay} exemplifica
+uma árvore confirmada possível no cenário complexo.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=engineering,rounded corners=2pt,minimum width=13mm,
+              minimum height=7mm,fill=cloudwhite,inner sep=2pt,font=\small},
+  edge/.style={draw=black!48,densely dashed},
+  data/.style={-{Stealth[length=2mm]},draw=engineering,line width=1.1pt}
+]
+  \node[box] (s1) at (0,1.05) {S1};
+  \node[box] (s2) at (0,-1.05) {S2};
+  \node[box] (r1) at (2.05,0) {R1};
+  \node[box] (r2) at (4.25,1.05) {R2};
+  \node[box] (r3) at (4.25,-1.05) {R3};
+  \node[box] (c1) at (6.6,1.2) {C1};
+  \node[box] (c2) at (6.6,0.2) {C2};
+  \node[box] (c3) at (6.6,-1.05) {C3--C5};
+  \draw[edge] (s2) -- (r1);
+  \draw[edge] (r1) -- (r3);
+  \draw[edge] (r2) -- (c3);
+  \draw[edge] (r3) -- (c3);
+  \draw[edge] (r3) -- (c1);
+  \draw[edge] (r3) -- (c2);
+  \draw[data] (s1) -- (r1);
+  \draw[data] (r1) -- (r2);
+  \draw[data] (r2) -- (c1);
+  \draw[data] (r2) -- (c2);
+  \node[font=\footnotesize,anchor=west] at (0,-1.85)
+     {Traço contínuo: vídeo de uma stream. Tracejado: restantes adjacências.};
+\end{tikzpicture}
+\caption{Overlay lógico de duas origens e cinco clientes. R2 e R3 têm
+adjacências a cada cliente. A árvore ilustrada serve C1 e C2 com o
+mesmo vídeo. O bootstrap participa apenas no controlo.}
+\label{fig:overlay}
+\end{figure}
+
+A aplicação usa um JAR com quatro papéis. \textbf{BOOTSTRAP} consulta
+um grafo configurado e devolve a vizinhança inicial. \textbf{SERVER}
+anuncia conteúdos e produz vídeo quando existe procura. \textbf{RELAY}
+mantém ligações e replica o fluxo pelos destinos autorizados.
+\textbf{CLIENT} apresenta o catálogo, gere a seleção via Play/Stop e
+reconstrói os frames. Depois da consulta inicial ao bootstrap, os pares
+mantêm ligações TCP persistentes e full-duplex. Os nós também aprendem
+candidatos diretos a partir de vizinhos ativos e podem reparar o overlay
+com essa informação durante um isolamento.
+
+\subsection{Escolha de percurso e confirmação}
+
+A monitorização correlaciona sondas e respostas na mesma sessão.
+O RTT é medido com relógio monotónico local, em microssegundos. O custo
+do enlace é o arredondamento por excesso do RTT suavizado por média
+exponencial, com peso de 0,2 para a nova amostra por omissão.
+O anúncio carrega um vetor de nós e o custo anunciado. Um nó rejeita
+ciclos e calcula o custo do candidato somando o custo medido até ao
+vizinho ao custo anunciado. Geração, época e expiração limitam a
+reutilização de informação antiga. Um catálogo visível permite pedir
+ativação. A tabela de encaminhamento só autoriza vídeo após confirmação.
+
+Para cada stream, a procura local e a dos filhos podem partilhar uma
+subscrição a montante. O primeiro interessado provoca a ativação até à
+origem. Os pedidos seguintes podem juntar-se à árvore já confirmada.
+Cada ramo tem uma validade limitada pela confirmação a montante.
+O último interessado a sair desencadeia poda. Os prazos também removem
+ramos abandonados. A gestão é independente por UUID e época de origem.
+
+Uma troca por qualidade exige observações distintas de um candidato
+melhor e permanência mínima desde a confirmação do percurso atual.
+Os valores por omissão são 20\% de melhoria mínima, três observações
+e 5\,s de permanência.
+A aplicação revalida o candidato no momento da troca. A rota anterior
+continua em uso enquanto válida e a confirmação da nova rota é publicada
+antes da poda da antiga. A perda efetiva da autoridade de encaminhamento
+desencadeia recuperação sem esperar pela histerese de qualidade.
+
+\section{Especificação dos protocolos}
+
+\subsection{Controlo TCP v2}
+
+O TCP oferece um fluxo de bytes ordenado e fiável.
+O codec v2 da aplicação delimita cada mensagem com um comprimento
+\msg{u32} de 4 bytes, em ordem de rede, que exclui o próprio prefixo.
+O corpo tem 37 a 65\,536 bytes. A ordem do envelope é
+\[
+\underbrace{\text{versão}}_{\text{1 B}}\;
+\underbrace{\text{tipo}}_{\text{1 B}}\;
+\underbrace{\text{requestId}}_{\text{16 B}}\;
+\underbrace{\text{ID emissor}}_{\text{u16 + UTF-8}}\;
+\underbrace{\text{instância}}_{\text{16 B}}\;
+\underbrace{\text{payload}}_{\text{dependente do tipo}} .
+\]
+O ID de nó tem até 32 bytes. O \msg{requestId} correlaciona respostas e
+o UUID de instância distingue reinícios do mesmo nó. Strings têm
+comprimento em bytes e validação UTF-8. O descodificador limita o corpo
+antes de o reservar e rejeita mensagens truncadas, tipos desconhecidos
+e versões incompatíveis. A Tabela~\ref{tab:tcp} agrupa os tipos por
+interação. O código 3 está retirado.
+
+\begin{table}[!ht]
+\small
+\centering
+\begin{tabularx}{\linewidth}{@{}p{2.25cm}X@{}}
+\rowcolor{cloudwhite}\textbf{Interação} & \textbf{Mensagens, campos principais e efeito} \\
+Entrada & \msg{REGISTER} (1) leva o endpoint. \msg{REGISTER\_OK} (2) devolve uma lista de endpoints configurados. \msg{HELLO}/\msg{HELLO\_OK} (5/6) confirmam identidade e capacidades. \msg{NODE\_LEAVE} (4) sinaliza saída. \\
+Medição & \msg{PROBE\_PING}/\msg{PROBE\_PONG} (7/8) ecoam o valor da sonda. O RTT é calculado no nó que a enviou. \\
+Catálogo & \msg{STREAM\_ANNOUNCE} (9) inclui metadados de stream, custo, geração e vetor do percurso. \msg{STREAM\_WITHDRAW} (10) retira informação para UUID, época e geração. \\
+Ativação & \msg{ACTIVATE} (11) e \msg{SUBSCRIPTION\_RENEW} (14) levam UUID da stream, época, ID da subscrição, revisão, validade pedida em ms e caminho esperado. \msg{ACTIVATE\_ACK} (12) devolve a identidade, revisão e validade concedida. \msg{DEACTIVATE} (13) retira a revisão identificada. \\
+Diagnóstico & \msg{ROUTE\_TRACE}/\msg{TRACE\_RESULT} (15/16) permitem seguir um percurso, com limite de saltos no pedido. \msg{ERROR} (17) inclui código, tipo relacionado e detalhe. \\
+Reparação & \msg{DISCOVERY\_QUERY}/\msg{DISCOVERY\_SNAPSHOT} (18/19) ligam a consulta à sessão conhecida. O snapshot inclui geração e endpoints diretos. \msg{REPAIR\_HELLO} (20) identifica a abertura de uma sessão de reparação. \\
+\end{tabularx}
+\caption{Famílias e mensagens do protocolo de controlo TCP v2.}
+\label{tab:tcp}
+\end{table}
+
+Um endpoint serializa ID, instância, host, portas TCP/UDP (\msg{u16})
+e papel (\msg{u8}). Uma lista de endpoints ou um vetor de nós começa
+por uma contagem \msg{u16}. Num anúncio, os metadados (UUID, ID da
+origem, título, codec, cadência e época) antecedem geração e custo,
+ambos de 64 bits, e o vetor do percurso. Num pedido de ativação,
+os três UUID são seguidos de revisão de 64 bits, validade \msg{u32}
+e vetor. O ACK conserva a mesma estrutura até à validade concedida.
+
+Na formação de uma sessão, os pares validam a identidade, o endpoint e
+a instância. As máscaras de capacidades obrigatórias do handshake têm
+valor 3, que seleciona descoberta e reparação. Uma troca de dados de
+controlo ocorre numa aresta confirmada. Em recuperação, o nó compara a
+geração do snapshot na sessão de origem, filtra candidatos e revalida a
+autorização após a resolução do nome, antes de ligar. Uma geração antiga
+ou uma resposta de uma sessão substituída fica sem efeito. Uma rejeição
+de conteúdo delimitado de descoberta pode ser tratada localmente.
+A perda de delimitação ou de identidade invalida a ligação afetada.
+
+Na reprodução, o cliente envia \msg{ACTIVATE} pelo percurso em
+sentido à origem. Os relays agregam procura para uma mesma árvore e
+propagam o ACK no sentido dos consumidores, de acordo com a validade
+a montante. Uma revisão de renovação correlaciona o par pedido/ACK
+sem estender a validade já terminada. Na ausência de resposta válida,
+a operação usa um prazo e número de tentativas finitos. Em TCP, aceitar
+uma mensagem na fila significa admissão local. A confirmação de uma
+subscrição resulta do ACK correlacionado da sessão esperada.
+
+\subsection{Vídeo UDP OTT1}
+
+Cada datagrama leva um fragmento de uma imagem JPEG, com cabeçalho
+OTT1 de 64 bytes e payload até 1\,136 bytes. O limite total é
+1\,200 bytes no payload UDP. O protocolo UDP entrega datagramas sem
+garantia de entrega ou de proteção contra duplicados. A
+aplicação deixa recuperar a apresentação nos frames seguintes quando
+um frame expira incompleto. O cabeçalho próprio usa ordem de rede e a
+disposição da Tabela~\ref{tab:udp}.
+
+\begin{table}[!ht]
+\small
+\centering
+\begin{tabularx}{\linewidth}{@{}r r l X@{}}
+\rowcolor{cloudwhite}\textbf{Offset} & \textbf{Bytes} & \textbf{Campo} & \textbf{Uso} \\
+0 & 4 & Magic & ASCII \msg{OTT1}. \\
+4 & 1 & Versão & Valor 1. \\
+5 & 1 & Flags & Valor 0. \\
+6 & 2 & Comprimento do cabeçalho & Valor 64. \\
+8 & 16 & UUID da stream & Identidade do conteúdo. \\
+24 & 16 & UUID de sessão no wire & Época de origem, distinta da sessão TCP entre vizinhos. \\
+40 & 8 & Sequência do frame & Contador não negativo. \\
+48 & 8 & Tempo de media & Microssegundos desde o início da timeline. \\
+56 & 4 & Tamanho do JPEG & Limite de 2\,097\,152 bytes. \\
+60 & 2 & Índice de fragmento & Começa em zero. \\
+62 & 2 & Número de fragmentos & Até 1\,847, calculado a partir do tamanho. \\
+64 & variável & Fragmento JPEG & Até 1\,136 bytes, com o último ajustado ao remanescente. \\
+\end{tabularx}
+\caption{Formato OTT1 v1, com offsets em bytes desde o início do
+payload UDP.}
+\label{tab:udp}
+\end{table}
+
+Relays validam a identidade da stream e da época, o endereço e o porto
+do upstream autorizado e os limites do fragmento. O mesmo datagrama é
+reencaminhado aos destinos confirmados. O cliente associa os
+fragmentos ao contexto válido da subscrição, elimina duplicados,
+ordena frames completos e expira montagens incompletas. Existem limites
+para o estado de reconstrução, incluindo uma janela terminal de
+512 sequências. O carimbo de media permite acompanhar a timeline do
+produtor e, sem uma referência de relógio comum, não serve para calcular
+latência unidirecional de rede.
+
+\section{Implementação}
+
+\subsection{Composição, concorrência e controlo de recursos}
+
+\msg{OttApplication} seleciona o papel e valida os perfis de nó,
+topologia e streams. Os limites de configuração, o transporte e os
+codecs são comuns aos diferentes papéis. Os perfis distinguem os
+portos e endereços de controlo e de dados. A entrega ordenada do TCP
+favorece anúncios, confirmações e retiradas. O UDP permite seguir para
+o frame seguinte quando um fragmento se perde. Esta separação evita que
+uma retransmissão de vídeo bloqueie a entrega aplicacional de frames
+mais recentes. Os dois planos continuam a partilhar a capacidade do
+underlay.
+
+Uma ligação TCP tem um leitor, um escritor e uma fila de saída
+limitada. O leitor usa o comprimento explícito da mensagem mesmo
+quando o fluxo TCP entrega o conteúdo em partes. O escritor preserva
+a ordem da fila. A aceitação da escrita e do \emph{flush} continua
+distinta do ACK aplicacional. As mensagens de descoberta usam essa
+ligação, com quotas para limitar a pressão e deixar margem para
+o controlo normal.
+
+O estado de vizinhança, monitorização e routing evolui num executor
+serial por nó. O plano de dados consulta snapshots imutáveis e revalida
+a época e a sessão que autorizaram cada envio. Isto permite identificar
+uma ligação ao mesmo endereço após reinício como outra sessão. O fecho
+usa um orçamento monotónico comum e distingue uma paragem pedida da
+terminação física de leitores, escritores e outros recursos. O decurso
+do prazo por si só não prova a sua libertação.
+
+\subsection{Medição, seleção e instalação da árvore}
+
+O RTT inclui atraso de rede e de processamento. Um percurso com menos
+saltos pode ter um custo maior se atravessar enlaces do underlay com
+mais atraso. Usamos a média móvel exponencial
+\(s_n=0{,}2r_n+0{,}8s_{n-1}\), inicializada com a primeira amostra
+válida. Para um candidato recebido de \(v\), com custo anunciado
+\(D_v\), o custo comparado localmente é \(D_v+\lceil s_{uv}\rceil\),
+em microssegundos. Esta combinação de custo aditivo e vetor de
+percurso é uma forma de \emph{path vector}. Rejeitar um vetor que já
+inclui o próprio nó evita aceitar rotas com ciclos. A métrica relativa
+ajuda a escolher percursos e não estima o atraso unidirecional do vídeo.
+
+O anúncio permite descobrir e selecionar um conteúdo. O candidato só
+passa a transportar dados depois da ativação confirmada. A
+Figura~\ref{fig:activation} mostra dois clientes no mesmo relay. O
+relay mantém a referência de cada consumidor mas agrega as que usam a
+mesma stream. Ao segundo pedido, pode conceder validade com a
+confirmação que já detém a montante. Quando sai um dos consumidores,
+continua a existir uma referência para o outro. Quando sai o último,
+a poda propaga-se para a origem. A expiração remove também uma
+referência cujo consumidor desapareceu sem executar Stop.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  actor/.style={draw=engineering,rounded corners=2pt,minimum width=15mm,
+                fill=cloudwhite,inner sep=3pt,font=\small},
+  ctl/.style={-{Stealth[length=2mm]},draw=engineering,semithick},
+  data/.style={-{Stealth[length=2mm]},draw=black!57,densely dashed},
+  label/.style={font=\footnotesize,midway,fill=white,inner sep=1pt}
+]
+  \node[actor] at (0,0) {Origem};
+  \node[actor] at (3.4,0) {Relay};
+  \node[actor] at (6.8,0) {C1};
+  \node[actor] at (10.2,0) {C2};
+  \foreach \x in {0,3.4,6.8,10.2}
+    \draw[black!32] (\x,-0.23) -- (\x,-4.43);
+  \draw[ctl] (6.8,-0.53) -- node[label,above] {Play: ACTIVATE} (3.4,-0.53);
+  \draw[ctl] (3.4,-0.99) -- node[label,above] {Primeira procura} (0,-0.99);
+  \draw[ctl] (0,-1.45) -- node[label,above] {ACK a montante} (3.4,-1.45);
+  \draw[ctl] (3.4,-1.91) -- node[label,above] {ACK de C1} (6.8,-1.91);
+  \draw[ctl] (10.2,-2.37) -- node[label,above] {Play: ACTIVATE} (3.4,-2.37);
+  \draw[ctl] (3.4,-2.83) -- node[label,above] {ACK a partir da confirmação existente} (10.2,-2.83);
+  \draw[data] (0,-3.39) -- node[label,above] {Um datagrama OTT1} (3.4,-3.39);
+  \draw[data] (3.4,-3.86) -- node[label,above] {Uma cópia} (6.8,-3.86);
+  \draw[data] (3.4,-4.31) -- node[label,above] {Uma cópia por ramo ativo} (10.2,-4.31);
+\end{tikzpicture}
+\caption{Ativação agregada para a mesma stream. Setas cheias representam
+mensagens TCP. Setas tracejadas representam o encaminhamento UDP.
+O tempo progride de cima para baixo.}
+\label{fig:activation}
+\end{figure}
+
+Enviar uma cópia por aresta ativa aproxima o comportamento do
+multicast aplicacional. Com dois consumidores e um tronco comum, duas
+entregas unicast independentes do mesmo fragmento precisariam de duas
+cópias nesse troço. Na árvore confirmada, a cópia atravessa o tronco
+uma vez e é replicada na ramificação. Esta comparação conceptual
+pressupõe o mesmo caminho e os mesmos bytes nas duas entregas.
+Nos testes as capturas permitem comparar a multiplicidade real com a
+esperada, incluindo os casos de duplicação e de falta de chaves.
+
+\subsection{Produção e ritmo de emissão}
+
+Antes de anunciar disponibilidade, o servidor qualifica as fontes.
+\msg{VideoSource} lê um comprimento decimal de cinco dígitos seguido
+do JPEG, formato do exemplo docente.
+O prefixo e o corpo têm de estar completos. As dimensões são validadas
+antes de alocar o destino da descodificação, com limites de 4\,096
+por dimensão e 4\,194\,304 píxeis na origem. O destino do
+\msg{ImageReader} fica limitado a 16\,MiB de raster. O descodificador
+e a JVM podem usar memória adicional. Uma falha de formato conserva a
+posição do registo, e o fecho preserva o erro primário se houver outra
+falha durante a limpeza.
+
+Um coordenador agenda todas as fontes do processo. O número de
+workers é \(\min(2,S)\), para \(S\) streams. A ordem de admissão
+roda pelas fontes disponíveis e há no máximo uma leitura em curso
+por stream. O servidor consulta a procura antes de admitir a leitura
+e volta a conferi-la no owner antes de entregar o frame. Sem procura
+válida, interrompe novas leituras e ofertas. Uma leitura em curso
+pode terminar e ficar temporariamente guardada. A retoma preserva o
+cursor, a sequência e a timeline e volta a ancorar o agendamento no
+relógio monotónico atual.
+
+Para uma taxa inteira \(f\), o instante associado ao tick \(k\)
+é \(t_0+\lfloor k\,10^9/f\rfloor\) em nanossegundos. Se o
+coordenador se atrasar, escolhe um tick futuro em vez de enfileirar
+as emissões vencidas. A marca temporal de media usa o número de
+sequência \(n\), \(\lfloor n\,10^9/f\rfloor\) nanossegundos na
+origem, convertidos em microssegundos para OTT1. O sistema distingue
+tentativa de oferta de frame efetivamente admitido ou entregue.
+Ao reabrir um ficheiro em loop continua a contagem. Uma stream
+sem loop pode chegar a EOF mantendo as outras disponíveis.
+
+\subsection{Encaminhamento, reconstrução e apresentação}
+
+O encaminhador recebe dados do produtor local ou do socket UDP. Para
+dados de rede, exige coerência no cabeçalho, stream e época e
+coincidência do endereço e porto de origem com o upstream confirmado.
+Para um frame de \(L\) bytes, são necessários
+\(\lceil L/1\,136\rceil\) fragmentos. Os relays reencaminham os bytes
+para os filhos autorizados sem descodificar JPEG. Mantêm uma janela
+limitada de antirrepetição por stream e época. A
+Figura~\ref{fig:pipeline} mostra o caminho de produção até à janela.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  block/.style={draw=engineering,rounded corners=2pt,fill=cloudwhite,
+                text width=24mm,align=center,minimum height=11mm,font=\small},
+  flow/.style={-{Stealth[length=2mm]},draw=engineering,thick}
+]
+  \node[block] (source) at (0,0) {Fonte\\MJPEG};
+  \node[block] (packet) at (3.1,0) {Fragmentador\\OTT1};
+  \node[block] (relay) at (6.2,0) {Relay\\valida e replica};
+  \node[block] (assem) at (9.3,0) {Cliente\\reconstrói};
+  \node[block] (player) at (12.4,0) {ImageIO\\e Swing};
+  \draw[flow] (source) -- (packet);
+  \draw[flow] (packet) -- (relay);
+  \draw[flow] (relay) -- (assem);
+  \draw[flow] (assem) -- (player);
+  \draw[black!53] ([yshift=-8mm]packet.south) -- ([yshift=-8mm]assem.south)
+    node[midway,below,font=\footnotesize] {Datagramas UDP sob confirmação de percurso};
+\end{tikzpicture}
+\caption{Percurso de dados de uma stream. A descodificação para
+apresentação acontece no cliente.}
+\label{fig:pipeline}
+\end{figure}
+
+As filas de saída são limitadas por sessão de destino e têm
+capacidade por omissão de 256 datagramas. Em saturação removem o
+item mais antigo para admitir o novo, privilegiando informação mais
+recente. Antes de escrever no socket, cada consumidor de fila
+revalida se o ramo ainda pertence à confirmação. Uma fila saturada
+pode perder fragmentos sem bloquear a transmissão por outros ramos.
+Os contadores distinguem o que foi aceite pelo encaminhador, enviado
+localmente ou descartado. Sucesso no socket local não assegura
+receção remota.
+
+\msg{FrameAssembler} usa o contexto da stream autorizada, valida os
+metadados em cada fragmento e reúne os bytes pelo índice, mesmo com
+chegada fora de ordem. Entrega os frames por sequência, respeitando o
+prazo de espera. Por omissão, há no máximo oito montagens concorrentes
+e o prazo é de 250\,ms. Um tick integrado faz expirar montagens mesmo
+sem entrada UDP. Um fragmento tardio de um frame finalizado fica
+inerte dentro do horizonte de sequências. O apresentador Swing
+descodifica JPEG fora da thread de eventos e publica na janela
+apenas frames do contexto atual.
+
+Play exige uma opção elegível no catálogo e pede a subscrição. Uma
+ausência temporária no catálogo pode coexistir com vídeo enquanto a
+confirmação e a autorização permanecerem válidas. A mudança de época,
+sessão ou percurso invalida as autorizações antigas. Stop pede
+a remoção e só conclui a operação após a retirada confirmada.
+
+\subsection{Parâmetros operacionais e conteúdos}
+
+Por omissão, as sondas e o seu prazo têm 1\,s, com limiar de três
+falhas. Os anúncios têm intervalo de 2\,s e os candidatos validade de
+8\,s. O orçamento normal de ativação tem 3\,s e até três tentativas.
+Os perfis permitem ajustar estes parâmetros por condição. No cenário
+complexo, os quatro conteúdos foram configurados
+a 10\,frames/s em loop, com dois por servidor. S1 serve A, o
+\emph{movie.Mjpeg} do exemplo docente, e B, \emph{Big Buck Bunny}.
+S2 serve C, \emph{Sintel}, e D, \emph{Tears of Steel}. B, C e D são
+conversões MJPEG dos filmes abertos da Blender Foundation/Blender
+Institute.
+
+\subsection{Unidades de desempenho e pontos de observação}
+
+O tamanho máximo do payload UDP foi escolhido para transportar um
+fragmento sem depender da fragmentação IP em caminhos Ethernet
+habituais. Com IPv4 sem opções, 1\,200 bytes de OTT1, 8 bytes de UDP
+e 20 bytes do cabeçalho IP totalizam 1\,228 bytes no pacote IP.
+Um caminho com MTU inferior ou encapsulamento adicional pode exigir
+outro limite. O custo de reduzir o tamanho é aumentar o número de
+fragmentos por frame e repetir o cabeçalho OTT1 mais vezes. No
+cliente, a perda de um único fragmento pode deixar um frame inteiro
+incompleto. Por isso separam-se as taxas de fragmentos recebidos,
+frames reconstruídos e frames apresentados.
+
+Para observar o controlo, \msg{neighbors} identifica sessões ativas,
+\msg{metrics} mostra o estado das medições e \msg{catalog} confirma
+a descoberta da stream. \msg{routes} mostra percursos candidatos
+e \msg{trace} percorre logicamente uma rota do overlay. Uma rota IP
+observada no emulador é uma medida diferente. \msg{recovery} expõe
+o estado da reparação, enquanto \msg{video} no cliente permite
+cruzar a validade da autorização com o contador de apresentação.
+Esta divisão ajudou a distinguir um socket ativo com vídeo a parar,
+um frame já em buffer e um frame novo que atravessou o percurso
+observado.
+
+\section{Extensões além do enunciado}
+
+O enunciado pede arranque da overlay, medição, percursos alternativos
+e encaminhamento dinâmico. As extensões seguintes acrescentam
+comportamento para casos que o enunciado permite, mas não
+especifica.
+
+\subsection{Aprendizagem e reparação após duas perdas}
+
+Além da consulta inicial ao bootstrap e das ligações alternativas
+configuradas, implementámos pedidos e respostas de descoberta entre
+vizinhos ativos. O nó aprende apenas candidatos diretos do vizinho
+que responde. Após perder redundância, abre uma consulta
+correlacionada com a sessão que sobreviveu. Regista a geração aceite
+para impedir que um replay substitua uma observação mais recente.
+Se perder a última ligação, pode tentar reparar através do candidato
+aprendido. Antes de ligar, volta a conferir a autorização,
+a identidade, o endereço e o prazo depois de resolver DNS. A
+aprendizagem mantém limites de validade e quotas de processamento.
+
+Testámos este comportamento com JVMs e TCP reais em dois grafos,
+com o bootstrap parado. No grafo assimétrico a sessão saudável
+S--R1 manteve-se nos dois sentidos. As variantes sem intervalo
+para aprender entre as perdas deixaram os nós sem candidato.
+No CORE, três repetições permitiram distinguir a
+aprendizagem entre perdas, a reparação TCP e a retoma do vídeo sem
+novo Play. O gráfico da Figura~\ref{fig:d22} mostra os intervalos
+de observação destes dois últimos marcos.
+
+\subsection{Troca com histerese enquanto a rota atual é válida}
+
+O enunciado pede reagir à mudança das condições da rede. A extensão
+permite esperar por uma melhoria sustentada e confirmar o percurso
+novo antes de podar o antigo. O cálculo compara o custo do candidato
+com o custo atual do percurso confirmado. Amostras repetidas ou antigas
+ficam fora da contagem. A permanência e a percentagem mínima diminuem
+a sensibilidade a pequenas variações de RTT. A perda efetiva
+desencadeia recuperação sem esperar por essa permanência.
+Os testes com métricas controladas e TCP real verificaram a
+resposta a ruído, as fronteiras de decisão e a troca confirmada.
+A série de alteração de atraso no CORE não dispõe de medições
+arquivadas para uma análise quantitativa.
+
+\subsection{Retoma automática sem novo Play}
+
+A seleção conserva a intenção do consumidor enquanto a aplicação
+tenta recuperar a autoridade. O cliente distingue uma falta temporária
+de anúncio de uma revogação efetiva. Uma nova confirmação válida
+associada à intenção admitida pode permitir retomar a imagem sem
+um novo comando. A operação não prorroga o lease anterior e os
+fragmentos de um contexto antigo são descartados. Observámos retoma
+automática em localhost e no CORE após a reparação do percurso.
+No cenário de cinco clientes, as perdas transitórias de autoridade
+mostraram que esta retoma pode coexistir com interrupções visíveis.
+
+\section{Testes e resultados}
+
+\subsection{Metodologia}
+
+Os testes locais exercitam limites do codec, mensagens truncadas,
+frames fragmentados, revisões de subscrição, mudança de contexto e
+fecho de recursos. As integrações em localhost usam TCP e UDP reais.
+O ensaio gráfico confirmou a seleção dos quatro conteúdos em
+janelas reais, a continuidade durante ciclos de anúncios
+nas condições verificadas, recuperação sem novo Play, Stop, partilha e
+fecho. Esse ensaio prova a composição local. As séries CORE, com
+topologias e perfis fixados por condição, constituem as medições de rede
+discutidas a seguir.
+
+As capturas de pacotes (PCAP) distinguem o troço origem--relay e os
+ramos de cada cliente por tuplo IP/porto. Para o mesmo enlace, usamos a
+chave \((\text{UUID},\text{época},\text{sequência},\text{fragmento})\)
+e, nas verificações de partilha, comparamos também os bytes. Fragmento
+captado, frame completo e frame apresentado são observações
+distintas. Um frame completo exige todos os fragmentos coerentes.
+O contador \msg{presented} observa a aplicação e não identifica o
+percurso percorrido por esse frame. As sondas fornecem RTT do overlay.
+Os instantes UTC de receção do coletor servem para correlacionar
+capturas e logs, com uma incerteza de agendamento e buffering.
+
+\subsection{Cenário 1: partilha e poda}
+
+O cenário 1 usa quatro nós, S, R, C1 e C2, e o processo bootstrap
+co-localizado com S. Começámos por verificar o arranque, os vizinhos
+ativos, a reprodução gráfica e o fecho no CORE. Para avaliar a partilha
+e a poda medimos três janelas de 60\,s em cada repetição. Em W1, só C1
+consome A. Em W2, C1 e C2
+consomem A. Em W3, C1 já fez Stop e C2 continua. Na
+Tabela~\ref{tab:w}, cada célula W apresenta os datagramas alinhados nas
+capturas S--R, R--C1 e R--C2.
+
+\begin{table}[!ht]
+\small
+\centering
+\begin{tabularx}{\linewidth}{@{}l X X X r@{}}
+\rowcolor{cloudwhite}\textbf{Execução} & \textbf{W1} & \textbf{W2} & \textbf{W3} & \textbf{Frames C2 em W3} \\
+01 & 4654/4654/0 & 4885/4885/4885 & 4635/0/4635 & 601 \\
+02 & 4654/4654/0 & 4858/4858/4858 & 4533/0/4533 & 588 \\
+03 & 4654/4654/0 & 4697/4697/4697 & 4624/0/4624 & 600 \\
+\end{tabularx}
+\caption{Partilha e poda em janelas de 60\,s após a correção da cache UDP.
+Os três valores por célula são contagens de datagramas por enlace,
+na ordem S--R, R--C1 e R--C2. A última coluna conta frames apresentados.}
+\label{tab:w}
+\end{table}
+
+A multiplicidade no tronco foi de uma cópia por chave em W2.
+A igualdade de chaves e bytes nos ramos estabelece replicação e
+não igualdade de taxas agregadas entre janelas: o conteúdo e os limites
+de cada janela determinam o número de fragmentos. RC1 ficou sem tráfego
+em W3 e o último Stop deixou os três pontos sem tráfego de vídeo no
+intervalo captado. O maior limite superior de tráfego residual em RC1
+após o primeiro Stop foi 11,33\,ms, dentro do prazo aprovado de 7\,s.
+As capturas registaram zero descartes de kernel e interface nesta série.
+
+Para quantificar o custo aplicacional do protocolo na condição W2,
+subtraímos 64 bytes por datagrama ao total alinhado em SR. A
+Figura~\ref{fig:w2bytes} separa os bytes JPEG dos cabeçalhos OTT1
+observados. O cabeçalho representa cerca de 5,7\% do payload UDP
+contabilizado nas três repetições. Isto mede a sobrecarga OTT1
+no subconjunto alinhado, sem contar cabeçalhos UDP, IP ou de enlace.
+Por exemplo, na repetição 01 foram captados 5\,506\,360 bytes
+alinhados no tronco. Com duas cópias independentes dos mesmos
+fragmentos no mesmo troço, o valor de referência seria
+11\,012\,720 bytes. O valor duplicado é uma comparação calculada,
+enquanto a ausência da segunda cópia no tronco foi observada.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar stacked,width=0.76\linewidth,height=4.8cm,bar width=17mm,
+  ymin=0,ymax=6.3,ytick={0,1,2,3,4,5,6},
+  symbolic x coords={01,02,03},xtick=data,enlarge x limits=0.28,
+  ylabel={MB no tronco durante W2},
+  xlabel={Repetição},
+  ymajorgrids=true,grid style={black!15},
+  tick label style={font=\footnotesize},
+  label style={font=\small},
+  legend style={at={(0.5,1.05)},anchor=south,legend columns=2,
+                draw=none,font=\footnotesize}
+]
+  \addplot[fill=engineering!75,draw=engineering]
+    coordinates {(01,5.193720) (02,5.163510) (03,4.989639)};
+  \addlegendentry{Dados JPEG}
+  \addplot[fill=black!20,draw=black!50]
+    coordinates {(01,0.312640) (02,0.310912) (03,0.300608)};
+  \addlegendentry{Cabeçalhos OTT1}
+\end{axis}
+\end{tikzpicture}
+\caption{Payload UDP alinhado na captura S--R em W2, com dois
+clientes ativos. \(1\,\mathrm{MB}=10^6\) bytes. As parcelas resultam
+do total captado e da contagem de datagramas.}
+\label{fig:w2bytes}
+\end{figure}
+
+A série anterior conserva a lacuna na sequência 601 e as faltas de
+W2/W3, sem causa confirmada. Em outra ocorrência, a instrumentação
+em R observou um descarte na expiração da cache de resolução do upstream.
+A correção preserva a última resolução válida de um host ativo durante
+a renovação e mantém a validação de IP e porto. O diagnóstico aplica-se
+à ocorrência instrumentada.
+
+\subsection{Cenário 2: percursos alternativos e reparação}
+
+O cenário 2 tem seis nós overlay e percursos alternativos. As seis
+condições de recuperação tiveram três repetições válidas por caso
+e também tentativas negativas e inconclusivas. No corte de uma sessão
+TCP, o tuplo e o PID identificaram o socket afetado e foi acompanhada
+a sessão alternativa. No isolamento de C1, a perda de autoridade de
+vídeo foi avaliada separadamente da deteção de \msg{NeighborDown}.
+Nas três repetições com bootstrap parado, observámos aprendizagem
+entre duas perdas, reparação por TCP e retoma sem novo Play.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.88\linewidth,height=4.8cm,
+  xmin=0,xmax=3.45,ymin=0.55,ymax=3.43,
+  xtick={0,0.5,1,1.5,2,2.5,3},
+  ytick={1,2,3},yticklabels={Execução 01,Execução 02,Execução 03},
+  xlabel={Tempo desde a segunda perda (s)},
+  xmajorgrids=true,grid style={black!15},
+  tick label style={font=\footnotesize},
+  label style={font=\small},
+  legend style={at={(0.5,1.06)},anchor=south,legend columns=2,
+                draw=none,font=\footnotesize}
+]
+  \addplot[engineering,very thick,mark=*,mark size=1.6pt]
+      coordinates {(0.057765,1.12) (1.110229,1.12)};
+  \addlegendentry{Reparação TCP}
+  \addplot[black!65,thick,densely dashed,mark=square*,mark size=1.6pt]
+      coordinates {(1.057876,0.88) (2.095648,0.88)};
+  \addlegendentry{Retoma do vídeo}
+  \addplot[engineering,very thick,mark=*,mark size=1.6pt,forget plot]
+      coordinates {(0.085159,2.12) (1.126592,2.12)};
+  \addplot[black!65,thick,densely dashed,mark=square*,mark size=1.6pt,forget plot]
+      coordinates {(2.087338,1.88) (3.159024,1.88)};
+  \addplot[engineering,very thick,mark=*,mark size=1.6pt,forget plot]
+      coordinates {(0.035933,3.12) (1.073490,3.12)};
+  \addplot[black!65,thick,densely dashed,mark=square*,mark size=1.6pt,forget plot]
+      coordinates {(1.036268,2.88) (2.074543,2.88)};
+\end{axis}
+\end{tikzpicture}
+\caption{Intervalos dos marcos de reparação e retoma observados no
+CORE. As extremidades são os limites inferior e superior em cada
+execução. Uma sobreposição
+representa incerteza de observação.}
+\label{fig:d22}
+\end{figure}
+
+\FloatBarrier
+No ensaio de reconvergência IP, C1 recebia vídeo de um único relay.
+As três repetições revistas demonstraram reconvergência IP nos dois
+sentidos, nova sessão overlay R1--R2 e novos frames da mesma época pelos
+enlaces revistos. A sessão de acesso C1--R2 manteve-se. A
+Tabela~\ref{tab:a5} distingue a reconexão R1--R2, a chegada do primeiro
+frame cujo percurso ficou provado e a primeira subida do contador
+\msg{presented}. Os resultados anteriores sem prova da ordem mantêm
+os seus FAIL.
+
+\begin{table}[!ht]
+\small
+\centering
+\begin{tabularx}{\linewidth}{@{}l r X r@{}}
+\rowcolor{cloudwhite}\textbf{Execução} & \textbf{TCP completo (ms)} &
+\textbf{Primeiro frame correlacionado em C1} & \textbf{Primeiro avanço (ms)} \\
+01 & 3\,619,52 & seq. 868, 11 fragmentos, 14\,489,97\,ms & 124,47 \\
+02 & 3\,755,06 & seq. 760, 9 fragmentos, 4\,292,18\,ms & 142,85 \\
+03 & 3\,470,15 & seq. 786, 9 fragmentos, 6\,323,09\,ms & 38,10 \\
+\end{tabularx}
+\caption{Reconvergência IP e reconexão TCP. Tempos desde a conclusão do
+corte do enlace. Um avanço de apresentação anterior à reconexão pode
+refletir frames já recebidos. O percurso foi demonstrado pelas capturas
+dos fragmentos, pelo tuplo TCP e pelos eventos de sessão.}
+\label{tab:a5}
+\end{table}
+
+A equipa confirmou a execução dos ensaios de alteração de atraso
+no CORE. As capturas e medições desses ensaios não estão arquivadas.
+A variação de RTT e a ordem exata das trocas ficam por quantificar.
+
+\subsection{Cenário 3: duas origens e cinco clientes}
+
+A série original do cenário complexo teve três casos reprovados
+e um inconclusivo. Nas três execuções da condição de estabilidade,
+correlacionámos nove perdas de autoridade para reprodução.
+As sessões afetadas mantiveram-se e foram captados frames da origem
+nos intervalos delimitados pelas amostras. Houve confirmações depois
+das amostras inválidas. Esses eventos localizam a interrupção na
+autoridade para consumir a stream. As capturas e os logs não identificam
+com segurança a transição interna responsável.
+
+No ensaio de partilha, 436 chaves de A tiveram uma cópia cada em
+S1--R1 e uma em
+cada ligação R1--R2 e R1--R3. Chegaram duas cópias a C3, uma de cada
+relay, com bytes iguais. Há também lacunas nas capturas dos ramos:
+14 chaves de C1 na primeira janela e sete em cada um de C3 e C5 na
+janela de cinco clientes. A análise conserva chaves em falta e
+duplicados quando compara o tronco com os ramos. Há sobreposição de confirmações observadas
+em sessões ativas. O momento interno de revogação ou poda do ramo
+antigo continua por provar. Na nova execução diagnóstica, voltaram
+a ser observados duplicados, incluindo 563 chaves em C3. Os carimbos de
+receção possibilitaram correlacionar os pedidos e respostas. Num pedido
+o coletor leu o ACK no cliente 4,6\,ms antes de ler o pedido no relay,
+o que limita a utilização dessa ordem para inferir causalidade.
+
+A primeira tentativa de recuperação por um relay alternativo
+ficou inconclusiva. No ensaio posterior,
+a guarda confirmou R2 como parent a servir C1 e R3 como alternativa.
+Após a paragem de R2, observaram-se um novo ACK de R3 e 298 frames
+novos pelo caminho alternativo durante 30\,s, sem novo Play.
+O suboráculo de recuperação passou. O veredicto global da nova
+execução foi FAIL porque a janela de referência não cumpriu a
+condição para os cinco clientes.
+
+No ensaio de paragem de S1, as streams A/B ficaram indisponíveis,
+como esperado pela perda da origem. A perda transitória de C em C4
+ocorreu enquanto S2 continuava a enviar. A recolha posterior observou
+10 frames completos no tronco de C entre a última amostra válida e a
+retoma, com tráfego nos dois ramos. D manteve autoridade nessa
+recolha. C sofreu uma interrupção temporária com a origem ainda
+ativa. A e B perderam a origem. A causa de revogação da autoridade em C continua por
+estabelecer.
+
+\subsection{Limites da avaliação}
+
+A consolidação agregou 55\,072 linhas, das quais 54\,932 sem
+valor de medição. O agregado combina chaves de capturas, contadores
+e valores em falta. As 140 linhas com valor registado são entradas
+de tipos diferentes e não constituem 140 repetições independentes.
+Reportamos as séries primárias com a unidade, a janela e a condição
+associadas. A prova de uma cópia por chave no cenário 1 e no tronco
+da condição de partilha com cinco clientes não estabelece poupança em bytes para
+todas as topologias. O desempenho gráfico observado depende da
+origem, do custo de reconstrução e da configuração da máquina.
+
+A regressão associada ao ensaio de partilha passou 1\,740 testes
+sob JDK 21. Numa execução distinta ocorreram três erros nos testes
+de diagnóstico de percursos por falta de \msg{strace}. As causas
+da primeira recusa de Play e de uma falha inicial de recuperação de
+rota permanecem por estabelecer. Atribuir essas falhas requer
+observar os eventos da mesma ocorrência.
+
+\section{Conclusões e trabalho futuro}
+
+A separação entre controlo e dados permitiu construir árvores por
+stream e observar partilha do tronco, poda e recuperação depois de
+perdas de ligações ou processos. No cenário de seis nós, o IP
+reconvergiu e o overlay confirmou nova sessão antes de se demonstrar
+trânsito na rota revista. Os testes com cinco clientes mostraram que
+a estabilidade das sessões TCP, a presença de datagramas e a
+autorização de reprodução podem divergir.
+
+O trabalho futuro é correlacionar cada publicação e retirada da
+autoridade, cada instalação e poda de ramo e a receção de vídeo na
+mesma execução, com carimbos por evento e IDs de sessão e pedido.
+Importa também registar as alterações de atraso com dados por enlace e repetir casos
+de concorrência com capacidades e relógios explicitados. Isso
+permitirá explicar as inflexões de qualidade e estimar a poupança
+de tráfego para diferentes números de consumidores.
+
+\begingroup
+\small
+\raggedright
+\setlength{\parskip}{0pt}
+\nocite{*}
+\bibliographystyle{unsrt}
+\bibliography{bibliography}
+\endgroup
+
+\end{document}

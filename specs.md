@@ -378,13 +378,13 @@ Este ficheiro especifica o que é exigido, sem declarar funcionalidades implemen
 - Verificação: V-001, V-003, V-004, V-005, V-007, V-010, V-011, V-014, V-019, V-021, V-022.
 
 <a id="req-022"></a>
-## REQ-022 — Adotar formato LNCS para o artigo
+## REQ-022 — Usar o template aprovado para o artigo
 
-- Natureza: Recomendação adotada.
+- Natureza: Decisão de formato aprovada.
 - Prioridade: P2.
 - Alias: RP-007.
 - Origem: [RP-007](docs/02-REQUIREMENTS.md#rp-007).
-- Critério de aceitação: Usar template LNCS obtido de fonte oficial compatível; distinguir recomendação de formato de artigo obrigatório.
+- Critério de aceitação: Usar a classe article do template em Projeto/docs/Report e preservar a identidade visual e PL3/G30. LNCS é recomendado pelo enunciado. Aplicar CON-002 e CON-003 ao PDF completo.
 - Tarefas relacionadas: TASK-029.
 - Verificação: V-029.
 

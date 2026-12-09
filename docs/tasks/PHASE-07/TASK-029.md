@@ -5,7 +5,7 @@
 - ID: TASK-029
 - Fase: [PHASE-07 — Relatório, empacotamento e defesa](../../phases/PHASE-07-DELIVERY.md)
 - Prioridade: P0
-- Estado: TODO
+- Estado: IN PROGRESS, Implement para revisão. [Artigo e evidência](../../../memory-bank/bolts/017-entrega/implementation-walkthrough.md)
 - Responsável: [Fillmore](../../team/FILLMORE.md).
 - Revisor: [Denji](../../team/DENJI.md), antes de integrar e marcar DONE.
 - Dependências: [TASK-028](../PHASE-06/TASK-028.md).
@@ -25,13 +25,15 @@ Concluir e verificar evidências das dependências acima. Confirmar o estado rea
 
 ## 5. Especificação técnica
 
-Adotar LNCS recomendado, sem o tratar como formato obrigatório do PDF. Organizar introdução, arquitetura, especificação de mensagens/interações, implementação, testes/resultados e conclusões/trabalho futuro. Descrever o protocolo efetivamente implementado, incluindo diferenças aprovadas face ao plano. Citar exemplos docentes usados e fontes técnicas. Contar todas as páginas, incluindo bibliografia; não usar anexos para contornar o limite.
+Usar a classe `article` do template fornecido, conforme Q-C-66. O enunciado recomenda LNCS. Organizar introdução, arquitetura, especificação de mensagens e interações, implementação, testes e resultados, conclusões e trabalho futuro. Descrever o protocolo implementado e as diferenças face ao plano. Citar exemplos docentes usados e fontes técnicas. Contar todas as páginas, incluindo bibliografia.
 
 Contrato normativo e limites: [07 — Interfaces](../../07-API-AND-INTERFACES.md). Modelo e invariantes: [06](../../06-DATA-MODEL.md). Aplicar apenas as partes relacionadas com esta tarefa, sem implementar funcionalidades posteriores.
 
 ## 6. Ficheiros e componentes envolvidos
 
-Planeados: report/ com fontes e PDF; existentes: docs/07, docs/12 e evidências de experiments/.
+Fontes e PDF em `Projeto/docs/Report`, conforme Q-C-66.
+As interfaces em docs/07, os riscos em docs/12 e os dados de
+experiments/ servem de fontes. [Plan de IMP-030](../../../memory-bank/bolts/017-entrega/implementation-plan.md)
 
 Os caminhos de pacotes Java acima são relativos a Projeto/src/main/java/pt/uminho/esr/ott ou, nos testes, Projeto/src/test/java/pt/uminho/esr/ott, salvo prefixo explícito. Caminhos marcados planeados não existem necessariamente. Confirmar antes de editar e preservar alterações alheias.
 

@@ -1,5 +1,33 @@
 # Progresso do projeto
 
+## IMP-030 / 017-entrega — Artigo ampliado para revisão (9 de dezembro de 2026)
+
+A pedido de Luis, a descrição da implementação foi desenvolvida e
+o artigo passou a 12 páginas, com diagramas de ativação e vídeo,
+gráficos de D22 e W2 e secção de extensões ao enunciado. Os gráficos
+foram confrontados com os relatórios primários. Implement mantém-se
+para revisão, com V-029, revisão de Denji e integração pendentes.
+[Artigo revisto e evidência](../memory-bank/bolts/017-entrega/implementation-walkthrough.md)
+
+## IMP-030 / 017-entrega — Implement para revisão (9 de dezembro de 2026)
+
+Luis aprovou Plan e Q-C-66. O ADD fixou o template de
+`Projeto/docs/Report` antes da edição do LaTeX. O artigo foi compilado
+em oito páginas A4, com identidade PL3/G30 e referências. As análises
+primárias sustentam os resultados e o artigo mantém os FAIL,
+inconclusivos e dados em falta. V-029, revisão de Denji e integração
+continuam pendentes.
+[Artigo e evidência](../memory-bank/bolts/017-entrega/implementation-walkthrough.md)
+
+## IMP-030 / 017-entrega — Plan para revisão (9 de dezembro de 2026)
+
+PHASE-07 e TASK-029 em curso. O Plan confere o formato e as secções do
+artigo com o enunciado. Propõe usar o template colocado em
+`Projeto/docs/Report`, com um máximo de 12 páginas e os históricos dos
+três cenários. A revisão do formato e dos caminhos está registada em
+Q-C-66. Implement e V-029 aguardam as etapas próprias.
+[Plan do artigo](../memory-bank/bolts/017-entrega/implementation-plan.md)
+
 ## PHASE-06 — DONE por fecho administrativo (9 de dezembro de 2026)
 
 Luis autorizou o fecho da fase com as pendências documentadas. V-028
@@ -1243,8 +1271,8 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [PHASE-03](phases/PHASE-03-ROUTING.md) | TASK-010–TASK-013 | DONE | PHASE-02 DONE |
 | [PHASE-04](phases/PHASE-04-FLOW-MANAGEMENT.md) | TASK-014–TASK-018 | DONE — TASK-014–018, manual/Test/Waheed, coordenação e integração confirmados; regressão atual 1459/0/0/0 | PHASE-03 DONE |
 | [PHASE-05](phases/PHASE-05-STREAMING.md) | TASK-019–TASK-024 | IN PROGRESS — TASK-019/020/021/024 DONE; TASK-022 IN PROGRESS; TASK-023 TODO | PHASE-04 DONE |
-| [PHASE-06](phases/PHASE-06-CORE-VALIDATION.md) | TASK-025–TASK-028 | IN PROGRESS | PHASE-05 DONE |
-| [PHASE-07](phases/PHASE-07-DELIVERY.md) | TASK-029–TASK-031 | TODO | PHASE-06 DONE |
+| [PHASE-06](phases/PHASE-06-CORE-VALIDATION.md) | TASK-025–TASK-028 | DONE por fecho administrativo | Pendências de V-026-B e V-027 preservadas |
+| [PHASE-07](phases/PHASE-07-DELIVERY.md) | TASK-029–TASK-031 | IN PROGRESS | PHASE-06 encerrada administrativamente |
 
 ## Tarefas
 
@@ -1282,7 +1310,7 @@ DoD preservada; sem GUI/CORE, deploy ou upload presumidos.
 | [TASK-026](tasks/PHASE-06/TASK-026.md) | Demonstrar alternativas e adaptação no cenário de seis nós | TASK-025 | IN PROGRESS | V-026-A concluído. 030-core fechado por confirmação de Luis. Evidência de V-026-B por arquivar. |
 | [TASK-027](tasks/PHASE-06/TASK-027.md) | Validar cenário complexo com duas origens e cinco clientes | TASK-026 | IN PROGRESS (critérios não satisfeitos) | V-027: 3 FAIL, 1 INCONCLUSIVE; bolt fechado administrativamente. [Matriz](../memory-bank/bolts/016-core/test-walkthrough.md) |
 | [TASK-028](tasks/PHASE-06/TASK-028.md) | Recolher métricas e avaliar resultados e limites | TASK-025, TASK-026, TASK-027 | DONE | V-028: EXECUTADA E APROVADA — 6/6 oráculos, 8/8 testes offline PASS; [fecho](../memory-bank/bolts/031-core/closure-walkthrough.md) |
-| [TASK-029](tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | TODO | V-029: NÃO EXECUTADO |
+| [TASK-029](tasks/PHASE-07/TASK-029.md) | Escrever artigo com protocolos e avaliação crítica | TASK-028 | IN PROGRESS | Implement para revisão. V-029: NÃO EXECUTADO |
 | [TASK-030](tasks/PHASE-07/TASK-030.md) | Empacotar código e verificar reprodução da entrega | TASK-029 | TODO | V-030: NÃO EXECUTADO |
 | [TASK-031](tasks/PHASE-07/TASK-031.md) | Preparar defesa e checklist de submissão humana | TASK-009, TASK-018, TASK-030 | TODO | V-031: NÃO EXECUTADO |
 

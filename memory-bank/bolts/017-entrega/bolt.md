@@ -3,14 +3,14 @@ id: "017-entrega"
 unit: "007-entrega"
 intent: "001-ott-streaming"
 type: "simple-construction-bolt"
-status: "planned"
+status: "in-progress"
 stories: ["001-escrever-artigo-com-protocolos-e-avaliacao-critica"]
 created: "2026-11-02T15:02:08Z"
-updated: "2026-11-02T15:36:48Z"
-started: null
+updated: "2026-12-09T20:24:28Z"
+started: "2026-12-09T19:34:05Z"
 completed: null
-current_stage: null
-stages_completed: []
+current_stage: "implement"
+stages_completed: [{"name":"plan","completed":"2026-12-09T19:37:21Z","artifact":"implementation-plan.md"}]
 requires_bolts: ["031-core"]
 enables_bolts: ["018-entrega"]
 requires_units: ["006-core"]
@@ -48,8 +48,8 @@ Ler [IMP-030](../../../add.md#imp-030) e as ADR aí indicadas antes de qualquer 
 
 ## Etapas e validação
 
-1. [ ] **plan** → `implementation-plan.md`; validar a etapa contra IMP-030 e as ADR do ADD.
-2. [ ] **implement** → `implementation-walkthrough.md`; validar a etapa contra IMP-030 e as ADR do ADD.
+1. [x] **plan** → `implementation-plan.md`; Plan e Q-C-66 aprovados por Luis.
+2. [ ] **implement** → [Artigo compilado e evidência](implementation-walkthrough.md), para revisão.
 3. [ ] **test** → `test-walkthrough.md`; validar a etapa contra IMP-030 e as ADR do ADD.
 
 Tipo: [simple-construction-bolt](../../../.specsmd/aidlc/templates/construction/bolt-types/simple-construction-bolt.md). Não gerar relatórios de execução só por criar este ficheiro. Testes são incrementais e a etapa Test consolida a prova.

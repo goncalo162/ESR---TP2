@@ -470,7 +470,7 @@ validação, ACK e histerese quando o upstream atual continua válido.
 
 - **Estado:** Aceite.
 - **Contexto e drivers:** A entrega tem formato/nome/reprodução próprios e revisão da equipa. Drivers: CON-002, CON-003, CON-004, CON-005, CON-006, CON-007, REQ-022, REQ-023.
-- **Decisão:** Produzir artigo até 12 páginas com LNCS adotado, ZIP validado por extração limpa e nomes reais; preservar revisão por TASK e base comum; upload é humano.
+- **Decisão:** Produzir artigo até 12 páginas, com o template LaTeX fornecido por Luis em `Projeto/docs/Report` para IMP-030, preservando a identidade visual e PL3/G30. Q-C-66 substitui a adoção interna da classe LNCS pela classe `article` do template. LNCS permanece recomendado pelo enunciado. Validar o ZIP por extração limpa, usar nomes reais, preservar revisão por TASK e integração na base comum. A submissão é humana.
 - **Alternativas rejeitadas:** Só entregar JAR omite fontes/configuração; upload automatizado exige credenciais e não substitui confirmação. Trabalhar todos no mesmo checkout mistura alterações.
 - **Consequências, riscos e trade-offs:** Gates de PL/grupo/prazo/créditos e submissão permanecem. Branches sugeridas por TASK; commits só quando autorizados.
 - **Impacto:** componentes delivery, report, team; ficheiros `README.md`, `docs/team/00-COORDINATION.md`, `experiments/`; origem TASK-009, TASK-018, TASK-029, TASK-030, TASK-031.
@@ -835,7 +835,8 @@ memory-bank/bolts/{id}/bolt.md           # um IMP por bolt
 memory-bank/architecture-traceability.json # índice derivado do ADD
 scripts/validate-planning.py
 experiments/construction/{bolt}/
-report/ / dist/                         # alvos futuros
+Projeto/docs/Report/                   # fontes e PDF do artigo
+report/ / dist/                         # restantes alvos de defesa e entrega
 ```
 
 Caminhos curtos Java abaixo usam esse pacote; *Test.java vai em src/test/java,
@@ -1795,7 +1796,7 @@ parecer final de Waheed ficam por documentar.
 - **Descrição/entrega:** Produzir e rever o artigo. Produzir este incremento e a sua prova, preservando os restantes componentes.
 - **Fase/unidade/tamanho:** PHASE-07 / 007-entrega / M.
 - **Bolt/origem:** [017-entrega](memory-bank/bolts/017-entrega/bolt.md); TASK-029.
-- **Ficheiros:** `report/artigo.tex`, `report/artigo.pdf`.
+- **Ficheiros:** `Projeto/docs/Report/report-pi.tex`, `Projeto/docs/Report/bibliography.bib`, `Projeto/docs/Report/ESR-TP2-PL3-G30-Rel.pdf`. Reutilizar o recurso existente `Projeto/docs/Report/universidade.png`. A decisão Q-C-66 substitui os caminhos anteriormente planeados em `report/`.
 - **Dependências:** IMP-029 (031-core).
 - **ADR:** ADR-023, ADR-024.
 - **REQ/NFR/CON/INT:** CON-002, CON-003, INT-001, INT-002, NFR-005, REQ-022.

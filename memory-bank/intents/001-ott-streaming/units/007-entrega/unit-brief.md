@@ -1,11 +1,11 @@
 ---
 unit: "007-entrega"
 intent: "001-ott-streaming"
-phase: "inception"
+phase: "construction"
 source_phase: "PHASE-07"
-status: "ready"
+status: "in-progress"
 created: "2026-11-02T15:02:08Z"
-updated: "2026-11-03T20:54:11Z"
+updated: "2026-12-09T19:34:05Z"
 unit_type: "cli"
 default_bolt_type: "simple-construction-bolt"
 owned_requirements: ["CON-002", "CON-003", "CON-004", "CON-005", "CON-006", "CON-007", "REQ-022", "REQ-023", "INT-001"]
@@ -23,7 +23,7 @@ Arquitetura e critérios normativos no [ADD](../../../../../add.md). Esta unidad
 - CON-005 — Nomes de entrega com turno e grupo.
 - CON-006 — Submeter na troca de ficheiros do grupo Blackboard.
 - CON-007 — Preparar duas avaliações intermédias e defesa final.
-- REQ-022 — Adotar formato LNCS para o artigo.
+- REQ-022 — Usar o template aprovado para o artigo.
 - REQ-023 — Documentar comandos, logs e operação reproduzível.
 - INT-001 — Concluir o serviço OTT segundo as fontes do projeto.
 

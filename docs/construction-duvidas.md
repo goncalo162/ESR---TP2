@@ -1,5 +1,24 @@
 # Dúvidas de Construction
 
+## Q-C-66 — Template e caminhos do artigo do IMP-030
+
+- Registada em 2026-12-09T19:34:05Z. Luis aprovou Q-C-66 e o Plan
+  às 19:37:21Z de 9 de dezembro e autorizou Implement.
+- Luis indicou o template existente em `Projeto/docs/Report`, cujo
+  `report-pi.tex` usa a classe `article`. O enunciado recomenda LNCS
+  e exige artigo de até 12 páginas. A ADR-023 e o REQ-022 tinham
+  adotado a recomendação. O IMP-030 previa `report/artigo.tex` e
+  `report/artigo.pdf`.
+- Proposta: usar a classe e o template indicados, com as secções do
+  enunciado e as fontes em `Projeto/docs/Report`. Reutilizar a
+  identificação PL3/G30, o logótipo existente e o ficheiro de
+  bibliografia. Gerar `ESR-TP2-PL3-G30-Rel.pdf` com todas as
+  páginas contadas. A ADR-023, o IMP-030, o REQ-022 e os índices
+  derivados foram atualizados antes da edição do LaTeX. A resolução
+  aplica-se ao artigo do IMP-030.
+  [Plan](../memory-bank/bolts/017-entrega/implementation-plan.md)
+  [Enunciado, p. 5](../ESR-TP2-26-27.pdf)
+
 ## Q-C-07 — Base de Implement do IMP-004 não compila após alteração externa
 
 - Estado: resolvida por autorização explícita do utilizador para alterar o ficheiro

@@ -13,6 +13,7 @@ import java.nio.channels.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
@@ -34,7 +35,7 @@ public final class OttApplication
 
     //* === Invocation Record === *
 
-    public record Invocation(boolean help, Optional<NodeRole> role, Optional<Path> config)
+    public record Invocation(boolean help, Optional<NodeRole> role, Optional<Path> config, boolean presentation)
     {
 
         //* === Construtor === *
@@ -43,6 +44,12 @@ public final class OttApplication
         {
             Objects.requireNonNull(role);
             Objects.requireNonNull(config);
+        }
+
+
+        public Invocation(boolean help, Optional<NodeRole> role, Optional<Path> config)
+        {
+            this(help, role, config, false);
         }
     }
 
@@ -100,6 +107,9 @@ public final class OttApplication
         default String videoStatus() { return "VIDEO UNWIRED"; }
         default boolean stopRequested() { return false; }
 
+        default Optional<StreamForwarder.ForwardingMetrics> forwardingMetrics(UUID stream) { return Optional.empty(); }
+        default Map<StreamForwarder.DiscardReason, Long> unattributedDiscards() { return Map.of(); }
+
         void requestShutdown(int reason, Duration remainingBudget);
         boolean awaitTermination(Duration remainingBudget);
 
@@ -133,6 +143,7 @@ public final class OttApplication
 
         NodeRole role = null;
         Path config = null;
+        String format = null;
 
         for(int i = 0; i < arguments.length; i++)
         {
@@ -158,6 +169,12 @@ public final class OttApplication
 
                 config = Path.of(value);
             }
+            else if("--log-format".equals(option) && format == null && i + 1 < arguments.length)
+            {
+                format = arguments[++i];
+                if(!"raw".equals(format) && !"presentation".equals(format))
+                    throw new IllegalArgumentException("--log-format requires raw or presentation");
+            }
             else
                 throw new IllegalArgumentException("Unknown, repeated or incomplete option: " + option);
         }
@@ -165,7 +182,7 @@ public final class OttApplication
         if(role == null || config == null)
             throw new IllegalArgumentException("--role and --config required");
 
-        return new Invocation(false, Optional.of(role), Optional.of(config));
+        return new Invocation(false, Optional.of(role), Optional.of(config), "presentation".equals(format));
     }
 
     public static int run(String[] arguments, InputStream input, PrintStream output, PrintStream error)
@@ -196,12 +213,13 @@ public final class OttApplication
 
         var result = execute(arguments, Channels.newInputStream(in),
                 new PrintStream(Channels.newOutputStream(out), true, StandardCharsets.UTF_8),
-                new PrintStream(Channels.newOutputStream(err), true, StandardCharsets.UTF_8), null,
+                new PrintStream(Channels.newOutputStream(err), true, StandardCharsets.UTF_8), null, null, null,
                 System::nanoTime, () -> closeChannel(in), () ->
                 {
                     closeChannel(out);
                     closeChannel(err);
-                });
+                }, System.console() != null && System.getenv("NO_COLOR") == null
+                        && System.getenv("TERM") != null && !"dumb".equals(System.getenv("TERM")));
 
         System.exit(result.exitCode());
     }
@@ -226,7 +244,7 @@ public final class OttApplication
     {
     }
 
-    private record OutputEvent(String text, boolean error)
+    private record OutputEvent(String text, boolean error, boolean presentation)
     {
     }
 
@@ -249,6 +267,16 @@ public final class OttApplication
                                ServerNodeFactory serverNodeFactory, LongSupplier clock,
                                Runnable closeInput, Runnable closeOutput)
     {
+        return execute(arguments, input, output, error, factory, sourceOpener, serverNodeFactory, clock,
+                closeInput, closeOutput, false);
+    }
+
+
+    private static ExecutionResult execute(String[] arguments, InputStream input, PrintStream output, PrintStream error,
+                               ServiceFactory factory, StreamingServer.SourceOpener sourceOpener,
+                               ServerNodeFactory serverNodeFactory, LongSupplier clock,
+                               Runnable closeInput, Runnable closeOutput, boolean color)
+    {
         final Invocation invocation;
         final NodeConfiguration config;
 
@@ -258,7 +286,7 @@ public final class OttApplication
 
             if(invocation.help())
             {
-                output.println("Usage: --role BOOTSTRAP|SERVER|RELAY|CLIENT --config <file>; commands: neighbors, recovery, routes, catalog, metrics, trace UUID, quit");
+                output.println("Usage: --role BOOTSTRAP|SERVER|RELAY|CLIENT --config <file> [--log-format raw|presentation]; commands: neighbors, recovery, routes, catalog, metrics, trace UUID, quit");
                 return new ExecutionResult(0, true, true, true);
             }
 
@@ -270,7 +298,7 @@ public final class OttApplication
             return new ExecutionResult(2, true, true, true);
         }
 
-        var console = new Console(input, output, error, config, clock);
+        var console = new Console(input, output, error, config, clock, invocation.presentation(), color);
 
         var hook = new Thread(() ->
         {
@@ -298,7 +326,7 @@ public final class OttApplication
             Runtime.getRuntime().addShutdownHook(hook);
             console.writer.start();
             service = factory == null ? open(config, console, sourceOpener, serverNodeFactory, clock) : factory.open(config);
-            console.log("STARTED node=" + config.nodeId() + " role=" + config.role() + " pid=" + ProcessHandle.current().pid(), false);
+            console.automatic("STARTED node=" + config.nodeId() + " role=" + config.role() + " pid=" + ProcessHandle.current().pid(), false);
             console.reader.start();
 
             while(!console.stopped.get())
@@ -309,7 +337,7 @@ public final class OttApplication
 
                 if(failure.isPresent())
                 {
-                    console.log("FATAL " + failure.orElseThrow(), true);
+                    console.automatic("FATAL " + failure.orElseThrow(), true);
                     console.stop(true);
                     break;
                 }
@@ -319,6 +347,7 @@ public final class OttApplication
                     console.stop(false);
                     break;
                 }
+                console.samplePresentation(service);
                 var command = console.commands.poll(20, TimeUnit.MILLISECONDS);
 
                 if(command == null)
@@ -389,7 +418,7 @@ public final class OttApplication
         }
         catch(Exception e)
         {
-            console.log("FATAL " + bounded(e.getMessage()), true);
+            console.automatic("FATAL " + bounded(e.getMessage()), true);
             console.stop(true);
         }
         finally
@@ -420,7 +449,7 @@ public final class OttApplication
                 {
                     serviceDone = false;
                     console.failed.set(true);
-                    console.log("CLEANUP_ERROR " + e.getMessage(), true);
+                    console.automatic("CLEANUP_ERROR " + e.getMessage(), true);
 
                     try
                     {
@@ -441,7 +470,7 @@ public final class OttApplication
 
             // This record precedes the writer's final drain/join, so it cannot announce a final status.
             // The returned ExecutionResult / OS exit status is authoritative after all cleanup.
-            console.log("SHUTDOWN node=" + config.nodeId() + " phase=closing-output", false);
+            console.automatic("SHUTDOWN node=" + config.nodeId() + " phase=closing-output", false);
             console.outputStopping.set(true);
 
             // Leave time for closing a blocked descriptor and joining its writer.
@@ -492,7 +521,7 @@ public final class OttApplication
         if(config.role() == NodeRole.BOOTSTRAP)
         {
             var bootstrap = new BootstrapServer(config);
-            console.log("READY node=" + config.nodeId() + " role=BOOTSTRAP instance=internal-not-exposed", false);
+            console.automatic("READY node=" + config.nodeId() + " role=BOOTSTRAP instance=internal-not-exposed", false);
 
             return new RunningService()
             {
@@ -594,13 +623,13 @@ public final class OttApplication
                 var node = OverlayNode.withLocalSources(config, instance,
                         neighborObserver(config, console, instance, nodeRef),
                         event -> event.routeSwitch().ifPresent(change ->
-                                console.log(switchLog(config.nodeId(), instance, change), false)),
+                                console.routeSwitch(instance, change)),
                         server.localSourceBinding());
                 nodeRef.set(node);
                 node.start().whenComplete((v, error) ->
                 {
                     if(error == null)
-                        console.log("READY node=" + config.nodeId() + " instance=" + instance, false);
+                        console.automatic("READY node=" + config.nodeId() + " instance=" + instance, false);
                     else
                     {
                         fatalRef.compareAndSet(null, error);
@@ -624,6 +653,16 @@ public final class OttApplication
                     public Optional<pt.uminho.esr.ott.monitoring.NetworkMonitor.Snapshot> monitoringSnapshot()
                     {
                         return Optional.of(node.monitoringSnapshot());
+                    }
+
+                    public Optional<StreamForwarder.ForwardingMetrics> forwardingMetrics(UUID stream)
+                    {
+                        return Optional.of(video.forwarder.metricsSnapshot(stream));
+                    }
+
+                    public Map<StreamForwarder.DiscardReason, Long> unattributedDiscards()
+                    {
+                        return video.forwarder.unattributedDiscardsSnapshot();
                     }
 
                     public RoutingService.TraceTicket requestTrace(UUID streamId)
@@ -659,7 +698,7 @@ public final class OttApplication
                         long videoRemaining = sb.remainingNanos(clock.getAsLong());
                         boolean videoDone = video.awaitTermination(Duration.ofNanos(videoRemaining));
                         if(!nodeDone || !serverDone.complete() || !videoDone || failure().isPresent())
-                            console.log("RESOURCE_STATUS node=" + config.nodeId() + " overlay=" + nodeDone
+                            console.automatic("RESOURCE_STATUS node=" + config.nodeId() + " overlay=" + nodeDone
                                     + " source=" + serverDone + " video=" + videoDone
                                     + " failure=" + failure(), false);
                         return nodeDone && serverDone.complete() && videoDone;
@@ -730,14 +769,14 @@ public final class OttApplication
         {
             consumer.authorization(() -> reference.get() == null ? RoutingService.emptySnapshot()
                     : reference.get().routingSnapshot());
-            console.log(consumer.graphical() ? "GUI_READY" : "HEADLESS_NO_GUI", false);
+            console.automatic(consumer.graphical() ? "GUI_READY" : "HEADLESS_NO_GUI", false);
         }
 
         final OverlayNode node;
         try
         {
             RoutingService.Observer events = event -> event.routeSwitch().ifPresent(change ->
-                    console.log(switchLog(config.nodeId(), instance, change), false));
+                    console.routeSwitch(instance, change));
             node = consumer == null
                     ? OverlayNode.withRoutingObserver(config, instance,
                             neighborObserver(config, console, instance, reference), events)
@@ -749,7 +788,7 @@ public final class OttApplication
             node.start().whenComplete((v, error) ->
             {
                 if(error == null)
-                    console.log("READY node=" + config.nodeId() + " instance=" + instance, false);
+                    console.automatic("READY node=" + config.nodeId() + " instance=" + instance, false);
             });
         }
         catch(RuntimeException | Error e)
@@ -789,6 +828,16 @@ public final class OttApplication
             public Optional<pt.uminho.esr.ott.monitoring.NetworkMonitor.Snapshot> monitoringSnapshot()
             {
                 return Optional.of(node.monitoringSnapshot());
+            }
+
+            public Optional<StreamForwarder.ForwardingMetrics> forwardingMetrics(UUID stream)
+            {
+                return Optional.of(video.forwarder.metricsSnapshot(stream));
+            }
+
+            public Map<StreamForwarder.DiscardReason, Long> unattributedDiscards()
+            {
+                return video.forwarder.unattributedDiscardsSnapshot();
             }
 
             public RoutingService.TraceTicket requestTrace(UUID streamId)
@@ -1134,6 +1183,15 @@ public final class OttApplication
     {
         return event ->
         {
+            if(console.presentation != null)
+            {
+                var formatted = PresentationLog.neighbor(event);
+                if(formatted != null)
+                    console.present(formatted);
+
+                return;
+            }
+
             console.log("EVENT node=" + config.nodeId() + " instance=" + instance + " " + event,
                     event instanceof NeighborManager.Received r && r.message().type() == pt.uminho.esr.ott.protocol.MessageType.ERROR);
 
@@ -1482,6 +1540,9 @@ public final class OttApplication
         final Thread writer;
         final LongSupplier clock;
         final long budget;
+        final String node;
+        final PresentationLog presentation;
+        long lastSummary;
         volatile long stopAt;
 
 
@@ -1491,7 +1552,18 @@ public final class OttApplication
         Console(InputStream input, PrintStream output, PrintStream error, NodeConfiguration config,
                 LongSupplier clock)
         {
+            this(input, output, error, config, clock, false, false);
+        }
+
+        Console(InputStream input, PrintStream output, PrintStream error, NodeConfiguration config,
+                LongSupplier clock, boolean presentationMode, boolean color)
+        {
             this.clock = Objects.requireNonNull(clock);
+            node = config.nodeId();
+            presentation = presentationMode ? new PresentationLog(node, color) : null;
+            if(presentationMode)
+                lastSummary = clock.getAsLong();
+
             budget = config.runtime().control().shutdownTimeout().toNanos();
             commands = new ArrayBlockingQueue<>(config.runtime().overlay().eventsCapacity());
             outputs = new ArrayBlockingQueue<>(config.runtime().control().queueCapacity());
@@ -1534,8 +1606,55 @@ public final class OttApplication
         @Override
         public void log(String text, boolean error)
         {
-            if(!outputs.offer(new OutputEvent(oneLine(text), error)))
+            if(!outputs.offer(new OutputEvent(oneLine(text), error, false)))
                 stop(true);
+        }
+
+
+        void automatic(String text, boolean error)
+        {
+            if(presentation == null)
+                log(text, error);
+            else if(!outputs.offer(new OutputEvent(oneLine(text.replace(" node=" + node + " ", " ")), error, true)))
+                stop(true);
+        }
+
+
+        void present(PresentationLog.Message message)
+        {
+            // Leave room for explicit CLI replies and lifecycle messages.
+            if(outputs.remainingCapacity() > 1)
+                outputs.offer(new OutputEvent(oneLine(message.text()), message.error(), true));
+        }
+
+
+        void routeSwitch(UUID instance, RoutingService.SwitchEvent event)
+        {
+            if(presentation == null)
+                log(switchLog(node, instance, event), false);
+            else
+                present(PresentationLog.routeSwitch(event));
+        }
+
+
+        void samplePresentation(RunningService service)
+        {
+            if(presentation == null || outputs.remainingCapacity() <= 1)
+                return;
+
+            long now = clock.getAsLong();
+            if(now - lastSummary < TimeUnit.SECONDS.toNanos(5))
+                return;
+
+            lastSummary = now;
+            try
+            {
+                presentation.sample(service, clock, this::present);
+            }
+            catch(RuntimeException failure)
+            {
+                present(new PresentationLog.Message("SUMMARY_ERROR " + failure.getMessage(), true));
+            }
         }
 
         void command(InputEvent event)
@@ -1594,7 +1713,7 @@ public final class OttApplication
             {
                 if(!stopped.get())
                 {
-                    log("INPUT_ERROR " + e.getMessage(), true);
+                    automatic("INPUT_ERROR " + e.getMessage(), true);
                     stop(true);
                 }
             }
@@ -1612,7 +1731,7 @@ public final class OttApplication
                         continue;
 
                     var target = item.error() ? error : output;
-                    target.println(item.text());
+                    target.println(item.presentation() ? presentation.render(Instant.now(), item.text(), item.error()) : item.text());
 
                     if(target.checkError())
                     {
