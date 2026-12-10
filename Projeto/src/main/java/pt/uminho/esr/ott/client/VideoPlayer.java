@@ -24,6 +24,8 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.ListCellRenderer;
 import javax.swing.SwingUtilities;
+import javax.swing.event.PopupMenuEvent;
+import javax.swing.event.PopupMenuListener;
 import pt.uminho.esr.ott.streaming.StreamCatalog;
 
 /** Graphical view only. It does not create an OTT node, transport or assembler. */
@@ -39,6 +41,7 @@ public final class VideoPlayer implements AutoCloseable
     private final StreamingClient client;
     private Map<UUID, StreamCatalog.Entry> lastCatalog = Map.of();
     private List<Item> displayedItems = List.of();
+    private UUID rejectedPlay;
 
 
 
@@ -86,14 +89,32 @@ public final class VideoPlayer implements AutoCloseable
         }
         play.setEnabled(false);
         stop.setEnabled(false);
-        catalog.addActionListener(event -> updateButtons(client.snapshot()));
-        play.addActionListener(event ->
+        catalog.addActionListener(event -> selectionChanged());
+        catalog.addPopupMenuListener(new PopupMenuListener()
         {
-            Item item = (Item) catalog.getSelectedItem();
-            if(item != null)
-                client.play(item.id());
+            @Override
+            public void popupMenuWillBecomeVisible(PopupMenuEvent event) { }
+
+
+            @Override
+            public void popupMenuWillBecomeInvisible(PopupMenuEvent event)
+            {
+                refreshAfterPopup();
+            }
+
+
+            @Override
+            public void popupMenuCanceled(PopupMenuEvent event)
+            {
+                refreshAfterPopup();
+            }
         });
-        stop.addActionListener(event -> client.stop());
+        play.addActionListener(event -> playSelected());
+        stop.addActionListener(event ->
+        {
+            rejectedPlay = null;
+            client.stop();
+        });
         window.addWindowListener(new WindowAdapter()
         {
             @Override
@@ -181,20 +202,10 @@ public final class VideoPlayer implements AutoCloseable
         if(lastCatalog != snapshot.catalog())
         {
             lastCatalog = snapshot.catalog();
-            updateCatalog(lastCatalog);
+            if(!catalog.isPopupVisible())
+                updateCatalog(lastCatalog);
         }
-        String message = switch(snapshot.phase())
-        {
-            case IDLE -> "Escolhe uma stream";
-            case WAITING -> "A aguardar confirmação e imagem";
-            case PLAYING -> "A reproduzir";
-            case UNAVAILABLE -> snapshot.detail().equals("UNWIRED")
-                    ? "Cliente sem ligação à aplicação (UNWIRED)" : "Stream indisponível";
-            case STOPPING -> "A parar";
-            case CLOSED -> "Fechado";
-            case FAILED -> "Falha do cliente";
-        };
-        status.setText(message);
+        updateStatus(snapshot);
         if(surface.image != image)
         {
             surface.image = image;
@@ -206,6 +217,64 @@ public final class VideoPlayer implements AutoCloseable
             surface.image = null;
             window.dispose();
         }
+    }
+
+
+    private void updateStatus(StreamingClient.Snapshot snapshot)
+    {
+        String message = switch(snapshot.phase())
+        {
+            case IDLE -> "Escolhe uma stream";
+            case WAITING -> "A aguardar confirmação e imagem";
+            case PLAYING -> "A reproduzir";
+            case UNAVAILABLE -> snapshot.detail().equals("UNWIRED")
+                    ? "Cliente sem ligação à aplicação (UNWIRED)" : "Stream indisponível";
+            case STOPPING -> "A parar";
+            case CLOSED -> "Fechado";
+            case FAILED -> "Falha do cliente";
+        };
+        if(rejectedPlay != null)
+        {
+            var entry = snapshot.catalog().get(rejectedPlay);
+            if(entry != null && entry.metric().isPresent())
+                rejectedPlay = null;
+            else
+                message += " — A stream escolhida está indisponível";
+        }
+        if(!message.equals(status.getText()))
+            status.setText(message);
+    }
+
+
+    private void refreshAfterPopup()
+    {
+        SwingUtilities.invokeLater(() ->
+        {
+            if(window.isDisplayable() && !catalog.isPopupVisible())
+                updateCatalog(lastCatalog);
+        });
+    }
+
+
+    private void selectionChanged()
+    {
+        Item selected = (Item) catalog.getSelectedItem();
+        if(selected == null || !selected.id().equals(rejectedPlay))
+            rejectedPlay = null;
+        var snapshot = client.snapshot();
+        updateStatus(snapshot);
+        updateButtons(snapshot);
+    }
+
+
+    private void playSelected()
+    {
+        Item item = (Item) catalog.getSelectedItem();
+        if(item == null)
+            return;
+
+        rejectedPlay = client.play(item.id()) ? null : item.id();
+        updateStatus(client.snapshot());
     }
 
 
@@ -233,7 +302,7 @@ public final class VideoPlayer implements AutoCloseable
     {
         Item selected = (Item) catalog.getSelectedItem();
         boolean interactive = !snapshot.closeRequested() && snapshot.phase() != StreamingClient.Phase.FAILED;
-        play.setEnabled(interactive && selected != null && selected.available() && snapshot.selection()
+        play.setEnabled(interactive && selected != null && snapshot.selection()
                 .filter(selection -> selection.streamId().equals(selected.id())).isEmpty());
         stop.setEnabled(interactive && (snapshot.selection().isPresent() || snapshot.admitted().isPresent()));
     }

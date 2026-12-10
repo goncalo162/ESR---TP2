@@ -2,10 +2,13 @@ package pt.uminho.esr.ott.client;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.time.Duration;
@@ -24,6 +27,8 @@ import javax.imageio.stream.ImageInputStream;
 import javax.swing.ComboBoxModel;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import pt.uminho.esr.ott.client.StreamingClient.*;
@@ -260,8 +265,9 @@ final class VideoPlayerTest
         assumeFalse(GraphicsEnvironment.isHeadless(), "Swing window requires a graphical display");
         var playerRef = new AtomicReference<VideoPlayer>();
         var control = new Control();
+        var focused = new CountDownLatch(1);
         var playback = new AtomicReference<Context>();
-        var windowRef = new AtomicReference<Window>();
+        var windowRef = new AtomicReference<JFrame>();
         var stopPosition = new AtomicReference<java.awt.Point>();
         var model = new AtomicReference<ComboBoxModel<?>>();
         var selected = new AtomicReference<Object>();
@@ -270,14 +276,27 @@ final class VideoPlayerTest
             var existing = Set.of(Window.getWindows());
             var player = VideoPlayer.openOnEdt(control, Duration.ofSeconds(2), CatalogPolicy.TRUST_CONFIRMED_CONTEXT);
             playerRef.set(player);
-            windowRef.set(Arrays.stream(Window.getWindows())
-                    .filter(window -> window.isShowing() && !existing.contains(window)).findFirst().orElseThrow());
+            var window = Arrays.stream(Window.getWindows())
+                    .filter(candidate -> candidate instanceof JFrame && candidate.isShowing() && !existing.contains(candidate))
+                    .map(JFrame.class::cast).findFirst().orElseThrow();
+            windowRef.set(window);
+            window.addWindowFocusListener(new WindowAdapter()
+            {
+                @Override
+                public void windowGainedFocus(WindowEvent event)
+                {
+                    focused.countDown();
+                }
+            });
+            if(window.isFocused())
+                focused.countDown();
             player.client().publishCatalog(0, catalog(true));
         });
         var player = playerRef.get();
         var window = windowRef.get();
         try
         {
+            await(focused);
             SwingUtilities.invokeAndWait(() ->
             {
                 var combo = component(window, JComboBox.class, null).orElseThrow();
@@ -335,6 +354,51 @@ final class VideoPlayerTest
                 assertEquals(1, control.calls.size());
                 combo.setSelectedIndex(0);
                 assertTrue(play.isEnabled(), "A different available stream can still be selected");
+                model.set(combo.getModel());
+                combo.setPopupVisible(true);
+                assertTrue(combo.isPopupVisible());
+            });
+
+            var onlyCurrent = new StreamCatalog.Snapshot(0, Map.of(B, catalog(true).entries().get(B)));
+            for(long revision = 4; revision <= 8; revision++)
+            {
+                player.client().publishCatalog(revision, revision % 2 == 0 ? onlyCurrent : catalog(true));
+                SwingUtilities.invokeAndWait(() ->
+                {
+                    var combo = component(window, JComboBox.class, null).orElseThrow();
+                    var play = component(window, JButton.class, "Play").orElseThrow();
+                    var stop = component(window, JButton.class, "Stop").orElseThrow();
+                    assertSame(model.get(), combo.getModel(), "A catalog withdrawal must not replace an open menu");
+                    assertTrue(combo.isPopupVisible());
+                    assertTrue(play.isEnabled(), "The button must stay available for the user's selected option");
+                    assertTrue(stop.isEnabled());
+                    assertEquals(stopPosition.get(), SwingUtilities.convertPoint(stop, 0, 0, window));
+                });
+            }
+            SwingUtilities.invokeAndWait(() ->
+                    component(window, JComboBox.class, null).orElseThrow().setPopupVisible(false));
+            SwingUtilities.invokeAndWait(() ->
+            {
+                var play = component(window, JButton.class, "Play").orElseThrow();
+                play.doClick(0);
+                assertEquals(1, control.calls.size(), "A withdrawn option cannot release the current stream");
+                assertEquals(Phase.PLAYING, player.client().snapshot().phase());
+                assertEquals(B, player.client().snapshot().admitted().orElseThrow().streamId());
+                var layout = (BorderLayout) window.getContentPane().getLayout();
+                var status = (JLabel) layout.getLayoutComponent(BorderLayout.SOUTH);
+                assertTrue(status.getText().contains("A stream escolhida está indisponível"));
+            });
+            player.client().publishCatalog(9, catalog(true));
+            SwingUtilities.invokeAndWait(() ->
+            {
+                var play = component(window, JButton.class, "Play").orElseThrow();
+                assertEquals(1, control.calls.size(), "A new catalog must not replay the click");
+                play.doClick(0);
+                assertEquals(2, control.calls.size());
+                assertEquals(StreamingClient.Action.RELEASE, control.calls.getLast().action());
+                control.reply(1, ReplyKind.RELEASED);
+                assertEquals(3, control.calls.size());
+                assertEquals(A, control.calls.getLast().selection().streamId());
             });
         }
         finally
@@ -342,8 +406,11 @@ final class VideoPlayerTest
             SwingUtilities.invokeAndWait(() ->
             {
                 player.close();
-                if(control.calls.size() > 1)
-                    control.reply(1, ReplyKind.RELEASED);
+                for(int index = 0; index < control.calls.size(); index++)
+                {
+                    var action = control.calls.get(index).action();
+                    control.reply(index, action == StreamingClient.Action.RELEASE ? ReplyKind.RELEASED : ReplyKind.REFUSED);
+                }
                 player.client().controlStopped();
             });
             assertTrue(player.awaitTermination(Duration.ofSeconds(2)));
