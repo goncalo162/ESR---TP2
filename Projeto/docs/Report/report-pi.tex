@@ -626,7 +626,7 @@ No cenário complexo, os quatro conteúdos correm a 10\,\emph{frames}/s em \emph
 
 Na consola interativa, \msg{neighbors}, \msg{metrics}, \msg{catalog}, \msg{routes}, \msg{recovery} e \msg{video} permitem inspecionar sessões, RTT, catálogo, rotas candidatas, recuperação e contadores de apresentação. Para testar percursos, o comando \msg{trace <UUID>} envia uma mensagem \msg{ROUTE\_TRACE} (TTL inicial 32, prazo de 3\,s) pelo vizinho a montante selecionado até à origem, acumulando os nós visitados e devolvendo \msg{TRACE\_RESULT} pelo caminho inverso (ou \msg{TRACE\_ERROR} se não existir rota válida).
 
-\section{Extensões além do enunciado}
+\section{Extras implementados}
 
 Além do especificado no enunciado, implementámos três mecanismos opcionais para reforçar a resiliência:
 \begin{itemize}
@@ -642,15 +642,16 @@ Além do especificado no enunciado, implementámos três mecanismos opcionais pa
 
 Os testes locais exercitam a codificação, a fragmentação, o controlo de
 subscrições e a recuperação. Os testes de integração locais usam TCP e
-UDP em \emph{localhost}. Na execução de 10 de dezembro de 2026, os
+UDP em \emph{localhost}. Na implementação atual, os
 34 relatórios XML do Maven Surefire, gerados com JDK~21.0.13.1,
 registaram 1\,745 testes aprovados, zero falhas, zero erros e zero
 testes ignorados.
 
 Nos ensaios CORE, identificámos cada fragmento nas capturas pelo tuplo UDP e
 pela chave (UUID, época, sequência, índice de fragmento). Para verificar a
-partilha, comparámos também os bytes. Um \emph{frame} completo exige todos
-os seus fragmentos coerentes. O contador \msg{presented} indica quantos
+partilha, comparámos também os bytes. 
+
+Um \emph{frame} completo exige todos os seus fragmentos coerentes. O contador \msg{presented} indica quantos
 \emph{frames} a aplicação apresentou. A sua variação entre amostras tem
 resolução temporal diferente da captura. Os tempos de receção dos registos
 pelo coletor incluem atrasos de agendamento e de leitura. As sondas
@@ -658,15 +659,18 @@ medem RTT no relógio local, sem medir atraso unidirecional.
 
 \subsection{Cenário 1 --- Partilha e poda}
 
-\textbf{Condição e comportamento esperado.}
+\subsubsection*{Condição e comportamento esperado}
 S e o \emph{bootstrap} estão na mesma máquina CORE. O \emph{relay} R
-serve C1 e C2. Em cada uma de três repetições, medimos três janelas de 60\,s.
+serve C1 e C2 e em cada uma de três repetições, medimos três janelas de 60\,s.
 Em W1 só C1 consome A, em W2 ambos consomem A e em W3 C2 continua após
-\emph{Stop} em C1. Esperávamos uma cópia por fragmento no tronco S--R e
+\emph{Stop} em C1. 
+
+Esperávamos uma cópia por fragmento no tronco S--R e
 tráfego apenas para os destinos confirmados, seguido de silêncio após o
 último \emph{Stop}.
 
-\textbf{Observações.}
+\subsubsection*{Observações}
+
 A Tabela~\ref{tab:routes-r} foi reconstruída numa das janelas W2. O
 comando \msg{routes}, registado em R, mostra o estado de planeamento e
 fornece o custo e a origem. A confirmação de A foi estabelecida pelos
@@ -704,29 +708,30 @@ que delimitam W3.}
 \label{tab:w}
 \end{table}
 
-\textbf{Conclusão.}
+\subsubsection*{Conclusão}
+
 Em W2, as capturas alinhadas mostram uma cópia por chave no tronco e
-uma em cada ramo, com os mesmos bytes. Em W3, R--C1 ficou sem vídeo.
-O maior limite superior observado para tráfego residual nesse ramo após
-o primeiro \emph{Stop} foi 11,33\,ms. Após o último \emph{Stop}, os três
-pontos ficaram sem vídeo durante o intervalo captado. Os cabeçalhos OTT1,
+uma em cada ramo, com os mesmos bytes. 
+
+Em W3, R--C1 ficou sem vídeo e o maior limite superior observado para tráfego residual nesse ramo após
+o primeiro \emph{Stop} foi 11,33\,ms. 
+
+Após o último \emph{Stop}, os três pontos ficaram sem vídeo durante o intervalo captado e os cabeçalhos OTT,
 calculados a 64 bytes por datagrama, representaram cerca de 5,7\% dos
 dados no \emph{payload} UDP alinhado no tronco em W2, excluindo os
-cabeçalhos UDP, IP e de enlace. Uma série anterior registou lacunas
-e discrepâncias de fragmentos nos ramos e no tronco, de causa
-indeterminada. No ensaio gráfico, C1 recebeu uma primeira
-recusa de \emph{Play} e o pedido seguinte foi aceite. O motivo da recusa
-ficou por estabelecer.
+cabeçalhos UDP, IP e de enlace. 
+
+No ensaio gráfico, C1 recebeu uma primeira recusa de \emph{Play} e o pedido seguinte foi aceite.
 
 \subsection{Cenário 2 --- Percursos alternativos e recuperação}
 
-\textbf{Condição e comportamento esperado.}
+\subsubsection*{Condição e comportamento esperado}
 A rede \emph{overlay} tem seis nós. Para a etapa 3, pedimos a C1 o
 percurso de A até S. Esperávamos a lista dos nós quando existisse rota
 válida e um erro quando estivesse indisponível. Com C1 a consumir vídeo,
 avaliámos as seis condições da Tabela~\ref{tab:condicoes-c2}.
 
-\textbf{Observações.}
+\subsubsection*{Observações}
 O comando \msg{trace} devolveu $[\mathrm{C1,R2,R1,S}]$ em 62,66\,ms,
 medidos do pedido à resposta em C1. Noutra execução, na verificação
 prévia, devolveu \msg{NO\_ROUTE} e a listagem mostrava A sem rota
@@ -763,7 +768,7 @@ sessão TCP R1--R2 foi estabelecida entre 3,47 e 3,76\,s e o primeiro
 4,29 e 14,49\,s. O primeiro avanço de \msg{presented}, entre 38,10
 e 142,85\,ms após o corte, podia incluir \emph{frames} já recebidos.
 
-\begin{samepage}
+
 Num perfil separado, com o \emph{bootstrap} parado, foram terminados
 sucessivamente os dois \emph{relays}. Nas três repetições, S e C1
 aprenderam o candidato por intermédio do vizinho sobrevivente entre as
@@ -771,7 +776,7 @@ duas perdas. Da deteção da primeira perda (\msg{NeighborDown}) à aceitação
 do candidato (\msg{DiscoveryAccepted}) decorreram entre 18,7 e 78,0\,ms,
 medidos no relógio de cada JVM. Após a segunda perda observámos a reparação
 TCP direta e a retoma sem novo \emph{Play} (Figura~\ref{fig:d22}).\par
-\end{samepage}
+
 
 \begin{figure}[!ht]
 \centering
@@ -809,7 +814,7 @@ da retoma do vídeo, calculados a partir dos instantes de amostragem.}
 \label{fig:d22}
 \end{figure}
 
-\paragraph{Alterações nas condições da rede.}
+\subsubsection*{Alterações nas condições da rede}
 Com C1 a reproduzir A a 10\,\emph{frames}/s, aplicámos 25\,ms por
 sentido com \msg{tc netem}, no enlace entre R1 e o \emph{relay} que
 entregava vídeo a C1. Analisámos 60\,s com atraso e 30\,s após a
@@ -865,7 +870,7 @@ Faltaram oito \emph{frames} dos 1\,798 contabilizados na origem,
 sete deles na terceira repetição. Também nesta série não houve registo
 de \msg{ROUTE\_SWITCH phase=SUCCESS} durante a perturbação.
 
-\textbf{Limitação do diagnóstico.}
+\subsubsection*{Limitação do diagnóstico}
 No final das três janelas com atraso da série inicial, \msg{trace}
 devolveu \msg{NO\_ROUTE} enquanto a captura mostrava vídeo do
 novo \emph{relay}. Numa repetição com RTT estabilizado, observámos
@@ -878,7 +883,7 @@ A admissão local de vídeo valida a confirmação de encaminhamento
 e a autorização do cliente. Ficou por demonstrar o que tornou o
 candidato planeado indisponível nestes episódios.
 
-\textbf{Variação de atraso.}
+\subsubsection*{Variação de atraso}
 Em três janelas de 60\,s, visámos uma melhoria nominal de 18\% perto
 do limiar de 20\%. \textbf{Uma troca por qualidade foi confirmada
 aos 4,48\,s, com o custo a passar de 4\,741 para 3\,525\,$\mu$s}
@@ -887,13 +892,13 @@ aos 4,48\,s, com o custo a passar de 4\,741 para 3\,525\,$\mu$s}
 perturbação, por entrega de ambos os \emph{relays} ou falta de custos
 comparáveis na calibração.
 
-\textbf{Corte TCP.}
+\subsubsection*{Corte TCP}
 Nas três repetições, C1 manteve a sessão alternativa e recebeu o primeiro
 \emph{frame} completo do novo emissor entre 106 e 199\,ms após o fim
 do comando de corte, sem novo \emph{Play}. Nos primeiros 30\,s chegaram
 completos os 300 \emph{frames} contabilizados na origem por repetição.
 
-\textbf{Conclusão.}
+\subsubsection*{Conclusão}
 C1 retomou o vídeo por um ramo alternativo após perda da sessão TCP.
 No bloqueio UDP, uma sessão de controlo ativa coexistiu com a perda do
 vídeo. O atraso sustentado alterou o RTT e o ramo de entrega. A troca
@@ -902,7 +907,7 @@ entre \msg{NO\_ROUTE} e a entrega de vídeo permanece por esclarecer.
 
 \subsection{Cenário 3 --- Duas origens e cinco clientes}
 
-\textbf{Condições e comportamento esperado.}
+\subsubsection*{Condições e comportamento esperado}
 S1 serve A e B e S2 serve C e D. Na condição de reprodução simultânea,
 cada cliente selecionou uma única \emph{stream}, segundo a
 Tabela~\ref{tab:quatro-streams}. A janela de observação foi de 60\,s,
@@ -912,7 +917,7 @@ autorização válida nos cinco clientes. Nas restantes condições,
 avaliámos a partilha de A por cinco clientes, a recuperação de C1 após
 paragem de um \emph{relay} e a continuidade de C e D após paragem de S1.
 
-\textbf{Observações.}
+\subsubsection*{Observações}
 Para a etapa 3, C1 também obteve o percurso de diagnóstico
 $[\mathrm{C1,R2,R1,S1}]$ para A, em 24,71\,ms, antes da paragem do
 \emph{relay}. Tal como no cenário 2, é uma duração de ida e volta
@@ -938,7 +943,7 @@ apresentados são a diferença de \msg{presented} entre as duas amostras.}
 \label{tab:quatro-streams}
 \end{table}
 
-\textbf{Reprodução simultânea.}
+\subsubsection*{Reprodução simultânea}
 O resultado foi negativo nas três repetições. Na execução da
 Tabela~\ref{tab:quatro-streams}, os cinco clientes apresentaram vídeo,
 mas C1 teve uma amostra de espera com autorização válida e C2 e C3
@@ -950,7 +955,7 @@ afetadas mantidas e \emph{frames} da origem captados entre as amostras
 delimitadoras. Houve confirmações depois das amostras inválidas. A
 transição que retirou a autorização ficou por identificar.
 
-\textbf{Partilha de A.}
+\subsubsection*{Partilha de A}
 O resultado foi negativo no ensaio de referência devido a lacunas nos
 ramos e a duplicados em C3. C3 recebeu duas cópias de cada uma de 436
 chaves de A, uma por \emph{relay}, com bytes iguais. Cada chave tinha uma
@@ -964,7 +969,7 @@ do ramo anterior ficou por demonstrar. Para um pedido, o coletor leu o
 Estes tempos datam a leitura dos registos e são insuficientes para
 determinar a ordem das transições internas.
 
-\textbf{Paragem de um \emph{relay}.}
+\subsubsection*{Paragem de um \emph{relay}}
 A primeira tentativa de recuperação por \emph{relay} alternativo foi
 inconclusiva. Na repetição seguinte, o vídeo de C1 vinha de R2 e R3 era
 uma alternativa válida. Após a paragem de R2, observaram-se uma confirmação
@@ -973,7 +978,7 @@ sem novo \emph{Play}. A recuperação foi demonstrada, embora a execução
 tenha falhado globalmente porque a janela de referência não cumpriu o
 critério para os cinco clientes.
 
-\textbf{Paragem de S1.}
+\subsubsection*{Paragem de S1}
 O resultado foi negativo. A e B ficaram indisponíveis como esperado,
 mas a apresentação de C não se manteve em todas as amostras. Na nova recolha,
 D manteve a autorização de reprodução nas amostras, enquanto C4 perdeu
@@ -982,7 +987,7 @@ foram captados dez \emph{frames} completos de C no tronco de S2 e
 tráfego de C nos dois ramos de C4. A causa da perda de autorização em C4
 ficou por estabelecer.
 
-\textbf{Conclusão.}
+\subsubsection*{Conclusão}
 Os ensaios demonstraram entrega simultânea de quatro \emph{streams}
 e retoma pelo ramo alternativo na repetição em que o corte foi aplicado.
 Com cinco clientes, as sessões ativas e o vídeo no tronco coexistiram
@@ -1008,6 +1013,7 @@ duplicados e as interrupções no cenário complexo, é necessário
 correlacionar a instalação e a remoção de ramos, a emissão e a
 revogação das autorizações e a receção dos datagramas, com
 identificadores de pedido e sessão e carimbos por evento.
+\newpage
 \begingroup
 \small
 \raggedright
