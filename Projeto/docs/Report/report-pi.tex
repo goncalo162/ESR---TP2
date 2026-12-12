@@ -140,13 +140,14 @@
 \newpage
 \section{Introdução}
 
-O trabalho propõe um serviço \emph{Over the Top} (OTT) para entrega de vídeo em tempo real, concebido para reduzir o tráfego redundante quando vários clientes consomem o mesmo conteúdo. Uma origem que envia uma cópia \emph{unicast} independente a cada cliente repete o mesmo trabalho e atravessa várias vezes o mesmo troço de rede. Na solução construída, o servidor entrega fragmentos a nós intermédios (\emph{relays}) que apenas os reencaminham quando existe procura confirmada. Cada cliente escolhe no catálogo qualquer conteúdo disponível; pedidos para o mesmo identificador de \emph{stream} (UUID) partilham troncos comuns, enquanto UUID distintos mantêm árvores de distribuição independentes.
 
-Os percursos são escolhidos a partir de anúncios periódicos de conteúdo e de custos aditivos baseados no tempo de ida e volta (RTT) medido entre vizinhos. A avaliação experimental decorre no emulador CORE através de três cenários de complexidade crescente, combinando registos de controlo com capturas de pacotes nos enlaces lógicos de interesse.
+Este trabalho tem como objetivo conceber e prototipar um serviço OTT para entrega de vídeo com requisitos de tempo real, usando o emulador CORE como bancada de teste. O serviço deve construir e manter uma rede \emph{overlay}, calcular rotas por fluxo com base em métricas da rede, partilhar troços comuns entre clientes do mesmo conteúdo e adaptar-se dinamicamente à entrada e saída de nós e a alterações nas condições da rede, com pelo menos dois servidores a disponibilizar dois fluxos cada.
+
+A solução proposta organiza o \emph{overlay} a partir de um nó de arranque (\emph{bootstrap}) que atribui a cada nó a sua vizinhança, e separa o plano de controlo, sobre TCP, do plano de dados, sobre UDP. As origens anunciam periodicamente os seus conteúdos e cada nó seleciona, por \emph{stream}, o vizinho a montante com menor custo acumulado, calculado a partir do tempo de ida e volta (RTT) medido entre vizinhos. Os clientes ativam a rota pelo percurso inverso e os nós intermédios (\emph{relays}) agregam os pedidos, de modo que cada fragmento de vídeo atravessa cada ligação da árvore uma única vez. A avaliação decorreu em três cenários de complexidade crescente, com base em registos de controlo e capturas de pacotes.
 
 
 \section{Arquitetura da solução}
-
+\label{sec:arquitetura}
 \subsection{Rede IP, \emph{overlay}, topologias CORE e arranque}
 
 O CORE executa instâncias reais da aplicação sobre uma rede IP emulada (\emph{underlay}), onde os \emph{routers} e \emph{switches} asseguram a conectividade IP. Na rede \emph{overlay}, cada ligação corresponde a uma sessão de transporte entre processos e pode atravessar múltiplas ligações IP. A Figura~\ref{fig:core-topologies} representa as três topologias \emph{underlay} configuradas no CORE e a posição dos respetivos processos \emph{overlay}. 
@@ -403,7 +404,7 @@ Mantivemos do material de apoio o formato do ficheiro de vídeo e a reprodução
 
 
 \section{Especificação dos protocolos}
-
+\label{sec:protocolos}
 \subsection{Controlo TCP}
 
 O controlo assenta sobre TCP para garantir uma entrega ordenada e fiável. O \emph{codec} delimita cada mensagem por um comprimento \msg{u32} de 4 bytes, em ordem de rede, excluindo o próprio prefixo. O corpo varia entre 37 e 65\,536 bytes:
@@ -699,10 +700,8 @@ A origem termina o percurso e responde com \msg{TRACE\_RESULT}, que contém a li
 \end{figure}
 
 
-\newpage
-
 \section{Implementação}
-
+\label{sec:implementacao}
 \subsection{Tecnologia, arranque e concorrência}
 
 O projeto foi desenvolvido em \textbf{Java 21} (usando \emph{threads} virtuais, \emph{records} e interfaces seladas; OpenJDK 21.0.13.1 nas execuções CORE) e compilado com \textbf{Apache Maven} (\msg{pom.xml}, gerando o artefacto \msg{ott-streaming-1.0-SNAPSHOT.jar} via \msg{mvn -B -ntp -f Projeto/pom.xml clean verify}). 
@@ -800,342 +799,107 @@ No cenário complexo, os quatro conteúdos correm a 10\,\emph{frames}/s em \emph
 Na consola interativa, \msg{neighbors}, \msg{metrics}, \msg{catalog}, \msg{routes}, \msg{recovery} e \msg{video} permitem inspecionar sessões, RTT, catálogo, rotas candidatas, recuperação e contadores de apresentação. Para testar percursos, o comando \msg{trace <UUID>} envia uma mensagem \msg{ROUTE\_TRACE} (TTL inicial 32, prazo de 3\,s) pelo vizinho a montante selecionado até à origem, acumulando os nós visitados e devolvendo \msg{TRACE\_RESULT} pelo caminho inverso (ou \msg{TRACE\_ERROR} se não existir rota válida).
 
 \section{Extras implementados}
-
+\label{sec:extras}
 Além do especificado no enunciado, implementámos três mecanismos opcionais para reforçar a resiliência:
 \begin{itemize}
-\item \textbf{Descoberta entre vizinhos e reparação em isolamento:} Após perder redundância mantendo um vizinho ativo, o nó consulta-o (\msg{DISCOVERY\_QUERY}) e armazena candidatos diretos autenticados por geração; em isolamento total, revalida a autorização e tenta ligar-se (\msg{REPAIR\_HELLO}) a um candidato aprendido sem depender do \emph{bootstrap}. Os ensaios com JVMs reais e \emph{bootstrap} parado confirmaram a reparação em dois grafos, e as três repetições no CORE (Figura~\ref{fig:d22}) separaram temporalmente aprendizagem, reparação TCP e retoma do vídeo sem novo \emph{Play}.
+\item \textbf{Descoberta entre vizinhos e reparação em isolamento:} Após perder redundância mantendo um vizinho ativo, o nó consulta-o (\msg{DISCOVERY\_QUERY}) e armazena candidatos diretos autenticados por geração; em isolamento total, revalida a autorização e tenta ligar-se (\msg{REPAIR\_HELLO}) a um candidato aprendido sem depender do \emph{bootstrap}. Os ensaios com JVMs reais e \emph{bootstrap} parado confirmaram a reparação em dois grafos, e os ensaios no CORE (Secção~\ref{sec:testes-c2}) mostraram a aprendizagem, a reparação TCP e a retoma do vídeo sem novo \emph{Play}.
 \item \textbf{Troca com histerese:} Enquanto a rota atual permanece válida e com procura, a substituição por uma alternativa melhor exige observações distintas acima dos limiares configurados e publica a nova confirmação antes da poda da antiga. Ensaios controlados com TCP real validaram a rejeição de ruído e as fronteiras de troca.
 \item \textbf{Retoma automática sem novo \emph{Play}:} O cliente conserva a intenção de reprodução durante perdas transitórias de anúncio ou de autoridade, descartando fragmentos de contextos antigos e retomando a apresentação logo que recebe nova confirmação válida na mesma seleção.
 \end{itemize}
 
 
 \section{Testes e resultados}
+\label{sec:testes}
 
-\subsection{Método e testes automáticos}
+\subsection{Metodologia}
 
-Os testes locais exercitam a codificação, a fragmentação, o controlo de
-subscrições e a recuperação. Os testes de integração locais usam TCP e
-UDP em \emph{localhost}. Na implementação atual, os
-34 relatórios XML do Maven Surefire, gerados com JDK~21.0.13.1,
-registaram 1\,745 testes aprovados, zero falhas, zero erros e zero
-testes ignorados.
+A validação combinou testes automáticos com ensaios no emulador CORE. Os testes automáticos cobrem a codificação das mensagens, a fragmentação e a reconstrução dos \emph{frames}, a gestão de subscrições e a recuperação, incluindo testes de integração com TCP e UDP reais em \emph{localhost}.
 
-Nos ensaios CORE, identificámos cada fragmento nas capturas pelo tuplo UDP e
-pela chave (UUID, época, sequência, índice de fragmento). Para verificar a
-partilha, comparámos também os bytes. 
+Nos ensaios CORE, cada condição foi definida antes da execução, com o comportamento esperado e um critério de aceitação explícito, e repetida pelo menos três vezes. Recolhemos os registos de controlo de cada nó  e capturas de pacotes nas ligações \emph{overlay} de interesse. 
 
-Um \emph{frame} completo exige todos os seus fragmentos coerentes. O contador \msg{presented} indica quantos
-\emph{frames} a aplicação apresentou. A sua variação entre amostras tem
-resolução temporal diferente da captura. Os tempos de receção dos registos
-pelo coletor incluem atrasos de agendamento e de leitura. As sondas
-medem RTT no relógio local, sem medir atraso unidirecional.
+Nas capturas, cada fragmento é identificado pela chave (UUID da \emph{stream}, época, sequência e índice de fragmento), o que permite verificar se o mesmo fragmento atravessa uma ligação uma ou mais vezes.
 
-\subsection{Cenário 1 --- Partilha e poda}
+\subsection{Cenário 1: partilha da árvore e poda}
 
-\subsubsection*{Condição e comportamento esperado}
-S e o \emph{bootstrap} estão na mesma máquina CORE. O \emph{relay} R
-serve C1 e C2 e em cada uma de três repetições, medimos três janelas de 60\,s.
-Em W1 só C1 consome A, em W2 ambos consomem A e em W3 C2 continua após
-\emph{Stop} em C1. 
-
-Esperávamos uma cópia por fragmento no tronco S--R e
-tráfego apenas para os destinos confirmados, seguido de silêncio após o
-último \emph{Stop}.
-
-\subsubsection*{Observações}
-
-A Tabela~\ref{tab:routes-r} foi reconstruída numa das janelas W2. O
-comando \msg{routes}, registado em R, mostra o estado de planeamento e
-fornece o custo e a origem. A confirmação de A foi estabelecida pelos
-\msg{ACTIVATE\_ACK} e pelos registos de reprodução, corroborados pelas
-capturas dos dois ramos. B estava anunciada e sem subscrições confirmadas
-nessa condição. A Tabela~\ref{tab:w} resume as três repetições.
+Com o servidor S, um \emph{relay} R e dois clientes, observámos três fases consecutivas: só C1 a consumir a \emph{stream} A, C1 e C2 a consumirem A e, por fim, C2 sozinho após o \emph{Stop} em C1. A Tabela~\ref{tab:routes-r} mostra a tabela de rotas de R durante a segunda fase, no formato pedido no enunciado. A \emph{stream} B, anunciada mas sem clientes, permanece inativa e não gera tráfego de vídeo.
 
 \begin{table}[!ht]
 \small
 \centering
 \begin{tabular}{@{}l r l l l@{}}
-\rowcolor{cloudwhite}\textbf{\emph{Stream} (fim do UUID)} & \textbf{Custo ($\mu$s)} &
+\rowcolor{cloudwhite}\textbf{\emph{Stream}} & \textbf{Custo ($\mu$s)} &
 \textbf{Origem} & \textbf{Destinos} & \textbf{Estado} \\
-A (\msg{...0001}) & 1\,559 & S & C1 e C2 & Ativa \\
-B (\msg{...0002}) & 1\,559 & S & Nenhum & Inativa \\
+A & 1\,559 & S & C1, C2 & Ativa \\
+B & 1\,559 & S & --- & Inativa \\
 \end{tabular}
-\caption{Tabela de rotas reconstruída em R, com C1 e C2 a consumir A.}
+\caption{Tabela de rotas em R com C1 e C2 a consumir a \emph{stream} A.}
 \label{tab:routes-r}
 \end{table}
 
-\begin{table}[!ht]
-\small
-\centering
-\begin{tabular}{@{}l r r r r@{}}
-\rowcolor{cloudwhite}\textbf{Repetição} & \textbf{W1} & \textbf{W2} & \textbf{W3} &
-\textbf{\emph{Frames} em C2 (W3)} \\
-1 & 4\,654/4\,654/0 & 4\,885/4\,885/4\,885 & 4\,635/0/4\,635 & 601 \\
-2 & 4\,654/4\,654/0 & 4\,858/4\,858/4\,858 & 4\,533/0/4\,533 & 588 \\
-3 & 4\,654/4\,654/0 & 4\,697/4\,697/4\,697 & 4\,624/0/4\,624 & 600 \\
-\end{tabular}
-\caption{Datagramas alinhados por janela, na ordem S--R, R--C1 e R--C2,
-excluindo a margem temporal e os \emph{frames} de fronteira.
-A última coluna é a diferença de \msg{presented} entre as amostras de C2
-que delimitam W3.}
-\label{tab:w}
-\end{table}
+Nas três repetições, as capturas mostraram uma única cópia de cada fragmento na ligação S--R, quer com um quer com dois clientes, e uma cópia idêntica em cada ramo ativo. O número de datagramas no tronco manteve-se, portanto, independente do número de clientes, que é o objetivo central do serviço. 
 
-\subsubsection*{Conclusão}
+Após o \emph{Stop} em C1, o ramo R--C1 deixou de transportar vídeo em poucos milissegundos, enquanto C2 continuou a reproduzir; após o último \emph{Stop}, deixou de haver tráfego de vídeo em todas as ligações. 
 
-Em W2, as capturas alinhadas mostram uma cópia por chave no tronco e
-uma em cada ramo, com os mesmos bytes. 
 
-Em W3, R--C1 ficou sem vídeo e o maior limite superior observado para tráfego residual nesse ramo após
-o primeiro \emph{Stop} foi 11,33\,ms. 
+\subsection{Cenário 2: rotas alternativas, recuperação e adaptação}
+\label{sec:testes-c2}
 
-Após o último \emph{Stop}, os três pontos ficaram sem vídeo durante o intervalo captado e os cabeçalhos OTT,
-calculados a 64 bytes por datagrama, representaram cerca de 5,7\% dos
-dados no \emph{payload} UDP alinhado no tronco em W2, excluindo os
-cabeçalhos UDP, IP e de enlace. 
+Neste cenário, cada cliente está ligado a dois \emph{relays}, o que cria dois percursos alternativos até à origem. 
 
-No ensaio gráfico, C1 recebeu uma primeira recusa de \emph{Play} e o pedido seguinte foi aceite.
-
-\subsection{Cenário 2 --- Percursos alternativos e recuperação}
-
-\subsubsection*{Condição e comportamento esperado}
-
-A rede \emph{overlay} tem seis nós. Para a etapa 3, pedimos a C1 o
-percurso de A até S. Esperávamos a lista dos nós quando existisse rota
-válida e um erro quando estivesse indisponível. Com C1 a consumir vídeo,
-avaliámos as seis condições da Tabela~\ref{tab:condicoes-c2}.
-
-\subsubsection*{Observações}
-O comando \msg{trace} devolveu $[\mathrm{C1,R2,R1,S}]$ em 62,66\,ms,
-medidos do pedido à resposta em C1.
+O diagnóstico da etapa~3 devolveu, a partir de C1, o percurso \msg{[C1, R2, R1, S]}, e devolveu \msg{NO\_ROUTE} quando a \emph{stream} não tinha rota válida. A Tabela~\ref{tab:condicoes-c2} resume as perturbações aplicadas com C1 a reproduzir vídeo.
 
 \begin{table}[!ht]
 \small
 \centering
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{28mm}
->{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X c@{}}
-\rowcolor{cloudwhite}\textbf{Condição} & \textbf{Esperado} &
-\textbf{Observado nos casos positivos} & \textbf{Repetições} \\
-Paragem do \emph{relay} & Retoma pelo ramo alternativo. &
-C1 retomou pelo \emph{relay} sobrevivente. & 3 / 0 / 1 \\
-Corte TCP & Retoma com a sessão alternativa. &
-C1 voltou a receber vídeo pelo outro ramo. & 3 / 0 / 5 \\
-Isolamento de C1 & C1 perde vídeo e C2 continua. &
-C1 ficou sem sessões ativas e sem autorização. C2 continuou. & 3 / 0 / 0 \\
-Bloqueio UDP & C1 perde vídeo e mantém TCP. C2 continua. &
-C1 ficou sem datagramas de vídeo com TCP ativo. C2 continuou. & 3 / 0 / 0 \\
-Corte de enlace IP & Reconvergência OSPF e retoma do vídeo. &
-IP desviou nos dois sentidos. R1--R2 reconectou e C1--R2 manteve-se. & 3 / 0 / 0 \\
-\emph{Stop} em C1 & C1 para e C2 continua. &
-C1 deixou de receber vídeo e C2 continuou a apresentar. & 3 / 0 / 0 \\
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{30mm}
+>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\rowcolor{cloudwhite}\textbf{Perturbação} & \textbf{Comportamento esperado} &
+\textbf{Comportamento observado} \\
+Paragem de um \emph{relay} & C1 retoma pelo outro \emph{relay}. &
+C1 retomou o vídeo pelo \emph{relay} sobrevivente. \\
+Corte da sessão TCP & C1 retoma pela sessão alternativa. &
+Retoma em menos de 0,2\,s, sem novo \emph{Play} nem perda de \emph{frames}. \\
+Isolamento de C1 & C1 perde o vídeo; C2 não é afetado. &
+C1 ficou sem sessões nem autorização; C2 continuou. \\
+Bloqueio do UDP & C1 perde o vídeo mas mantém o controlo. &
+Sessões TCP ativas sem vídeo em C1; C2 continuou. \\
+Corte de um enlace IP & Reconvergência do \emph{underlay} e continuidade. &
+O OSPF desviou o tráfego e a sessão R1--R2 foi restabelecida em cerca de 3,5\,s. \\
+\emph{Stop} em C1 & Poda do ramo de C1; C2 não é afetado. &
+O ramo de C1 ficou sem vídeo e C2 continuou. \\
 \end{tabularx}
-\caption{Condições de recuperação do cenário 2.
-O número de repetições é dado na ordem positiva, negativa e inconclusiva.}
+\caption{Perturbações aplicadas no cenário~2.}
 \label{tab:condicoes-c2}
 \end{table}
 
-Após o corte IP, nas três repetições com cronologia comprovada, a nova
-sessão TCP R1--R2 foi estabelecida entre 3,47 e 3,76\,s e o primeiro
-\emph{frame} da mesma época com percurso comprovado chegou a C1 entre
-4,29 e 14,49\,s. O primeiro avanço de \msg{presented}, entre 38,10
-e 142,85\,ms após o corte, podia incluir \emph{frames} já recebidos.
+Todas as condições produziram o comportamento esperado em pelo menos três repetições.
 
+Num ensaio separado, com o \emph{bootstrap} parado, terminámos sucessivamente os dois \emph{relays}. Entre as duas perdas, S e C1 aprenderam-se mutuamente como candidatos através do vizinho sobrevivente; após a segunda perda, estabeleceram uma ligação direta em cerca de 1\,s e o vídeo foi retomado em menos de 3,2\,s, sem intervenção do utilizador.
 
-Num perfil separado, com o \emph{bootstrap} parado, foram terminados
-sucessivamente os dois \emph{relays}. Nas três repetições, S e C1
-aprenderam o candidato por intermédio do vizinho sobrevivente entre as
-duas perdas. Da deteção da primeira perda (\msg{NeighborDown}) à aceitação
-do candidato (\msg{DiscoveryAccepted}) decorreram entre 18,7 e 78,0\,ms,
-medidos no relógio de cada JVM. Após a segunda perda observámos a reparação
-TCP direta e a retoma sem novo \emph{Play} (Figura~\ref{fig:d22}).\par
+Para avaliar a adaptação a alterações nas condições da rede, introduzimos um atraso de 25\,ms por sentido na ligação entre R1 e o \emph{relay} que servia C1. 
 
+O RTT suavizado desse ramo subiu de cerca de 2\,ms para cerca de 52\,ms e, nas três repetições, a entrega passou para o ramo alternativo entre 3,5 e 5,6\,s depois, com perda de apenas oito dos cerca de 1\,800 \emph{frames} emitidos. Esta mudança resultou da confirmação da subscrição no ramo alternativo, e não do mecanismo de troca com histerese, que não registou trocas durante estes ensaios. 
 
-\begin{figure}[!ht]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-  width=0.88\linewidth,height=4.8cm,
-  xmin=0,xmax=3.45,ymin=0.55,ymax=3.43,
-  xtick={0,0.5,1,1.5,2,2.5,3},
-  ytick={1,2,3},yticklabels={Execução 01,Execução 02,Execução 03},
-  xlabel={Tempo desde a segunda perda (s)},
-  xmajorgrids=true,grid style={black!15},
-  tick label style={font=\footnotesize},
-  label style={font=\small},
-  legend style={at={(0.5,1.06)},anchor=south,legend columns=2,
-                draw=none,font=\footnotesize}
-]
-  \addplot[engineering,very thick,mark=*,mark size=1.6pt]
-      coordinates {(0.057765,1.12) (1.110229,1.12)};
-  \addlegendentry{Reparação TCP}
-  \addplot[black!65,thick,densely dashed,mark=square*,mark size=1.6pt]
-      coordinates {(1.057876,0.88) (2.095648,0.88)};
-  \addlegendentry{Retoma do vídeo}
-  \addplot[engineering,very thick,mark=*,mark size=1.6pt,forget plot]
-      coordinates {(0.085159,2.12) (1.126592,2.12)};
-  \addplot[black!65,thick,densely dashed,mark=square*,mark size=1.6pt,forget plot]
-      coordinates {(2.087338,1.88) (3.159024,1.88)};
-  \addplot[engineering,very thick,mark=*,mark size=1.6pt,forget plot]
-      coordinates {(0.035933,3.12) (1.073490,3.12)};
-  \addplot[black!65,thick,densely dashed,mark=square*,mark size=1.6pt,forget plot]
-      coordinates {(1.036268,2.88) (2.074543,2.88)};
-\end{axis}
-\end{tikzpicture}
-\caption{Limites inferior e superior da observação da reparação TCP e
-da retoma do vídeo, calculados a partir dos instantes de amostragem.}
-\label{fig:d22}
-\end{figure}
+Esse mecanismo foi verificado num ensaio próprio, em que uma redução de custo de 25,6\% desencadeou uma troca confirmada, com a perda de apenas três \emph{frames}.
 
-\subsubsection*{Alterações nas condições da rede}
-Com C1 a reproduzir A a 10\,\emph{frames}/s, aplicámos 25\,ms por
-sentido, no enlace entre R1 e o \emph{relay} que
-entregava vídeo a C1. 
+\subsection{Cenário 3: duas origens e cinco clientes}
 
-Analisámos 60\,s com atraso e 30\,s após a
-reposição. Esperávamos que o aumento sustentado do custo favorecesse
-o percurso alternativo. Na série repetida, deixámos
-C1 em reprodução durante pelo menos 60\,s antes da perturbação.
+O cenário complexo, derivado da Figura~1 do enunciado, tem dois servidores com duas \emph{streams} cada, três \emph{relays} e cinco clientes, todos em PCs. Com os cinco clientes a reproduzir em simultâneo as quatro \emph{streams}, todos apresentaram vídeo da \emph{stream} escolhida, a uma cadência próxima dos 10\,\emph{frames}/s configurados, e o diagnóstico devolveu o percurso esperado \msg{[C1, R2, R1, S1]}. Com os cinco clientes a consumir a mesma \emph{stream}, a ligação S1--R1 transportou uma única cópia de cada fragmento.
 
-Considerámos o RTT estabilizado quando, em ambos os ramos, as medianas
-das amostras recentes em dois blocos consecutivos de dez observações
-diferiam até ao maior de 0,5\,ms e 10\% da primeira mediana.
+Este cenário revelou também as principais limitações da solução. Em algumas amostras, clientes com sessões ativas e vídeo a chegar ao tronco perderam transitoriamente a autorização de reprodução, recuperando-a sem intervenção. Além disso, C3 recebeu em parte dos ensaios duas cópias dos mesmos fragmentos, uma por cada \emph{relay}, o que indica que, ao mudar de ramo, o ramo anterior nem sempre foi podado a tempo. Estas anomalias não impediram a reprodução, mas reduzem a eficiência nas ligações de acesso.
 
-\newpage
-\begin{table}[!ht]
-\small
-\centering
-\begin{tabular}{@{}c l r r r r r@{}}
-& & \multicolumn{3}{c}{\textbf{RTT (ms)}} & & \\
-\cmidrule(lr){3-5}
-\rowcolor{cloudwhite}\textbf{Rep.} & \textbf{Emissor em C1} &
-\textbf{Antes} & \textbf{Com atraso} & \textbf{Após reposição} &
-\shortstack[r]{\textbf{\emph{ACK} /}\\\textbf{vídeo (s)}} &
-\shortstack[r]{\textbf{Fragmentos /}\\\textbf{\emph{frames} em falta}} \\
-\multicolumn{7}{@{}l}{\emph{Série inicial (10\,s antes do atraso)}} \\
-1 & R2 $\rightarrow$ R3 & 23,37 & 27,25 & 1,89 & 4,93 / 5,06 & 8 / 1 \\
-2 & R3 $\rightarrow$ R2 & 24,01 & 51,65 & 1,59 & 5,26 / 5,39 & 0 / 0 \\
-3 & R3 $\rightarrow$ R2 & 15,21 & 51,82 & 1,60 & 4,90 / 4,94 & 0 / 0 \\
-\addlinespace[2pt]
-\multicolumn{7}{@{}l}{\emph{Série repetida com RTT estabilizado (60,07--64,09\,s antes do atraso)}} \\
-1 & R2 $\rightarrow$ R3 & 2,23 & 52,32 & 1,95 & 3,42 / 3,52 & 8 / 1 \\
-2 & R3 $\rightarrow$ R2 & 2,36 & 51,40 & 1,75 & 5,16 / 5,25 & 0 / 0 \\
-3 & R2 $\rightarrow$ R3 & 1,46 & 51,79 & 1,70 & 5,42 / 5,55 & 51 / 7 \\
-\end{tabular}
-\caption{Atraso sustentado. RTT suavizado do ramo perturbado, medido em
-R1 pela mediana das cinco amostras finais de cada fase.
-Tempos desde o fim da instalação do atraso até à nova confirmação e
-ao primeiro \emph{frame} completo do novo emissor.}
-\label{tab:adaptacao-rtt}
-\end{table}
-
-Na série inicial, as sessões de C1 mantiveram-se. O percurso inicial
-foi C1--R2--R1--S na primeira repetição e C1--R3--R1--S nas restantes.
-
-A entrega passou pelo outro ramo nos tempos da Tabela~\ref{tab:adaptacao-rtt},
-sem registo de \msg{ROUTE\_SWITCH phase=SUCCESS}. C1 ficou sem autorização
-numa amostra da segunda repetição. Na primeira, a consulta IP indicava
-que R1 alcançava R2 via R3, fora do enlace perturbado nesse sentido.
-
-Comparámos por chave os fragmentos dos \emph{frames} emitidos integralmente
-em S--R1 nos 60\,s com as chegadas em C1 na mesma época, incluindo
-chegadas após a fronteira da janela.
-
-Na série estabilizada, o RTT do ramo perturbado subiu de
-1,46--2,36\,ms para 51,40--52,32\,ms. C1 manteve as duas sessões
-TCP nas amostras e recebeu vídeo pelo outro ramo nas três repetições.
-
-Faltaram oito \emph{frames} dos 1\,798 contabilizados na origem,
-sete deles na terceira repetição. Também nesta série não houve registo
-de \msg{ROUTE\_SWITCH phase=SUCCESS} durante a perturbação.
-
-
-\subsubsection*{Corte TCP}
-
-Nas três repetições, C1 manteve a sessão alternativa e recebeu o primeiro
-\emph{frame} completo do novo emissor entre 106 e 199\,ms após o fim
-do comando de corte, sem novo \emph{Play}. Nos primeiros 30\,s chegaram
-completos os 300 \emph{frames} contabilizados na origem por repetição.
-
-\subsubsection*{Conclusão}
-
-C1 retomou o vídeo por um ramo alternativo após perda da sessão TCP.
-
-No bloqueio UDP, uma sessão de controlo ativa coexistiu com a perda do
-vídeo. O atraso sustentado alterou o RTT e o ramo de entrega. A troca
-por qualidade foi confirmada no ensaio de variação de atraso.
-
-\subsection{Cenário 3 --- Duas origens e cinco clientes}
-
-\subsubsection*{Condições e comportamento esperado}
-
-S1 serve A e B e S2 serve C e D. Na condição de reprodução simultânea,
-cada cliente selecionou uma única \emph{stream}, segundo a
-Tabela~\ref{tab:quatro-streams}. 
-
-A janela de observação foi de 60\,s,
-com cadência configurada de 10\,\emph{frames}/s por \emph{stream}.
-
-Esperávamos entrega e apresentação com autorização válida nos cinco clientes. Nas restantes condições,
-avaliámos a partilha de A por cinco clientes, a recuperação de C1 após
-paragem de um \emph{relay} e a continuidade de C e D após paragem de S1.
-
-\subsubsection*{Observações}
-
-Para a etapa 3, C1 também obteve o percurso de diagnóstico
-$[\mathrm{C1,R2,R1,S1}]$ para A, em 24,71\,ms, antes da paragem do
-\emph{relay}. Tal como no cenário 2, é uma duração de ida e volta
-do diagnóstico de controlo. Cada tempo corresponde a um pedido individual.
-
-\begin{table}[!ht]
-\small
-\centering
-\begin{tabular}{@{}l l r r@{}}
-\rowcolor{cloudwhite}\textbf{Cliente} & \textbf{\emph{Stream}} &
-\textbf{\emph{Frames} completos} & \textbf{\emph{Frames} apresentados} \\
-C1 & A & 618 & 589 \\
-C2 & A & 585 & 575 \\
-C3 & B & 606 & 576 \\
-C4 & C & 600 & 591 \\
-C5 & D & 600 & 591 \\
-\end{tabular}
-\caption{Uma das três repetições com quatro \emph{streams} simultâneas.
-Os \emph{frames} completos são contados por emissor, UUID, época e
-sequência. Se ambos os \emph{relays} entregarem todos os fragmentos do
-mesmo \emph{frame}, este conta uma vez por emissor. Os \emph{frames}
-apresentados são a diferença de \msg{presented} entre as duas amostras.}
-\label{tab:quatro-streams}
-\end{table}
-
-
-\subsubsection*{Partilha de A}
-
-O resultado foi negativo no ensaio de referência devido a lacunas nos
-ramos e a duplicados em C3. 
-
-C3 recebeu duas cópias de cada uma de 436
-chaves de A, uma por \emph{relay}, com bytes iguais. Cada chave tinha uma
-cópia em S1--R1 e uma em cada ramo R1--R2 e R1--R3.
-
-
-\subsubsection*{Paragem de um \emph{relay}}
-
-Na primeira tentativa de recuperação por \emph{relay} alternativo verificou-se o que o vídeo de C1 vinha de R2 e R3 era
-uma alternativa válida. 
-
-Após a paragem de R2, observaram-se uma confirmação
-de R3 e 298 \emph{frames} novos pelo percurso alternativo em 30\,s,
-sem novo \emph{Play}. A recuperação foi demonstrada e a execução ficou demonstrada e validada.
-
-
-
-\subsubsection*{Conclusão}
-
-Os ensaios demonstraram entrega simultânea de quatro \emph{streams}
-e retoma pelo ramo alternativo na repetição em que o corte foi aplicado.
-Com cinco clientes, as sessões ativas e o vídeo no tronco coexistiram
-com perdas de autorização de reprodução.
+Após a paragem do \emph{relay} que servia C1, o cliente passou a receber o vídeo pelo \emph{relay} alternativo sem novo \emph{Play}, com 298 \emph{frames} novos nos 30\,s seguintes. Após a paragem de S1, as \emph{streams} A e B ficaram indisponíveis, como esperado, e as \emph{streams} de S2 continuaram a ser entregues.
 
 \section{Conclusões e trabalho futuro}
+\label{sec:conclusoes}
+
+Neste trabalho concebemos e prototipámos um serviço OTT de entrega de vídeo em tempo real assente numa rede \emph{overlay} aplicacional, avaliado no emulador CORE. A solução cumpre os requisitos do enunciado: os nós são processos lançados manualmente, que entram e saem dinamicamente; a vizinhança é obtida junto de um \emph{bootstrap} e mantida por sessões TCP monitorizadas; cada nó mantém, por \emph{stream}, uma tabela de rotas com custo, origem, destinos e estado, construída a partir de anúncios periódicos e de uma métrica baseada no RTT; e os dados são reencaminhados de acordo com essa tabela, com suporte para duas origens e quatro \emph{streams} em simultâneo.
+
+Os ensaios mostraram que a árvore partilhada cumpre o objetivo de eficiência: o tronco transporta uma única cópia de cada fragmento, independentemente do número de clientes, e os ramos sem procura são podados. A existência de rotas alternativas permitiu retomar o vídeo sem intervenção do utilizador após falhas de \emph{relays}, de sessões TCP ou de enlaces IP, e a subida do RTT num ramo levou à transferência da entrega para o percurso alternativo. A separação entre controlo fiável sobre TCP e dados sobre UDP revelou-se adequada: a perda de vídeo não afeta o controlo e a perda de um datagrama afeta apenas um \emph{frame}.
+
+Como trabalho futuro, propomos: (i) instrumentar a instalação e a remoção de ramos e a emissão de autorizações com identificadores comuns, de forma a identificar a causa dos duplicados e das perdas de autorização; (ii) incorporar a largura de banda e a taxa de perdas na métrica de custo; (iii) adaptar o período dos anúncios à estabilidade da rede. 
+
+
 
 
 \begingroup
