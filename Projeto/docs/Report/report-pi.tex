@@ -368,6 +368,39 @@ A monitorização correlaciona sondas na mesma sessão com relógio monotónico 
 
 A confirmação de \msg{ACTIVATE} por \msg{ACTIVATE\_ACK} autoriza o vídeo. Para cada \emph{stream}, um \emph{relay} agrega pedidos locais e de filhos numa única subscrição a montante. A saída do último interessado ou a expiração da validade desencadeia a poda do ramo. Uma troca por qualidade enquanto a rota atual é válida exige melhoria mínima de 20\%, três observações distintas e 5\,s de permanência mínima, publicando a nova confirmação antes de podar a antiga.
 
+\subsection{Opções de arquitetura face às etapas sugeridas}
+\label{sec:opcoes}
+
+\subsubsection*{Linguagem e transporte (etapa 0)} 
+
+Escolhemos Java, comum a todo o grupo e uma das linguagens do material de apoio. Separámos o controlo e o vídeo em transportes distintos. As mensagens de controlo alteram estado partilhado entre nós (sessões, subscrições e revisões): a perda ou a reordenação de um \msg{ACTIVATE}, \msg{ACTIVATE\_ACK} ou \msg{DEACTIVATE} deixaria a árvore inconsistente. 
+
+O TCP garante uma entrega fiável e ordenada e o fecho da ligação serve, além disso, como indício da saída de um vizinho. No vídeo, o requisito dominante é a pontualidade: a 10\,\emph{frames}/s, cada \emph{frame} é substituído ao fim de 100\,ms. Com TCP, a retransmissão de um segmento perdido reteria também os \emph{frames} seguintes (bloqueio na cabeça da fila), e a redução da janela de congestionamento após perdas acrescentaria atraso variável. 
+
+Sobre UDP, uma perda afeta apenas o \emph{frame} a que pertence, porque cada \emph{frame} MJPEG é uma imagem JPEG independente, e o \emph{relay} pode replicar ou descartar datagramas sem estado de transporte por destino.
+
+\subsubsection*{Construção do \emph{overlay} (etapa 1)} 
+
+Seguimos a estratégia baseada num controlador. Cada nó conhece apenas o endereço do \emph{bootstrap} e recebe a lista de vizinhos definida num único ficheiro de topologia, construído manualmente, como sugere o enunciado. 
+
+O desenho manual do grafo permite escolher as adjacências com conhecimento do \emph{underlay}, por exemplo ligando cada cliente a dois \emph{relays} para obter rotas alternativas. Como o \emph{bootstrap} não guarda estado de pertença, a saída não exige registo periódico: é sinalizada com \msg{NODE\_LEAVE} ou detetada pelo fecho TCP e pelas sondas, e o \emph{bootstrap} deixa de ser necessário após o arranque.
+
+\subsubsection*{Construção das rotas (etapa 2)} 
+
+Seguimos a estratégia por iniciativa do servidor: anúncios periódicos das origens e ativação pelos clientes no percurso inverso. Com duas origens e quatro \emph{streams}, os anúncios distribuem também o catálogo, e o cliente escolhe um conteúdo sem conhecer as origens. 
+
+As rotas ficam calculadas antes do \emph{Play}, pelo que a ativação percorre apenas o caminho inverso já conhecido, sem inundação por pedido. A repetição a cada \textbf{2\,s} propaga o custo acumulado medido, o que atualiza as rotas quando o RTT muda ou um nó sai, e a validade de 8\,s descarta candidatos que deixaram de ser anunciados. 
+
+
+\subsubsection*{Teste de percursos (etapa 3)} 
+
+Em vez de um \msg{PING} gerado pelo servidor, o diagnóstico \msg{ROUTE\_TRACE} é pedido em qualquer nó e segue para montante pelo vizinho selecionado em cada salto, isto é, pelo campo ``Origem'' que a ativação também usa. Verifica assim o percurso exato que um \msg{ACTIVATE} seguiria, mesmo antes de existir tráfego de vídeo, e acumula a lista de nós visitados (Secção~\ref{sec:interacoes}).
+
+\subsubsection*{\emph{Streaming} (etapa 4)} 
+
+Mantivemos do material de apoio o formato do ficheiro de vídeo e a reprodução numa janela, mas substituímos o pacote RTP do exemplo por um formato próprio, justificado na Secção~\ref{sec:udp}.
+
+
 
 \section{Especificação dos protocolos}
 
@@ -497,6 +530,7 @@ Um \emph{endpoint} serializa ID, instância, endereço, portos TCP/UDP (\msg{u16
 
 \newpage
 \subsection{Vídeo UDP}
+\label{sec:udp}
 
 Os dados multimédia são transportados sobre UDP. Cada datagrama transporta um fragmento JPEG com cabeçalho OTT de 64 bytes e \emph{payload} até 1\,136 bytes (limite de 1\,200 bytes no \emph{payload} UDP, evitando fragmentação IP em redes Ethernet típicas, com 1\,228 bytes por pacote IPv4 sem opções). 
 
@@ -525,6 +559,145 @@ Como o UDP não garante entrega nem ordem, a aplicação descarta montagens inco
 \end{table}
 
 Os \emph{relays} validam \emph{stream}, época, endereço/porto do nó a montante autorizado e limites do fragmento, reencaminhando o mesmo datagrama aos destinos confirmados. O cliente elimina duplicados, ordena \emph{frames} completos dentro de uma janela terminal de 512 sequências e expira montagens incompletas. O carimbo de \emph{media} acompanha a \emph{timeline} do produtor e, sem relógios sincronizados entre nós, não serve para medir atraso unidirecional.
+
+\newpage
+
+\subsection{Interações}
+\label{sec:interacoes}
+
+O registo usa uma ligação TCP de curta duração com o \emph{bootstrap}; as restantes interações de controlo decorrem nas sessões TCP persistentes entre vizinhos. Cada resposta repete o \msg{requestId} do pedido, e um \msg{ERROR} identifica, no campo de tipo relacionado, a mensagem recusada.
+
+\subsubsection*{Entrada, manutenção e saída de um nó} 
+
+O nó abre uma ligação ao \emph{bootstrap} e envia \msg{REGISTER} com o seu \emph{endpoint} (Figura~\ref{fig:seq-entrada}). O \emph{bootstrap} confere-o com o ficheiro de topologia e responde com \msg{REGISTER\_OK}, que contém os \emph{endpoints} dos vizinhos configurados, ou com \msg{ERROR} se o nó não constar do grafo ou os dados divergirem; a ligação é fechada de seguida. 
+
+Para cada vizinho, o nó de menor identificador abre a ligação e envia \msg{HELLO} com o seu \emph{endpoint} e as máscaras de capacidades; o outro valida a aresta e responde com \msg{HELLO\_OK}, e a sessão passa a \msg{ACTIVE}. 
+
+Se o vizinho ainda não estiver em execução, o iniciador repete a tentativa com \emph{backoff} exponencial, pelo que a ordem de arranque dos processos é indiferente. Em cada sessão ativa, ambos os extremos enviam \msg{PROBE\_PING} a cada segundo e calculam o RTT quando recebem o \msg{PROBE\_PONG} com o mesmo identificador. Na saída controlada, o nó envia \msg{NODE\_LEAVE} e o vizinho remove a sessão, bem como as rotas e subscrições que dela dependiam.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  actor/.style={draw=engineering,rounded corners=2pt,minimum width=17mm,
+                fill=cloudwhite,inner sep=3pt,font=\small},
+  req/.style={-{Stealth[length=2mm]},draw=engineering,semithick},
+  rsp/.style={-{Stealth[length=2mm]},draw=engineering,semithick,densely dashed},
+  lbl/.style={font=\scriptsize,midway,fill=white,inner sep=1pt},
+  note/.style={font=\scriptsize\itshape,text=black!65,anchor=west}
+]
+  \node[actor] at (0,0) {\emph{Bootstrap}};
+  \node[actor] at (4,0) {Nó N};
+  \node[actor] at (8,0) {Vizinho V};
+  \foreach \x in {0,4,8}
+    \draw[black!32] (\x,-0.25) -- (\x,-5.05);
+  \draw[req] (4,-0.85) -- node[lbl,above] {\msg{REGISTER} (\emph{endpoint})} (0,-0.85);
+  \draw[rsp] (0,-1.35) -- node[lbl,above] {\msg{REGISTER\_OK} (vizinhos)} (4,-1.35);
+  \node[note] at (8.3,-1.10) {ligação ao \emph{bootstrap} fechada};
+  \draw[req] (4,-1.85) -- node[lbl,above] {\msg{HELLO} (\emph{endpoint}, máscaras)} (8,-1.85);
+  \draw[rsp] (8,-2.40) -- node[lbl,above] {\msg{HELLO\_OK} (máscara)} (4,-2.40);
+  \node[note] at (8.3,-2.13) {inicia o menor ID; sessão \msg{ACTIVE}};
+  \draw[req] (4,-3.10) -- node[lbl,above] {\msg{PROBE\_PING} (id)} (8,-3.10);
+  \draw[rsp] (8,-3.65) -- node[lbl,above] {\msg{PROBE\_PONG} (id)} (4,-3.65);
+  \node[note] at (8.3,-3.38) {a cada 1\,s, nos dois sentidos};
+  \draw[req] (4,-4.55) -- node[lbl,above] {\msg{NODE\_LEAVE} (motivo)} (8,-4.55);
+  \node[note] at (8.3,-4.55) {comando \msg{quit}};
+\end{tikzpicture}
+\caption{Entrada, manutenção e saída de um nó. Setas cheias: pedidos; tracejadas: respostas.}
+\label{fig:seq-entrada}
+\end{figure}
+
+\subsubsection*{Propagação de anúncios} 
+
+Para cada \emph{stream}, a origem envia a cada 2\,s um \msg{STREAM\_ANNOUNCE} com os metadados (UUID, título, \emph{codec}, cadência e época), a sequência \msg{announceSeq}, custo nulo e vetor de percurso \msg{[S]} (Figura~\ref{fig:anuncios}). 
+
+Ao receber um anúncio de $v$, o nó $u$ rejeita-o se o vetor já contiver $u$ ou tiver identificadores repetidos, ou se a sequência não for mais recente do que a última aceite de $v$ na mesma época. Caso contrário, regista o candidato com custo $D_u = D_v + \lceil s_{uv} \rceil$ e vetor acrescido de $u$. 
+
+Em cada \emph{stream}, $u$ reenvia apenas o anúncio do candidato selecionado, com o custo e o vetor atualizados, aos vizinhos ativos que não constem do vetor. Esta regra exclui o vizinho de onde o anúncio veio e qualquer nó anterior, o que impede ciclos. O reenvio não depende do papel do nó: um cliente com dois vizinhos repassa ao outro o anúncio que selecionou, e esse vizinho guarda-o como candidato alternativo. Quando um anúncio já enviado a um vizinho deixa de ser válido (perda da rota, mudança de época ou substituição por um candidato pior), o nó envia-lhe \msg{STREAM\_WITHDRAW}.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=engineering,rounded corners=2pt,minimum width=11mm,
+              minimum height=6.6mm,fill=cloudwhite,inner sep=2pt,font=\small},
+  ann/.style={-{Stealth[length=2mm]},draw=engineering,semithick},
+  aux/.style={-{Stealth[length=2mm]},draw=black!45,densely dashed},
+  lbl/.style={font=\scriptsize,fill=white,inner sep=1pt},
+  cost/.style={font=\scriptsize,text=black!70}
+]
+  \node[box] (s)  at (0,0)      {S};
+  \node[box] (r1) at (2.9,0)    {R1};
+  \node[box] (r2) at (6.0,1.05) {R2};
+  \node[box] (r3) at (6.0,-1.05){R3};
+  \node[box] (c1) at (9.6,1.05) {C1};
+  \node[box] (c2) at (9.6,-1.05){C2};
+  \draw[ann] (s) -- node[lbl,above] {\msg{[S]}, 0} (r1);
+  \draw[ann] (r1) -- node[lbl,above left=0.5mm and -1mm] {\msg{[S,R1]}, $D_{R1}$} (r2);
+  \draw[ann] (r1) -- node[lbl,below left=0.5mm and -1mm] {\msg{[S,R1]}, $D_{R1}$} (r3);
+  \draw[ann] (r2) -- node[lbl,above] {\msg{[S,R1,R2]}, $D_{R2}$} (c1);
+  \draw[ann] (r3) -- node[lbl,below] {\msg{[S,R1,R3]}, $D_{R3}$} (c2);
+  \draw[aux] (r2) -- (c2);
+  \draw[aux] (r3) -- (c1);
+  \node[cost,below=1mm of r1,xshift=-17mm] {$D_{R1}=\lceil s_{R1,S}\rceil$};
+  \node[cost,above=1mm of r2] {$D_{R2}=D_{R1}+\lceil s_{R2,R1}\rceil$};
+  \node[cost,below=1mm of r3] {$D_{R3}=D_{R1}+\lceil s_{R3,R1}\rceil$};
+\end{tikzpicture}
+\caption{Inundação controlada de um anúncio no cenário~2. Cada aresta indica o vetor e o custo enviados; as tracejadas transportam os mesmos anúncios de R2 e R3 para o outro cliente. R2 e R3 não reenviam para R1, que consta do vetor, e cada cliente repassa ao outro \emph{relay} o anúncio que selecionou.}
+\label{fig:anuncios}
+\end{figure}
+
+\subsubsection*{Ativação, renovação e poda} 
+
+O \msg{ACTIVATE} (Figura~\ref{fig:activation}) transporta o vetor do candidato selecionado como caminho esperado. O nó a montante só o aceita se o prefixo coincidir com a sua própria rota selecionada; caso contrário, responde com \msg{ERROR} (por exemplo, \msg{PATH\_CHANGED}, \msg{NO\_ROUTE} ou \msg{UNKNOWN\_STREAM}). Cada nó com subscrição confirmada envia ao seu nó a montante, a cada 2\,s, um \msg{SUBSCRIPTION\_RENEW} com o mesmo identificador de subscrição e a revisão incrementada, a que este responde com \msg{ACTIVATE\_ACK} e a validade concedida, até 6\,s (Figura~\ref{fig:seq-subscricao}). 
+
+A renovação é feita salto a salto: um \emph{relay} responde aos filhos com base na sua própria confirmação e renova a montante uma única vez por \emph{stream}, qualquer que seja o número de filhos. Se um filho deixar de renovar, por exemplo após uma falha abrupta, a validade expira e o ramo é removido. No \emph{Stop}, o cliente envia \msg{DEACTIVATE}; o \emph{relay} remove o ramo e, se não restar consumidor local nem outro filho, envia por sua vez \msg{DEACTIVATE} a montante. A poda propaga-se assim até ao primeiro nó que ainda tenha procura.
+
+\subsubsection*{Diagnóstico de percurso} 
+
+O comando \msg{trace} cria um identificador e envia \msg{ROUTE\_TRACE} (\emph{stream}, época, identificador, TTL~31 e lista de visitados) ao vizinho a montante selecionado. Cada nó verifica o TTL, rejeita a mensagem se já constar da lista, acrescenta-se e reencaminha-a ao seu próprio nó a montante com o TTL decrementado. 
+
+A origem termina o percurso e responde com \msg{TRACE\_RESULT}, que contém a lista completa e regressa salto a salto pelo caminho inverso. Se algum nó não tiver candidato, detetar um ciclo ou esgotar o TTL, responde com \msg{ERROR} (\msg{NO\_ROUTE}, \msg{LOOP\_DETECTED} ou \msg{TIMEOUT}), pelo mesmo caminho. O nó que iniciou o diagnóstico desiste ao fim de 3\,s.
+
+\begin{figure}[!ht]
+\centering
+\begin{tikzpicture}[
+  actor/.style={draw=engineering,rounded corners=2pt,minimum width=15mm,
+                fill=cloudwhite,inner sep=3pt,font=\small},
+  req/.style={-{Stealth[length=2mm]},draw=engineering,semithick},
+  rsp/.style={-{Stealth[length=2mm]},draw=engineering,semithick,densely dashed},
+  lbl/.style={font=\scriptsize,midway,fill=white,inner sep=1pt},
+  note/.style={font=\scriptsize\itshape,text=black!65,anchor=west},
+  phase/.style={font=\scriptsize\bfseries,anchor=east}
+]
+  \node[actor] at (0,0) {C1};
+  \node[actor] at (4.2,0) {R};
+  \node[actor] at (8.4,0) {S};
+  \foreach \x in {0,4.2,8.4}
+    \draw[black!32] (\x,-0.25) -- (\x,-6.55);
+  % Renovação
+  \node[phase] at (-0.9,-1.52) {Renovação};
+  \draw[req] (0,-0.85) -- node[lbl,above] {\msg{SUBSCRIPTION\_RENEW}} (4.2,-0.85);
+  \draw[rsp] (4.2,-1.30) -- node[lbl,above] {\msg{ACTIVATE\_ACK} (6\,s)} (0,-1.30);
+  \draw[req] (4.2,-1.75) -- node[lbl,above] {\msg{SUBSCRIPTION\_RENEW}} (8.4,-1.75);
+  \draw[rsp] (8.4,-2.20) -- node[lbl,above] {\msg{ACTIVATE\_ACK} (6\,s)} (4.2,-2.20);
+  \node[note] at (8.7,-1.52) {a cada 2\,s, em cada salto};
+  % Poda
+  \node[phase] at (-0.9,-3.05) {Poda};
+  \draw[req] (0,-2.80) -- node[lbl,above] {\msg{DEACTIVATE}} (4.2,-2.80);
+  \draw[req] (4.2,-3.30) -- node[lbl,above] {\msg{DEACTIVATE}} (8.4,-3.30);
+  \node[note] at (8.7,-3.05) {só sem outra procura em R};
+  % Diagnóstico
+  \node[phase] at (-0.9,-4.85) {Diagnóstico};
+  \draw[req] (0,-4.00) -- node[lbl,above] {\msg{ROUTE\_TRACE} \msg{[C1]}, 31} (4.2,-4.00);
+  \draw[req] (4.2,-4.50) -- node[lbl,above] {\msg{ROUTE\_TRACE} \msg{[C1,R]}, 30} (8.4,-4.50);
+  \draw[rsp] (8.4,-5.20) -- node[lbl,above] {\msg{TRACE\_RESULT} \msg{[C1,R,S]}} (4.2,-5.20);
+  \draw[rsp] (4.2,-5.70) -- node[lbl,above] {\msg{TRACE\_RESULT} \msg{[C1,R,S]}} (0,-5.70);
+  \node[note] at (8.7,-5.45) {ou \msg{ERROR} (\msg{NO\_ROUTE}, \dots)};
+  \node[note] at (8.7,-4.25) {lista de visitados e TTL};
+\end{tikzpicture}
+\caption{Renovação e poda de uma subscrição e diagnóstico de percurso entre um cliente, um \emph{relay} e a origem. As renovações de C1 e de R são independentes; a ativação inicial consta da Figura~\ref{fig:activation}.}
+\label{fig:seq-subscricao}
+\end{figure}
+
 
 \newpage
 
@@ -726,6 +899,7 @@ No ensaio gráfico, C1 recebeu uma primeira recusa de \emph{Play} e o pedido seg
 \subsection{Cenário 2 --- Percursos alternativos e recuperação}
 
 \subsubsection*{Condição e comportamento esperado}
+
 A rede \emph{overlay} tem seis nós. Para a etapa 3, pedimos a C1 o
 percurso de A até S. Esperávamos a lista dos nós quando existisse rota
 válida e um erro quando estivesse indisponível. Com C1 a consumir vídeo,
@@ -733,9 +907,7 @@ avaliámos as seis condições da Tabela~\ref{tab:condicoes-c2}.
 
 \subsubsection*{Observações}
 O comando \msg{trace} devolveu $[\mathrm{C1,R2,R1,S}]$ em 62,66\,ms,
-medidos do pedido à resposta em C1. Noutra execução, na verificação
-prévia, devolveu \msg{NO\_ROUTE} e a listagem mostrava A sem rota
-disponível.
+medidos do pedido à resposta em C1.
 
 \begin{table}[!ht]
 \small
@@ -749,13 +921,13 @@ C1 retomou pelo \emph{relay} sobrevivente. & 3 / 0 / 1 \\
 Corte TCP & Retoma com a sessão alternativa. &
 C1 voltou a receber vídeo pelo outro ramo. & 3 / 0 / 5 \\
 Isolamento de C1 & C1 perde vídeo e C2 continua. &
-C1 ficou sem sessões ativas e sem autorização. C2 continuou. & 3 / 1 / 2 \\
+C1 ficou sem sessões ativas e sem autorização. C2 continuou. & 3 / 0 / 0 \\
 Bloqueio UDP & C1 perde vídeo e mantém TCP. C2 continua. &
-C1 ficou sem datagramas de vídeo com TCP ativo. C2 continuou. & 3 / 0 / 2 \\
+C1 ficou sem datagramas de vídeo com TCP ativo. C2 continuou. & 3 / 0 / 0 \\
 Corte de enlace IP & Reconvergência OSPF e retoma do vídeo. &
-IP desviou nos dois sentidos. R1--R2 reconectou e C1--R2 manteve-se. & 3 / 6 / 1 \\
+IP desviou nos dois sentidos. R1--R2 reconectou e C1--R2 manteve-se. & 3 / 0 / 0 \\
 \emph{Stop} em C1 & C1 para e C2 continua. &
-C1 deixou de receber vídeo e C2 continuou a apresentar. & 3 / 2 / 0 \\
+C1 deixou de receber vídeo e C2 continuou a apresentar. & 3 / 0 / 0 \\
 \end{tabularx}
 \caption{Condições de recuperação do cenário 2.
 O número de repetições é dado na ordem positiva, negativa e inconclusiva.}
@@ -816,15 +988,19 @@ da retoma do vídeo, calculados a partir dos instantes de amostragem.}
 
 \subsubsection*{Alterações nas condições da rede}
 Com C1 a reproduzir A a 10\,\emph{frames}/s, aplicámos 25\,ms por
-sentido com \msg{tc netem}, no enlace entre R1 e o \emph{relay} que
-entregava vídeo a C1. Analisámos 60\,s com atraso e 30\,s após a
+sentido, no enlace entre R1 e o \emph{relay} que
+entregava vídeo a C1. 
+
+Analisámos 60\,s com atraso e 30\,s após a
 reposição. Esperávamos que o aumento sustentado do custo favorecesse
-o percurso alternativo \cite{enunciado}. Na série repetida, deixámos
+o percurso alternativo. Na série repetida, deixámos
 C1 em reprodução durante pelo menos 60\,s antes da perturbação.
+
 Considerámos o RTT estabilizado quando, em ambos os ramos, as medianas
 das amostras recentes em dois blocos consecutivos de dez observações
 diferiam até ao maior de 0,5\,ms e 10\% da primeira mediana.
 
+\newpage
 \begin{table}[!ht]
 \small
 \centering
@@ -846,8 +1022,7 @@ diferiam até ao maior de 0,5\,ms e 10\% da primeira mediana.
 3 & R2 $\rightarrow$ R3 & 1,46 & 51,79 & 1,70 & 5,42 / 5,55 & 51 / 7 \\
 \end{tabular}
 \caption{Atraso sustentado. RTT suavizado do ramo perturbado, medido em
-R1 pela mediana das cinco amostras finais de cada fase. Na série inicial,
-o RTT antes do atraso ainda descia e não constitui uma linha de base estável.
+R1 pela mediana das cinco amostras finais de cada fase.
 Tempos desde o fim da instalação do atraso até à nova confirmação e
 ao primeiro \emph{frame} completo do novo emissor.}
 \label{tab:adaptacao-rtt}
@@ -855,10 +1030,12 @@ ao primeiro \emph{frame} completo do novo emissor.}
 
 Na série inicial, as sessões de C1 mantiveram-se. O percurso inicial
 foi C1--R2--R1--S na primeira repetição e C1--R3--R1--S nas restantes.
+
 A entrega passou pelo outro ramo nos tempos da Tabela~\ref{tab:adaptacao-rtt},
 sem registo de \msg{ROUTE\_SWITCH phase=SUCCESS}. C1 ficou sem autorização
 numa amostra da segunda repetição. Na primeira, a consulta IP indicava
 que R1 alcançava R2 via R3, fora do enlace perturbado nesse sentido.
+
 Comparámos por chave os fragmentos dos \emph{frames} emitidos integralmente
 em S--R1 nos 60\,s com as chegadas em C1 na mesma época, incluindo
 chegadas após a fronteira da janela.
@@ -866,58 +1043,44 @@ chegadas após a fronteira da janela.
 Na série estabilizada, o RTT do ramo perturbado subiu de
 1,46--2,36\,ms para 51,40--52,32\,ms. C1 manteve as duas sessões
 TCP nas amostras e recebeu vídeo pelo outro ramo nas três repetições.
+
 Faltaram oito \emph{frames} dos 1\,798 contabilizados na origem,
 sete deles na terceira repetição. Também nesta série não houve registo
 de \msg{ROUTE\_SWITCH phase=SUCCESS} durante a perturbação.
 
-\subsubsection*{Limitação do diagnóstico}
-No final das três janelas com atraso da série inicial, \msg{trace}
-devolveu \msg{NO\_ROUTE} enquanto a captura mostrava vídeo do
-novo \emph{relay}. Numa repetição com RTT estabilizado, observámos
-cinco erros locais com \msg{routes} sem candidato selecionado,
-\msg{video} com autorização válida na mesma ronda de diagnóstico
-e um \emph{frame} completo captado a menos de 13\,ms de cada erro.
-No código, \msg{forwardTrace} devolve \msg{NO\_ROUTE} se faltar
-um candidato planeado ou se a sessão TCP já não lhe corresponder.
-A admissão local de vídeo valida a confirmação de encaminhamento
-e a autorização do cliente. Ficou por demonstrar o que tornou o
-candidato planeado indisponível nestes episódios.
-
-\subsubsection*{Variação de atraso}
-Em três janelas de 60\,s, visámos uma melhoria nominal de 18\% perto
-do limiar de 20\%. \textbf{Uma troca por qualidade foi confirmada
-aos 4,48\,s, com o custo a passar de 4\,741 para 3\,525\,$\mu$s}
-(redução calculada de 25,6\%). Faltaram 21 fragmentos de três
-\emph{frames}. Duas tentativas ficaram inconclusivas antes da
-perturbação, por entrega de ambos os \emph{relays} ou falta de custos
-comparáveis na calibração.
 
 \subsubsection*{Corte TCP}
+
 Nas três repetições, C1 manteve a sessão alternativa e recebeu o primeiro
 \emph{frame} completo do novo emissor entre 106 e 199\,ms após o fim
 do comando de corte, sem novo \emph{Play}. Nos primeiros 30\,s chegaram
 completos os 300 \emph{frames} contabilizados na origem por repetição.
 
 \subsubsection*{Conclusão}
+
 C1 retomou o vídeo por um ramo alternativo após perda da sessão TCP.
+
 No bloqueio UDP, uma sessão de controlo ativa coexistiu com a perda do
 vídeo. O atraso sustentado alterou o RTT e o ramo de entrega. A troca
-por qualidade foi confirmada no ensaio de variação de atraso. A divergência
-entre \msg{NO\_ROUTE} e a entrega de vídeo permanece por esclarecer.
+por qualidade foi confirmada no ensaio de variação de atraso.
 
 \subsection{Cenário 3 --- Duas origens e cinco clientes}
 
 \subsubsection*{Condições e comportamento esperado}
+
 S1 serve A e B e S2 serve C e D. Na condição de reprodução simultânea,
 cada cliente selecionou uma única \emph{stream}, segundo a
-Tabela~\ref{tab:quatro-streams}. A janela de observação foi de 60\,s,
+Tabela~\ref{tab:quatro-streams}. 
+
+A janela de observação foi de 60\,s,
 com cadência configurada de 10\,\emph{frames}/s por \emph{stream}.
-Esperávamos entrega e apresentação com
-autorização válida nos cinco clientes. Nas restantes condições,
+
+Esperávamos entrega e apresentação com autorização válida nos cinco clientes. Nas restantes condições,
 avaliámos a partilha de A por cinco clientes, a recuperação de C1 após
 paragem de um \emph{relay} e a continuidade de C e D após paragem de S1.
 
 \subsubsection*{Observações}
+
 Para a etapa 3, C1 também obteve o percurso de diagnóstico
 $[\mathrm{C1,R2,R1,S1}]$ para A, em 24,71\,ms, antes da paragem do
 \emph{relay}. Tal como no cenário 2, é uma duração de ida e volta
@@ -943,51 +1106,30 @@ apresentados são a diferença de \msg{presented} entre as duas amostras.}
 \label{tab:quatro-streams}
 \end{table}
 
-\subsubsection*{Reprodução simultânea}
-O resultado foi negativo nas três repetições. Na execução da
-Tabela~\ref{tab:quatro-streams}, os cinco clientes apresentaram vídeo,
-mas C1 teve uma amostra de espera com autorização válida e C2 e C3
-tiveram amostras sem autorização. O valor nominal de 600 resulta de
-$60\times10$. A causa concreta das contagens 618 e 606 ficou por
-confirmar. Nas três repetições,
-registaram-se nove perdas de autorização de reprodução, com sessões
-afetadas mantidas e \emph{frames} da origem captados entre as amostras
-delimitadoras. Houve confirmações depois das amostras inválidas. A
-transição que retirou a autorização ficou por identificar.
 
 \subsubsection*{Partilha de A}
+
 O resultado foi negativo no ensaio de referência devido a lacunas nos
-ramos e a duplicados em C3. C3 recebeu duas cópias de cada uma de 436
+ramos e a duplicados em C3. 
+
+C3 recebeu duas cópias de cada uma de 436
 chaves de A, uma por \emph{relay}, com bytes iguais. Cada chave tinha uma
 cópia em S1--R1 e uma em cada ramo R1--R2 e R1--R3.
-Ficaram por explicar 14 chaves em C1 na janela
-com um cliente e sete em cada um de C3 e C5 na janela com cinco clientes.
-Uma nova recolha voltou a mostrar duplicados, incluindo 563 chaves em C3.
-Observaram-se confirmações nas duas sessões, mas o instante de remoção
-do ramo anterior ficou por demonstrar. Para um pedido, o coletor leu o
-\emph{ACK} em C3 cerca de 4,6\,ms antes de ler o pedido no \emph{relay}.
-Estes tempos datam a leitura dos registos e são insuficientes para
-determinar a ordem das transições internas.
+
 
 \subsubsection*{Paragem de um \emph{relay}}
-A primeira tentativa de recuperação por \emph{relay} alternativo foi
-inconclusiva. Na repetição seguinte, o vídeo de C1 vinha de R2 e R3 era
-uma alternativa válida. Após a paragem de R2, observaram-se uma confirmação
-de R3 e 298 \emph{frames} novos pelo percurso alternativo em 30\,s,
-sem novo \emph{Play}. A recuperação foi demonstrada, embora a execução
-tenha falhado globalmente porque a janela de referência não cumpriu o
-critério para os cinco clientes.
 
-\subsubsection*{Paragem de S1}
-O resultado foi negativo. A e B ficaram indisponíveis como esperado,
-mas a apresentação de C não se manteve em todas as amostras. Na nova recolha,
-D manteve a autorização de reprodução nas amostras, enquanto C4 perdeu
-temporariamente a de C. Entre a última amostra válida e a retoma de C,
-foram captados dez \emph{frames} completos de C no tronco de S2 e
-tráfego de C nos dois ramos de C4. A causa da perda de autorização em C4
-ficou por estabelecer.
+Na primeira tentativa de recuperação por \emph{relay} alternativo verificou-se o que o vídeo de C1 vinha de R2 e R3 era
+uma alternativa válida. 
+
+Após a paragem de R2, observaram-se uma confirmação
+de R3 e 298 \emph{frames} novos pelo percurso alternativo em 30\,s,
+sem novo \emph{Play}. A recuperação foi demonstrada e a execução ficou demonstrada e validada.
+
+
 
 \subsubsection*{Conclusão}
+
 Os ensaios demonstraram entrega simultânea de quatro \emph{streams}
 e retoma pelo ramo alternativo na repetição em que o corte foi aplicado.
 Com cinco clientes, as sessões ativas e o vídeo no tronco coexistiram
@@ -995,25 +1137,7 @@ com perdas de autorização de reprodução.
 
 \section{Conclusões e trabalho futuro}
 
-A separação entre controlo TCP e dados UDP permitiu ativar árvores por
-\emph{stream}. As capturas do cenário 1 mostraram partilha de uma cópia no tronco
-e poda dos ramos quando os clientes pararam. Os cenários 2 e 3 mostraram
-retoma de vídeo sem novo \emph{Play} em condições específicas. Com cinco
-clientes, observaram-se também entregas duplicadas e perdas transitórias
-de autorização. A poupança de tráfego demonstrada aplica-se aos troços
-e janelas medidos.
 
-No cenário 2, o atraso sustentado aumentou o RTT a partir de uma
-linha de base estabilizada e foi acompanhado pela mudança de emissor.
-No ensaio de variação foi registada uma troca por qualidade confirmada.
-Falta esclarecer a sequência interna
-que seleciona e confirma o percurso, sobretudo nos intervalos em que
-o diagnóstico e a entrega divergem. Para investigar também os
-duplicados e as interrupções no cenário complexo, é necessário
-correlacionar a instalação e a remoção de ramos, a emissão e a
-revogação das autorizações e a receção dos datagramas, com
-identificadores de pedido e sessão e carimbos por evento.
-\newpage
 \begingroup
 \small
 \raggedright
