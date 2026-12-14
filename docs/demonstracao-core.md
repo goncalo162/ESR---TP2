@@ -44,7 +44,7 @@ printf '%s  ott-streaming.jar\n' "$jar_hash" > "$demo/jar.sha256"
 cd "$demo"
 sha256sum -c jar.sha256
 sha256sum -c <<'HASHES'
-26b1b5c57671ea332b2884ec12f8abeeaf5f50432c2669eb5f99f06cad7fbd15  cenario3.xml
+584ddaee0f9e6c42d9a3b6fbeda4195883cc42349e159549d075a1c6ebd0c863  cenario3.xml
 ca461cb1edce18efb355794ffb7d52f73dc7ce4c03422224894eb0fc550b0cca  media/a.Mjpeg
 ceb6497674bde7210bff2162b07e4305a74b33ed2b5a381b3e973d30fc837c5f  media/b.Mjpeg
 d2a050894ced76969b2bafae669532141dccf770fa2352e9ac4d0a4374bed3ab  media/c.Mjpeg
@@ -88,24 +88,24 @@ e continua a partir de `auth=$(mktemp)`. [CORE no repositório](../CORE/README.m
 2. Confirma que vês os **10 PCs, 10 routers e 5 switches**. Clica no
    botão verde **Start** para iniciar a sessão.
 3. Na sessão em execução, faz duplo clique no PC da coluna **Nó no
-   canvas** para abrir o seu terminal. Abre dois terminais no **Servidor**,
-   um para BOOT e outro para S1. Os relays Java correm nos PCs
-   **Cliente2**, **Cliente6** e **Cliente8**. Os routers do canvas
-   asseguram o trânsito IP. [Utilização do canvas e dos terminais CORE](https://coreemu.github.io/core/gui.html)
+   canvas** para abrir o seu terminal. Cada processo corre no PC com o
+   mesmo nome. Abre dois terminais no PC **S1**, um para BOOT e outro
+   para S1. Os relays Java correm nos PCs **R1**, **R2** e **R3**. Os
+   routers do canvas asseguram apenas o trânsito IP. [Utilização do canvas e dos terminais CORE](https://coreemu.github.io/core/gui.html)
 
 | Processo | Nó no canvas (ID) | IPv4 `eth0` | TCP / UDP | Vizinhos overlay esperados |
 | --- | --- | --- | --- | --- |
-| BOOT | Servidor (1), primeiro terminal | `10.0.0.21` | 5002 / — | — |
-| S1 | Servidor (1), segundo terminal | `10.0.0.21` | 5100 / 5101 | R1 |
-| S2 | Cliente4 (9) | `10.0.2.20` | 5200 / 5201 | R1 |
-| R1 | Cliente2 (8) | `10.0.1.20` | 5300 / 5301 | S1, S2, R2, R3 |
-| R2 | Cliente6 (5) | `10.0.3.20` | 5400 / 5401 | R1, C1, C2, C3, C4, C5 |
-| R3 | Cliente8 (3) | `10.0.4.20` | 5500 / 5501 | R1, C1, C2, C3, C4, C5 |
-| C1 | Cliente1 (2) | `10.0.0.20` | 5600 / 5601 | R2, R3 |
-| C2 | Cliente3 (7) | `10.0.1.21` | 5700 / 5701 | R2, R3 |
-| C3 | Cliente5 (10) | `10.0.2.21` | 5800 / 5801 | R2, R3 |
-| C4 | Cliente7 (6) | `10.0.3.21` | 5900 / 5901 | R2, R3 |
-| C5 | Cliente9 (4) | `10.0.4.21` | 6000 / 6001 | R2, R3 |
+| BOOT | S1 (1), primeiro terminal | `10.0.0.21` | 5002 / — | — |
+| S1 | S1 (1), segundo terminal | `10.0.0.21` | 5100 / 5101 | R1 |
+| S2 | S2 (9) | `10.0.2.20` | 5200 / 5201 | R1 |
+| R1 | R1 (8) | `10.0.1.20` | 5300 / 5301 | S1, S2, R2, R3 |
+| R2 | R2 (5) | `10.0.3.20` | 5400 / 5401 | R1, C1, C2, C3, C4, C5 |
+| R3 | R3 (3) | `10.0.4.20` | 5500 / 5501 | R1, C1, C2, C3, C4, C5 |
+| C1 | C1 (2) | `10.0.0.20` | 5600 / 5601 | R2, R3 |
+| C2 | C2 (7) | `10.0.1.21` | 5700 / 5701 | R2, R3 |
+| C3 | C3 (10) | `10.0.2.21` | 5800 / 5801 | R2, R3 |
+| C4 | C4 (6) | `10.0.3.21` | 5900 / 5901 | R2, R3 |
+| C5 | C5 (4) | `10.0.4.21` | 6000 / 6001 | R2, R3 |
 
 Em cada terminal CORE, prepara o mesmo ambiente. Confere o endereço da
 tabela antes de usar um perfil. Nos clientes, confirma o `DISPLAY`, o
@@ -152,17 +152,17 @@ ao terminal desse cliente. As cinco janelas têm o mesmo título.
 
 | Ordem e terminal | Comando |
 | --- | --- |
-| 1. Servidor — BOOT | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role BOOTSTRAP --config config/BOOT.properties --log-format presentation` |
-| 2. Servidor — S1 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role SERVER --config config/S1.properties --log-format presentation` |
-| 3. Cliente4 — S2 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role SERVER --config config/S2.properties --log-format presentation` |
-| 4. Cliente2 — R1 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role RELAY --config config/R1.properties --log-format presentation` |
-| 5. Cliente6 — R2 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role RELAY --config config/R2.properties --log-format presentation` |
-| 6. Cliente8 — R3 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role RELAY --config config/R3.properties --log-format presentation` |
-| 7. Cliente1 — C1 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C1.properties --log-format presentation` |
-| 8. Cliente3 — C2 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C2.properties --log-format presentation` |
-| 9. Cliente5 — C3 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C3.properties --log-format presentation` |
-| 10. Cliente7 — C4 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C4.properties --log-format presentation` |
-| 11. Cliente9 — C5 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C5.properties --log-format presentation` |
+| 1. S1 — BOOT | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role BOOTSTRAP --config config/BOOT.properties --log-format presentation` |
+| 2. S1 — S1 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role SERVER --config config/S1.properties --log-format presentation` |
+| 3. S2 — S2 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role SERVER --config config/S2.properties --log-format presentation` |
+| 4. R1 — R1 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role RELAY --config config/R1.properties --log-format presentation` |
+| 5. R2 — R2 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role RELAY --config config/R2.properties --log-format presentation` |
+| 6. R3 — R3 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role RELAY --config config/R3.properties --log-format presentation` |
+| 7. C1 — C1 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C1.properties --log-format presentation` |
+| 8. C2 — C2 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C2.properties --log-format presentation` |
+| 9. C3 — C3 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C3.properties --log-format presentation` |
+| 10. C4 — C4 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C4.properties --log-format presentation` |
+| 11. C5 — C5 | `./java21/bin/java -cp ott-streaming.jar pt.uminho.esr.ott.app.OttApplication --role CLIENT --config config/C5.properties --log-format presentation` |
 
 Após os relays arrancarem, escreve `neighbors` em R1. Espera S1, S2, R2
 e R3 `ACTIVE`. Depois dos clientes arrancarem, escreve `neighbors` em
@@ -176,8 +176,8 @@ enquanto os anúncios ainda circulam. Confere `GUI_READY`; se aparecer
 
 Deixa o canvas visível. Dispõe manualmente os terminais de R1, R2 e R3
 junto ao canvas e mantém à vista as janelas de vídeo que estás a
-mostrar. Os nomes C1–C5 são os dos processos da tabela, não os nomes
-dos PCs no canvas.
+mostrar. Os nomes C1–C5 dos processos coincidem com os nomes dos PCs
+no canvas.
 
 Seleciona a linha de cada conteúdo na janela indicada e carrega no
 botão **Play** dessa janela. Espera vídeo em movimento. No terminal
